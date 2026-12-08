@@ -59,6 +59,9 @@ CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 
          ('dilution', -0.5, 0.5), ('distribution', 0, 3)]
 
 
+TELECHARGES = [0]
+
+
 def lire(url, nom):
     chemin = os.path.join(CACHE, nom)
     if not os.path.exists(chemin):
@@ -74,10 +77,14 @@ def lire(url, nom):
                     contenu = b'{"data": []}'
                     break
                 if e.code in (429, 503) and essai < 5:
+                    print(f'EDGAR demande de ralentir ({e.code}), pause de {30 * (essai + 1)} s', flush=True)
                     time.sleep(30 * (essai + 1))  # EDGAR demande de ralentir : on attend
                     continue
                 raise
         open(chemin, 'wb').write(contenu)
+        TELECHARGES[0] += 1
+        if TELECHARGES[0] % 100 == 0:
+            print(f'{TELECHARGES[0]} fichiers téléchargés ({time.strftime("%H:%M:%S")})', flush=True)
         time.sleep(0.5)  # bien en dessous de la limite d'EDGAR (10 demandes par seconde)
     return json.load(open(chemin))
 
