@@ -15,7 +15,7 @@ from datetime import date
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
-UA = os.environ.get('EDGAR_UA', 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)')
+UA = os.environ.get('EDGAR_UA') or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE', 'Nasdaq'}
 AN = date.today().year
 ANNEES = list(range(AN - 7, AN + 1))  # la première sert de base aux variations ; l'année en cours sert aux exercices déjà clos (juin, septembre…)
