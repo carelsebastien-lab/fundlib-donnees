@@ -9,7 +9,7 @@ jamais un conseil.
 
     python3 edgar/construire_comptes_us.py [dossier_cache]
 """
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, re, sys, time, urllib.request, urllib.error
 from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -89,10 +89,15 @@ def frame(etiquette, unite, periode):
 
 def main():
     bourse = lire('https://www.sec.gov/files/company_tickers_exchange.json', 'company_tickers_exchange.json')
-    societes = {}
+    societes, autres = {}, {}
     for cik, nom, symbole, place in bourse['data']:
-        if place in BOURSES and cik not in societes:
+        if place not in BOURSES:
+            continue
+        if cik not in societes:
             societes[cik] = (symbole, nom)
+        elif symbole != societes[cik][0]:
+            autres.setdefault(cik, []).append(symbole)  # autre catégorie d'actions (GOOG pour GOOGL…)
+    noms = {}  # cik -> nom déclaré dans les comptes (aussi pour les anciens numéros sans symbole)
 
     # brut[(cik, année)][grandeur] = (valeur, étiquette, fin)
     brut = {}
@@ -100,11 +105,33 @@ def main():
         for an in ANNEES:
             for e in reversed(etiquettes):  # la première étiquette de la liste passe en dernier : elle l'emporte
                 for f in frame(e, unite, f'CY{an}Q4I' if instant else f'CY{an}'):
-                    if f['cik'] in societes:
-                        brut.setdefault((f['cik'], an), {})[grandeur] = (f['val'], e, f['end'])
+                    brut.setdefault((f['cik'], an), {})[grandeur] = (f['val'], e, f['end'])
+                    noms[f['cik']] = f.get('entityName', '')
     for g, et in DUREE.items():
         charger(g, et, 'USD', False)
     charger('actions', ACTIONS, 'shares', False)
+    # Une société qui a changé de numéro EDGAR (nouvelle société de tête…) : ses comptes passés sont sous l'ancien numéro,
+    # qui n'a plus de symbole. On les reprend si un seul ancien numéro porte le même nom.
+    def nom_court(n):
+        mots = [m for m in ''.join(c if c.isalnum() else ' ' for c in n.lower()).split()
+                if m not in ('inc', 'corp', 'corporation', 'co', 'company', 'holdings', 'holding', 'ltd', 'plc', 'group', 'the', 'new')]
+        return ''.join(mots)
+    avec_comptes = {cik for (cik, _), b in brut.items() if 'ca' in b}
+    recents = {cik for (cik, an), b in brut.items() if 'ca' in b and an >= AN - 1}  # comptes publiés l'an dernier ou cette année
+    commandite = lambda n: bool(re.search(r'\bl\.?\s?p\.?$', n.strip().lower()))  # « L.P. » : la société de tête n'est pas l'entreprise
+    sans_symbole = {}
+    for cik in (avec_comptes & recents) - set(societes):
+        if not commandite(noms.get(cik, '')):
+            sans_symbole.setdefault(nom_court(noms.get(cik, '')), []).append(cik)
+    remplacement = {}
+    for cik, (_, nom) in societes.items():
+        if cik in avec_comptes:
+            continue
+        anciens = sans_symbole.get(nom_court(nom), [])
+        if len(anciens) == 1 and nom_court(nom) and not commandite(nom):
+            remplacement[cik] = anciens[0]
+    sans_symbole = set(remplacement.values())
+
     # Bilan : lu à la date de clôture de l'exercice (pas au 31 décembre), dans le trimestre qui la contient.
     bilans = {}  # bilans[cik][fin][grandeur] = (valeur, étiquette)
     for g, et in INSTANT.items():
@@ -112,7 +139,7 @@ def main():
             for q in (1, 2, 3, 4):
                 for e in reversed(et):
                     for f in frame(e, 'USD', f'CY{an}Q{q}I'):
-                        if f['cik'] in societes:
+                        if f['cik'] in societes or f['cik'] in sans_symbole:
                             bilans.setdefault(f['cik'], {}).setdefault(f['end'], {})[g] = (f['val'], e)
 
     def bilan_a(cik, fin):
@@ -124,7 +151,8 @@ def main():
         return dates[min(proches, key=lambda d: abs((date.fromisoformat(d) - f).days))] if proches else {}
 
     sortie = {}
-    for cik, (symbole, nom) in societes.items():
+    for cik_cote, (symbole, nom) in societes.items():
+        cik = remplacement.get(cik_cote, cik_cote)
         lignes = []
         for i, an in enumerate(ANNEES):
             b = dict(brut.get((cik, an), {}))
@@ -169,7 +197,11 @@ def main():
             lignes.append([b['ca'][2]] + valeurs)
         lignes = lignes[-GARDEES:]
         if lignes:
-            sortie[symbole] = {'nom': nom, 'cik': cik, 'exercices': lignes}
+            sortie[symbole] = {'nom': nom, 'cik': cik_cote, 'exercices': lignes}
+            if cik_cote in autres:
+                sortie[symbole]['autres'] = autres[cik_cote]
+            if cik != cik_cote:
+                sortie[symbole]['ancien_cik'] = cik
 
     resultat = {
         'source': 'SEC EDGAR, comptes annuels publics (10-K), frames XBRL',
@@ -180,7 +212,7 @@ def main():
     chemin = os.path.join(RACINE, 'comptes-us.json')
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo')
+    print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {len(remplacement)} anciens numéros repris')
 
 
 if __name__ == '__main__':
