@@ -13,5 +13,10 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
 
+- `comptes-europe.json` : sociétés européennes de la base de l'appli (`esef/societes-europe.csv`), derniers
+  exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes
+  colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,
+  Pologne, Royaume-Uni ; Allemagne, Irlande et Suisse n'y publient pas.
+
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
 Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que deviné.

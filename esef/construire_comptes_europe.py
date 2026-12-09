@@ -179,7 +179,12 @@ def extraire(url_json, nom):
     chemin = os.path.join(CACHE, nom)
     if os.path.exists(chemin):
         return json.load(open(chemin))
-    brut = telecharger(SITE + url_json)
+    try:
+        brut = telecharger(SITE + url_json)
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # un rapport injoignable ne bloque pas les autres : il sera relu au prochain passage
+        print(f'rapport injoignable, passé : {url_json[-60:]} ({e})', flush=True)
+        return {}
     TELECHARGES[0] += 1
     if TELECHARGES[0] % 50 == 0:
         print(f'{TELECHARGES[0]} rapports lus ({time.strftime("%H:%M:%S")})', flush=True)
