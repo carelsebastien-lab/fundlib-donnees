@@ -69,6 +69,11 @@ INSTANT = {
     'incorporels_fini': ['FiniteLivedIntangibleAssetsNet'],
     'incorporels_indefini': ['IndefiniteLivedIntangibleAssetsExcludingGoodwill'],
     'incorporels_et_ecart': ['IntangibleAssetsNetIncludingGoodwill'],
+    # les morceaux, quand le total n'est pas publié (marques, franchises, licences, autres)
+    'incorporels_marques': ['IndefiniteLivedTrademarks'],
+    'incorporels_franchises': ['IndefiniteLivedFranchiseRights'],
+    'incorporels_licences': ['IndefiniteLivedLicenseAgreements'],
+    'incorporels_autres': ['OtherIntangibleAssetsNet'],
     'dettes_totales': ['Liabilities'],
     'passif_total': ['LiabilitiesAndStockholdersEquity'],
     'capitaux_totaux': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'],
@@ -217,8 +222,15 @@ def main():
             capital = (cp or 0) + longue + courte - (v('tresorerie') or 0)  # sans les loyers
             # bilan : actif net tangible, net-net, trésorerie nette (les cours sont dans l'appli)
             goodwill, inc = v('goodwill'), v('incorporels')
-            if inc is None and (v('incorporels_fini') is not None or v('incorporels_indefini') is not None):
-                inc = (v('incorporels_fini') or 0) + (v('incorporels_indefini') or 0)
+            if inc is None:
+                fini, indefini = v('incorporels_fini'), v('incorporels_indefini')
+                if indefini is None:
+                    morceaux = [v(k) for k in ('incorporels_marques', 'incorporels_franchises', 'incorporels_licences')]
+                    indefini = sum(x for x in morceaux if x is not None) if any(x is not None for x in morceaux) else None
+                if fini is None:
+                    fini = v('incorporels_autres')
+                if fini is not None or indefini is not None:
+                    inc = (fini or 0) + (indefini or 0)
             if goodwill is None and inc is None and v('incorporels_et_ecart') is not None:
                 goodwill = v('incorporels_et_ecart')
             dettes = v('dettes_totales')
