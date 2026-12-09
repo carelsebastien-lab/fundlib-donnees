@@ -12,6 +12,7 @@ dilution, distribution). Des constats chiffrés, jamais un conseil.
     python3 esef/construire_comptes_europe.py [dossier_cache]
 """
 import csv, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request, urllib.error
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -174,14 +175,17 @@ def jour(x):
     return datetime.fromisoformat(x.replace('Z', '')).date()
 
 
-def extraire(url_json, nom):
+def extraire(url_json, nom, lire_si_absent=True):
     """Les grandeurs du rapport, pour l'exercice et le précédent : {'N': {...}, 'N-1': {...}, 'fin': date}."""
     chemin = os.path.join(CACHE, nom)
     if os.path.exists(chemin):
         return json.load(open(chemin))
+    if not lire_si_absent:
+        return {}
     try:
-        brut = telecharger(SITE + url_json)
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        # un nom de fichier peut contenir une espace : l'adresse est encodée
+        brut = telecharger(SITE + urllib.parse.quote(url_json, safe='/:%'))
+    except Exception as e:  # noqa: BLE001 — réseau, adresse invalide, refus : ce rapport seul est passé
         # un rapport injoignable ne bloque pas les autres : il sera relu au prochain passage
         print(f'rapport injoignable, passé : {url_json[-60:]} ({e})', flush=True)
         return {}
@@ -279,9 +283,7 @@ def main():
     noms = {s: n for s, n, _ in base}
     sortie = {}
     essai = set(filter(None, os.environ.get('ESSAI', '').split(',')))
-    for symbole, ident in sorted(liens.items()):
-        if essai and symbole not in essai:
-            continue
+    def choisis(ident):
         # un rapport par exercice : le moins d'erreurs, puis le plus récent traité
         par_fin = {}
         for r in lei[ident]['rapports']:
@@ -290,10 +292,27 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
+        return [(fin, par_fin[fin], 'esef-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
+
+    # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
+    # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
+    a_lire = [(r['json'], nom) for symbole, ident in sorted(liens.items()) if not essai or symbole in essai for _, r, nom in choisis(ident)]
+    print(f'{len(a_lire)} rapports à lire, {sum(os.path.exists(os.path.join(CACHE, n)) for _, n in a_lire)} déjà en cache', flush=True)
+    debut = time.time()
+    limite = float(os.environ.get('ESEF_MINUTES', '300')) * 60
+
+    def tache(x):
+        if time.time() - debut < limite:
+            extraire(*x)
+
+    with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
+        list(ex.map(tache, a_lire))
+    for symbole, ident in sorted(liens.items()):
+        if essai and symbole not in essai:
+            continue
         lignes = []
-        for fin in sorted(par_fin)[-GARDEES:]:
-            r = par_fin[fin]
-            faits = extraire(r['json'], 'esef-' + re.sub(r'[^A-Za-z0-9]+', '_', r['json'])[-120:] + '.json')
+        for fin, r, nom in choisis(ident):
+            faits = extraire(r['json'], nom, lire_si_absent=False)
             g = grandeurs(faits, date.fromisoformat(fin))
             if 'ca' not in g['N'] and 'net' not in g['N']:
                 continue

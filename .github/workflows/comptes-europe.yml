@@ -25,10 +25,26 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      # les rapports déjà lus aux passages précédents (même un passage interrompu) ; la liste des rapports et Wikidata sont relus
+      - name: Reprendre les rapports déjà lus
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache
+          key: esef-${{ github.run_id }}
+          restore-keys: esef-
+      - name: Relire la liste des rapports et Wikidata
+        run: rm -f .cache/esef-liste-*.json .cache/wikidata-*.json
       - name: Préparer comptes-europe.json
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          ESEF_MINUTES: '290'
         run: python3 esef/construire_comptes_europe.py
+      - name: Garder les rapports lus
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: esef-${{ github.run_id }}
       - name: Publier si le fichier a changé
         run: |
           git config user.name "fundlib-donnees"
