@@ -18,5 +18,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,
   Pologne, Royaume-Uni ; Allemagne, Irlande et Suisse n'y publient pas.
 
+## codes-google-us.tsv
+
+Sociétés américaines de `societes-us.json` absentes de la base de l'appli, avec leur code GOOGLEFINANCE
+(symbole, code, devise ; sans en-tête). Les actions de préférence, bons de souscription, droits et unités
+sont laissés de côté. Sert à remplir l'onglet `Appli_base` d'une feuille Google (fonction IMPORTDATA).
+
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
 Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que deviné.
