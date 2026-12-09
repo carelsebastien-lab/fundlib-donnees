@@ -21,10 +21,14 @@ jobs:
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
         run: python3 edgar/construire_comptes_us.py
+      - name: Préparer fiches-us.json
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: python3 edgar/construire_fiches_us.py
       - name: Publier si le fichier a changé
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
-          git add comptes-us.json
-          git diff --cached --quiet || git commit -m "Comptes des sociétés américaines au $(date -u +%F)"
+          git add comptes-us.json fiches-us.json
+          git diff --cached --quiet || git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
           git push

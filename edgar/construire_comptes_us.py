@@ -81,6 +81,12 @@ def lire(url, nom):
                     time.sleep(30 * (essai + 1))  # EDGAR demande de ralentir : on attend
                     continue
                 raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if essai < 5:
+                    print(f'coupure réseau ({e}), nouvel essai dans {15 * (essai + 1)} s', flush=True)
+                    time.sleep(15 * (essai + 1))
+                    continue
+                raise
         open(chemin, 'wb').write(contenu)
         TELECHARGES[0] += 1
         if TELECHARGES[0] % 100 == 0:

@@ -7,6 +7,8 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   marge de flux de trésorerie libre, croissance du chiffre d'affaires, dette ÷ capitaux propres
   (loyers compris), liquidité courante, dilution, distribution.
 - Source : SEC EDGAR, comptes annuels publics (10-K), données XBRL « frames ».
+- `fiches-us.json` : fiche d'identité de chaque société (présentation en français, création, siège, salariés, secteur, site).
+  Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
 
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
