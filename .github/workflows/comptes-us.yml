@@ -5,6 +5,9 @@ on:
     # le 20 de février, mai, août et novembre, 4 h 17 (UTC) : après la saison des rapports
     - cron: '17 4 20 2,5,8,11 *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['edgar/construire_comptes_us.py', 'comptes_communs.py']
 
 permissions:
   contents: write
@@ -33,6 +36,6 @@ jobs:
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
-          git add comptes-us.json societes-us.json fiches-us.json
+          git add comptes-us.json societes-us.json fiches-us.json manques-us.json
           git diff --cached --quiet || git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
           git push

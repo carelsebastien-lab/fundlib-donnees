@@ -17,6 +17,8 @@ from datetime import date, datetime, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
+sys.path.insert(0, RACINE)
+from comptes_communs import COUVERTURE, HISTORIQUE, MONTANTS, bilan, ecrire_manques, historique, manques_ligne  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 SITE = 'https://filings.xbrl.org'
@@ -167,6 +169,14 @@ INSTANT = {
     'tresorerie': ['ifrs-full:CashAndCashEquivalents'],
     'actif_ct': ['ifrs-full:CurrentAssets'],
     'passif_ct': ['ifrs-full:CurrentLiabilities'],
+    # pour l'actif net tangible, le « net-net » et la trésorerie nette
+    'goodwill': ['ifrs-full:Goodwill'],
+    'incorporels': ['ifrs-full:IntangibleAssetsOtherThanGoodwill'],
+    'incorporels_et_ecart': ['ifrs-full:IntangibleAssetsAndGoodwill'],
+    'dettes_totales': ['ifrs-full:Liabilities'],
+    'actif_total': ['ifrs-full:Assets'],
+    'capitaux_totaux': ['ifrs-full:Equity'],
+    'placements': ['ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents'],
 }
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
 
@@ -193,7 +203,7 @@ def extraire(url_json, nom, lire_si_absent=True):
     if TELECHARGES[0] % 50 == 0:
         print(f'{TELECHARGES[0]} rapports lus ({time.strftime("%H:%M:%S")})', flush=True)
     time.sleep(0.3)
-    faits = {}
+    faits, unites = {}, {}
     if brut:
         try:
             d = json.loads(brut)
@@ -209,6 +219,11 @@ def extraire(url_json, nom, lire_si_absent=True):
             except (TypeError, ValueError):
                 continue
             faits.setdefault(c, {})[dims.get('period', '')] = v
+            u = dims.get('unit') or ''
+            if u.startswith('iso4217:') and '/' not in u:
+                unites[u[8:]] = unites.get(u[8:], 0) + 1
+    if unites:
+        faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
     open(chemin, 'w').write(json.dumps(faits))
     return faits
 
@@ -276,6 +291,47 @@ def ratios(n, p):
     return [round(r[c], 4) if r[c] is not None and lo <= r[c] <= hi else None for c, lo, hi in CODES]
 
 
+def bilan_ifrs(n):
+    """La couverture du fonds de roulement et les montants du bilan (voir comptes_communs)."""
+    v = n.get
+    goodwill, inc = v('goodwill'), v('incorporels')
+    if goodwill is None and inc is None and v('incorporels_et_ecart') is not None:
+        goodwill = v('incorporels_et_ecart')
+    dettes = v('dettes_totales')
+    if dettes is None and v('actif_total') is not None and v('capitaux_totaux') is not None:
+        dettes = v('actif_total') - v('capitaux_totaux')
+    if v('emprunts') is not None:
+        dette = v('emprunts')
+    else:
+        dette = (v('emprunts_lt') or 0) + (v('emprunts_ct') or 0) + (v('emprunts_ct2') or 0 if v('emprunts_ct') is None else 0)
+    if v('emprunts_lt') is not None:
+        dette_lt = v('emprunts_lt')
+    else:
+        dette_lt = max(dette - (v('emprunts_ct') or 0) - (v('emprunts_ct2') or 0), 0)
+    treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
+    return bilan(v('capitaux_propres'), goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, dette, dette_lt, v('actions'))
+
+
+def lignes_societe(lus):
+    """lus : [(fin, grandeurs)] du plus ancien au plus récent. Une ligne par exercice qui a un chiffre d'affaires ou un bénéfice."""
+    def point(g):
+        fcf = None
+        if g.get('flux_exploitation') is not None and (g.get('invest_corporels') is not None or g.get('invest_incorporels') is not None):
+            fcf = g['flux_exploitation'] - abs(g.get('invest_corporels') or 0) - abs(g.get('invest_incorporels') or 0)
+        return {'ca': g.get('ca'), 'net': g.get('net'), 'fcf': fcf}
+    # l'historique : chaque rapport donne son exercice, et le précédent quand il manque
+    serie = {int(fin[:4]): point(g['N']) for fin, g in lus}
+    for fin, g in lus:
+        serie.setdefault(int(fin[:4]) - 1, point(g['N-1']))
+    lignes = []
+    for fin, g in lus:
+        if 'ca' not in g['N'] and 'net' not in g['N']:
+            continue
+        couverture, montants = bilan_ifrs(g['N'])
+        lignes.append([fin] + ratios(g['N'], g['N-1']) + [couverture] + historique(serie, int(fin[:4])) + montants)
+    return lignes
+
+
 def main():
     base = [(r['symbole'], r['nom'], r['pays']) for r in csv.DictReader(open(os.path.join(ICI, 'societes-europe.csv')), delimiter=';')]
     lei = liste_rapports()
@@ -292,7 +348,7 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
+        return [(fin, par_fin[fin], 'esef2-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
     # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
@@ -307,25 +363,42 @@ def main():
 
     with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
         list(ex.map(tache, a_lire))
+    manques = {}
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS
     for symbole, ident in sorted(liens.items()):
         if essai and symbole not in essai:
             continue
-        lignes = []
+        lus, devise = [], None
         for fin, r, nom in choisis(ident):
             faits = extraire(r['json'], nom, lire_si_absent=False)
-            g = grandeurs(faits, date.fromisoformat(fin))
-            if 'ca' not in g['N'] and 'net' not in g['N']:
-                continue
-            lignes.append([fin] + ratios(g['N'], g['N-1']))
+            lus.append((fin, grandeurs(faits, date.fromisoformat(fin))))
+            devise = faits.get('_devise') or devise
+        lignes = lignes_societe(lus)
         if lignes:
-            sortie[symbole] = {'nom': noms[symbole], 'lei': ident, 'exercices': lignes}
+            sortie[symbole] = {'nom': noms[symbole], 'lei': ident, 'devise': devise, 'exercices': lignes}
+            if manques_ligne(colonnes, lignes[-1]):
+                manques[symbole] = {'nom': noms[symbole], 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
+        elif not essai:
+            manques[symbole] = {'nom': noms[symbole], 'raison': 'illisible' if lus else 'sans_rapport'}
+    if not essai:
+        for symbole, nom, _ in base:
+            if symbole not in liens:
+                manques[symbole] = {'nom': nom, 'raison': 'non_relie'}  # l'identifiant (LEI) de la société n'a pas été trouvé
+        ecrire_manques(os.path.join(RACINE, 'manques-europe.json'), 'Rapports ESEF (filings.xbrl.org)', manques)
+        print(f'{len(manques)} sociétés avec des manques (manques-europe.json)', flush=True)
     resultat = {
         'source': 'Rapports annuels ESEF publics (IFRS), recueillis par filings.xbrl.org',
         'prepare_le': date.today().isoformat(),
-        'colonnes': ['fin_exercice'] + [c for c, _, _ in CODES],
+        'colonnes': colonnes,
         'societes': sortie,
     }
     chemin = os.path.join(RACINE, 'comptes-europe-essai.json' if essai else 'comptes-europe.json')
+    if not essai and os.path.exists(chemin):
+        avant = len(json.load(open(chemin)).get('societes', {}))
+        if len(sortie) < 0.9 * avant:
+            # un passage interrompu avant d'avoir tout relu : l'ancien fichier reste, le suivant reprendra les rapports déjà lus
+            print(f'{len(sortie)} sociétés seulement (contre {avant}) : fichier gardé tel quel', flush=True)
+            return
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés avec des comptes, {os.path.getsize(chemin) / 1e6:.1f} Mo', flush=True)

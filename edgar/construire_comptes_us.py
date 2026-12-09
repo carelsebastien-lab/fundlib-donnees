@@ -4,8 +4,9 @@ Source : les « frames » d'EDGAR (https://www.sec.gov/edgar/sec-api-documentati
 une demande donne une grandeur pour toutes les sociétés à la fois. Données publiques.
 
 Sortie : comptes-us.json, par société et par exercice : ROIC, ROE, marges, croissance,
-dette ÷ capitaux propres, liquidité, dilution, distribution. Des constats chiffrés,
-jamais un conseil.
+dette ÷ capitaux propres, liquidité, dilution, distribution ; couverture du fonds de roulement ;
+croissances sur 5 et 10 ans, années de perte ; montants du bilan (millions de dollars) et
+nombre d'actions. Des constats chiffrés, jamais un conseil.
 
     python3 edgar/construire_comptes_us.py [dossier_cache]
 """
@@ -14,12 +15,17 @@ from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
+sys.path.insert(0, RACINE)
+from comptes_communs import COUVERTURE, HISTORIQUE, MONTANTS, bilan, ecrire_manques, historique, manques_ligne  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE', 'Nasdaq'}
 AN = date.today().year
 ANNEES = list(range(AN - 7, AN + 1))  # la première sert de base aux variations ; l'année en cours sert aux exercices déjà clos (juin, septembre…)
 GARDEES = 6
+# l'historique (chiffre d'affaires, bénéfice, flux) remonte plus loin : croissances et pertes sur dix ans
+ANNEES_LONGUES = list(range(AN - 11, AN + 1))
+HISTOIRE = {'ca', 'net', 'flux_exploitation', 'investissements'}
 
 DUREE = {
     'ca': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax'],
@@ -52,6 +58,17 @@ INSTANT = {
     'tresorerie': ['CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'],
     'actif_ct': ['AssetsCurrent'],
     'passif_ct': ['LiabilitiesCurrent'],
+    # pour l'actif net tangible, le « net-net » et la trésorerie nette
+    'goodwill': ['Goodwill'],
+    'incorporels': ['IntangibleAssetsNetExcludingGoodwill'],
+    'incorporels_fini': ['FiniteLivedIntangibleAssetsNet'],
+    'incorporels_indefini': ['IndefiniteLivedIntangibleAssetsExcludingGoodwill'],
+    'incorporels_et_ecart': ['IntangibleAssetsNetIncludingGoodwill'],
+    'dettes_totales': ['Liabilities'],
+    'passif_total': ['LiabilitiesAndStockholdersEquity'],
+    'capitaux_totaux': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'],
+    'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent'],
+    'treso_et_placements': ['CashCashEquivalentsAndShortTermInvestments'],
 }
 # Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté.
 CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 1), ('marge_ebitda', -1, 1),
@@ -115,7 +132,7 @@ def main():
     # brut[(cik, année)][grandeur] = (valeur, étiquette, fin)
     brut = {}
     def charger(grandeur, etiquettes, unite, instant):
-        for an in ANNEES:
+        for an in (ANNEES_LONGUES if grandeur in HISTOIRE else ANNEES):
             for e in reversed(etiquettes):  # la première étiquette de la liste passe en dernier : elle l'emporte
                 for f in frame(e, unite, f'CY{an}Q4I' if instant else f'CY{an}'):
                     brut.setdefault((f['cik'], an), {})[grandeur] = (f['val'], e, f['end'])
@@ -163,7 +180,8 @@ def main():
         proches = [d for d in dates if abs((date.fromisoformat(d) - f).days) <= 10]
         return dates[min(proches, key=lambda d: abs((date.fromisoformat(d) - f).days))] if proches else {}
 
-    sortie = {}
+    sortie, manques = {}, {}
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS
     for cik_cote, (symbole, nom) in societes.items():
         cik = remplacement.get(cik_cote, cik_cote)
         lignes = []
@@ -189,6 +207,22 @@ def main():
             taux = v('impot') / v('avant_impot') if v('impot') is not None and v('avant_impot') else None
             taux = min(max(taux, 0), 0.5) if taux is not None else 0.21
             capital = (cp or 0) + longue + courte - (v('tresorerie') or 0)  # sans les loyers
+            # bilan : actif net tangible, net-net, trésorerie nette (les cours sont dans l'appli)
+            goodwill, inc = v('goodwill'), v('incorporels')
+            if inc is None and (v('incorporels_fini') is not None or v('incorporels_indefini') is not None):
+                inc = (v('incorporels_fini') or 0) + (v('incorporels_indefini') or 0)
+            if goodwill is None and inc is None and v('incorporels_et_ecart') is not None:
+                goodwill = v('incorporels_et_ecart')
+            dettes = v('dettes_totales')
+            if dettes is None and v('passif_total') is not None and v('capitaux_totaux') is not None:
+                dettes = v('passif_total') - v('capitaux_totaux')
+            if v('treso_et_placements') is not None:
+                treso = v('treso_et_placements')
+            else:
+                treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
+            dette_lt = v('dette_lt') if v('dette_lt') is not None else max((v('dette_totale') or 0) - (v('dette_ct') or 0), 0)
+            couverture, montants = bilan(cp, goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso,
+                                         longue + courte + bail, dette_lt, v('actions'))
             fcf = v('flux_exploitation') - v('investissements') if v('flux_exploitation') is not None and v('investissements') is not None else None
             r = {
                 'roic': expl * (1 - taux) / capital if expl is not None and capital > 0 else None,
@@ -207,10 +241,21 @@ def main():
             for code, lo, hi in CODES:
                 x = r[code]
                 valeurs.append(round(x, 4) if x is not None and lo <= x <= hi else None)
-            lignes.append([b['ca'][2]] + valeurs)
+            serie = {}
+            for a in ANNEES_LONGUES:
+                h = brut.get((cik, a), {})
+                x = lambda k, h=h: h[k][0] if k in h else None
+                serie[a] = {'ca': x('ca'), 'net': x('net'),
+                            'fcf': x('flux_exploitation') - x('investissements') if x('flux_exploitation') is not None and x('investissements') is not None else None}
+            lignes.append([b['ca'][2]] + valeurs + [couverture] + historique(serie, an) + montants)
         lignes = lignes[-GARDEES:]
+        if not lignes:
+            # souvent une société étrangère (rapport 20-F en normes IFRS) ou un fonds : pas de comptes en normes américaines
+            manques[symbole] = {'nom': nom, 'raison': 'sans_comptes'}
+        elif manques_ligne(colonnes, lignes[-1]):
+            manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
         if lignes:
-            sortie[symbole] = {'nom': nom, 'cik': cik_cote, 'exercices': lignes}
+            sortie[symbole] = {'nom': nom, 'cik': cik_cote, 'devise': 'USD', 'exercices': lignes}
             if cik_cote in autres:
                 sortie[symbole]['autres'] = autres[cik_cote]
             if cik != cik_cote:
@@ -219,13 +264,15 @@ def main():
     resultat = {
         'source': 'SEC EDGAR, comptes annuels publics (10-K), frames XBRL',
         'prepare_le': date.today().isoformat(),
-        'colonnes': ['fin_exercice'] + [c for c, _, _ in CODES],
+        'colonnes': colonnes,
         'societes': dict(sorted(sortie.items())),
     }
     chemin = os.path.join(RACINE, 'comptes-us.json')
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {len(remplacement)} anciens numéros repris')
+    ecrire_manques(os.path.join(RACINE, 'manques-us.json'), 'SEC EDGAR (frames XBRL)', manques)
+    print(f'{len(manques)} sociétés avec des manques (manques-us.json)')
 
 
 if __name__ == '__main__':

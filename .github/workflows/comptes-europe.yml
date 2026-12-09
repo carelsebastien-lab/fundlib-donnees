@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['esef/**']
+    paths: ['esef/**', 'comptes_communs.py']
 
 permissions:
   contents: write
@@ -32,8 +32,9 @@ jobs:
           path: .cache
           key: esef-${{ github.run_id }}
           restore-keys: esef-
+      # « esef-* » : la liste des rapports et les rapports lus par l'ancienne version (sans le bilan) ; « esef2-* » est gardé
       - name: Relire la liste des rapports et Wikidata
-        run: rm -f .cache/esef-liste-*.json .cache/wikidata-*.json
+        run: rm -f .cache/esef-*.json .cache/wikidata-*.json
       - name: Préparer comptes-europe.json
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
@@ -49,7 +50,7 @@ jobs:
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
-          git add comptes-europe.json
+          git add comptes-europe.json manques-europe.json
           git diff --cached --quiet || git commit -m "Comptes des sociétés européennes au $(date -u +%F)"
           git pull --rebase -q origin main
           git push
