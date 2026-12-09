@@ -25,10 +25,15 @@ ANNEES = list(range(AN - 7, AN + 1))  # la première sert de base aux variations
 GARDEES = 6
 # l'historique (chiffre d'affaires, bénéfice, flux) remonte plus loin : croissances et pertes sur dix ans
 ANNEES_LONGUES = list(range(AN - 11, AN + 1))
-HISTOIRE = {'ca', 'net', 'flux_exploitation', 'investissements'}
+HISTOIRE = {'ca', 'interets_nets', 'hors_interets', 'net', 'flux_exploitation', 'investissements'}
 
 DUREE = {
-    'ca': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax'],
+    'ca': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax',
+           # banques, courtiers et énergéticiens : leurs propres étiquettes
+           'RevenuesNetOfInterestExpense', 'RegulatedAndUnregulatedOperatingRevenue', 'ElectricUtilityRevenue'],
+    # une banque qui ne publie pas de chiffre d'affaires : produit net d'intérêts + autres produits
+    'interets_nets': ['InterestIncomeExpenseNet', 'InterestIncomeExpenseAfterProvisionForLoanLoss'],
+    'hors_interets': ['NoninterestIncome'],
     'brut': ['GrossProfit'],
     'cout_ventes': ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold'],
     'exploitation': ['OperatingIncomeLoss'],
@@ -140,6 +145,9 @@ def main():
     for g, et in DUREE.items():
         charger(g, et, 'USD', False)
     charger('actions', ACTIONS, 'shares', False)
+    for b in brut.values():
+        if 'ca' not in b and 'interets_nets' in b and 'hors_interets' in b:
+            b['ca'] = (b['interets_nets'][0] + b['hors_interets'][0], 'InterestIncomeExpenseNet+NoninterestIncome', b['interets_nets'][2])
     # Une société qui a changé de numéro EDGAR (nouvelle société de tête…) : ses comptes passés sont sous l'ancien numéro,
     # qui n'a plus de symbole. On les reprend si un seul ancien numéro porte le même nom.
     def nom_court(n):
