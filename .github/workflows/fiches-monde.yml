@@ -1,0 +1,38 @@
+name: Fiches d'identité des sociétés hors États-Unis (Wikidata)
+
+on:
+  schedule:
+    # le 22 de février, mai, août et novembre, 5 h 23 (UTC) : après les comptes européens de la veille ou presque
+    - cron: '23 5 22 2,5,8,11 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['monde/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fiches-monde
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Préparer fiches-monde.json
+        run: python3 monde/construire_fiches_monde.py
+      - name: Publier si le fichier a changé
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p /tmp/sortie && cp fiches-monde.json /tmp/sortie/
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/sortie/fiches-monde.json .
+          git add fiches-monde.json
+          git diff --cached --quiet || git commit -m "Fiches d'identité des sociétés hors États-Unis au $(date -u +%F)"
+          git push origin HEAD:main
