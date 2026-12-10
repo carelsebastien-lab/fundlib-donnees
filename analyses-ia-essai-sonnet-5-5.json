@@ -3,8 +3,8 @@
 "modele":"claude-sonnet-5-5",
 "prepare_le":"2026-12-10",
 "jetons":{
-"entree":34307,
-"sortie":36438
+"entree":0,
+"sortie":0
 },
 "societes":{
 "AAPL":{
