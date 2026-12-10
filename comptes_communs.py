@@ -70,9 +70,11 @@ def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_f
 #   l'appli ajoute 0,6 × capitalisation ÷ dettes totales avec le cours du jour ;
 # - roc_greenblatt : résultat d'exploitation ÷ (fonds de roulement d'exploitation + immobilisations corporelles nettes),
 #   la « rentabilité du capital » de Joel Greenblatt (« The Little Book That Beats the Market », 2005) ;
+# - piotroski_sur : le nombre de signaux mesurés (9, ou 8 quand un seul manque, souvent la marge brute) ;
+# - piotroski_mesures : les signaux mesurés, un bit chacun (même ordre que piotroski_signaux) ;
 # - ebit_m : le résultat d'exploitation, en millions, pour le rendement d'exploitation (÷ valeur d'entreprise) calculé
 #   dans l'appli avec le cours.
-METHODES = ['piotroski', 'piotroski_signaux', 'altman_sans_prix', 'roc_greenblatt', 'ebit_m']
+METHODES = ['piotroski', 'piotroski_signaux', 'altman_sans_prix', 'roc_greenblatt', 'ebit_m', 'piotroski_sur', 'piotroski_mesures']
 SIGNAUX_PIOTROSKI = ['rentable', 'flux_positif', 'rentabilite_en_hausse', 'flux_superieur_au_benefice', 'dette_lt_en_baisse',
                      'liquidite_en_hausse', 'pas_de_nouvelles_actions', 'marge_brute_en_hausse', 'rotation_en_hausse']
 
@@ -124,14 +126,19 @@ def methodes(cur, prec, avant):
         # la dette à long terme rapportée au bilan ne monte pas (une société sans dette à long terme marque le point)
         compare(lev1, lev0, lambda x, y: x < y or x == y == 0),
         compare(liquidite(cur), liquidite(prec), lambda x, y: x > y),
-        compare(g(cur, 'actions'), g(prec, 'actions'), lambda x, y: x <= y),
+        # un nombre d'actions retrouvé par le bénéfice par action (arrondi) : 1 % d'écart ne compte pas comme une émission
+        compare(g(cur, 'actions'), g(prec, 'actions'), lambda x, y: x <= y * (1.01 if cur.get('actions_estime') or prec.get('actions_estime') else 1)),
         compare(marge(cur), marge(prec), lambda x, y: x > y),
         compare(rotation(cur, prec), rotation(prec, avant), lambda x, y: x > y),
     ]
-    if any(x is None for x in signaux):
-        score, bits = None, None
+    # un seul signal non mesurable (le plus souvent la marge brute, que beaucoup de sociétés européennes ne publient pas)
+    # donne un score sur 8, dit comme tel ; au-delà, pas de score
+    mesures = [x is not None for x in signaux]
+    if sum(mesures) < 8:
+        score, bits, sur, masque = None, None, None, None
     else:
         score, bits = sum(1 for x in signaux if x), sum(1 << i for i, x in enumerate(signaux) if x)
+        sur, masque = sum(mesures), sum(1 << i for i, m in enumerate(mesures) if m)
     a = g(cur, 'actif')
     altman = None
     if a and a > 0 and all(g(cur, k) is not None for k in ('actif_ct', 'passif_ct', 'reserves', 'ebit', 'ca')):
@@ -143,7 +150,7 @@ def methodes(cur, prec, avant):
         capital = fdr + g(cur, 'immo')
         roc = g(cur, 'ebit') / capital if capital > 0 else None
     ebit = g(cur, 'ebit')
-    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None]
+    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None, sur, masque]
 
 
 # Les chiffres regardés pour dire qu'un exercice est incomplet (le recensement des manques).

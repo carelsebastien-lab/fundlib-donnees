@@ -156,6 +156,10 @@ DUREE = {
     'invest_incorporels': ['ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities', 'ifrs-full:PurchaseOfIntangibleAssets'],
     'dividendes': ['ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities', 'ifrs-full:DividendsPaidClassifiedAsFinancingActivities'],
     'actions': ['ifrs-full:AdjustedWeightedAverageShares', 'ifrs-full:WeightedAverageShares'],
+    # le bénéfice par action et le bénéfice qui lui sert de base, toujours balisés au compte de résultat : ils donnent le
+    # nombre moyen d'actions quand le rapport ne le balise pas (la plupart des rapports européens)
+    'bpa': ['ifrs-full:BasicEarningsLossPerShare'],
+    'net_parent': ['ifrs-full:ProfitLossAttributableToOwnersOfParent'],
 }
 INSTANT = {
     'capitaux_propres': ['ifrs-full:EquityAttributableToOwnersOfParent', 'ifrs-full:Equity'],
@@ -253,6 +257,13 @@ def grandeurs(faits, fin):
                         res[rang].setdefault(g, v)
                 if g in res[rang]:
                     break
+    for r in res.values():
+        # le nombre moyen d'actions retrouvé : bénéfice revenant aux actionnaires ÷ bénéfice par action (un BPA trop petit
+        # rendrait l'arrondi trop grossier)
+        if 'actions' not in r and r.get('bpa') and r.get('net_parent') and abs(r['bpa']) >= 0.05:
+            n = r['net_parent'] / r['bpa']
+            if 1e5 <= n <= 1e11:
+                r['actions'], r['actions_estime'] = n, 1
     return res
 
 
@@ -331,7 +342,7 @@ def grand_ifrs(n):
     dette_ct = v('emprunts_ct') if v('emprunts_ct') is not None else v('emprunts_ct2')
     treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
     return {'actif': v('actif_total'), 'net': v('net'), 'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut, 'dette_lt': dette_lt,
-            'actif_ct': v('actif_ct'), 'passif_ct': v('passif_ct'), 'actions': v('actions'), 'reserves': v('reserves'),
+            'actif_ct': v('actif_ct'), 'passif_ct': v('passif_ct'), 'actions': v('actions'), 'actions_estime': v('actions_estime'), 'reserves': v('reserves'),
             'ebit': v('exploitation'), 'immo': v('immobilisations'), 'treso': treso, 'dette_ct': dette_ct}
 
 
@@ -378,7 +389,7 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef3-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
+        return [(fin, par_fin[fin], 'esef4-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
     # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
