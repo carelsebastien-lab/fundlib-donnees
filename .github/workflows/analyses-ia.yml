@@ -1,0 +1,55 @@
+name: Analyses IA des sociétés (Claude)
+# Sept phrases sans chiffre par société, écrites une fois pour tous les utilisateurs. Lancé à la main : un essai (fichier à part)
+# ou toute la base par paquets (reprend où il en est). Utilise le secret ANTHROPIC_API_KEY.
+on:
+  workflow_dispatch:
+    inputs:
+      modele:
+        description: 'Modèle'
+        type: choice
+        options: [claude-sonnet-5-5, claude-haiku-5-5]
+        default: claude-sonnet-5-5
+      essai:
+        description: 'Essai : nombre de sociétés connues (0 = toute la base par paquets)'
+        type: number
+        default: 50
+      paquet:
+        description: 'Toute la base : sociétés par passage'
+        type: number
+        default: 400
+
+permissions:
+  contents: write
+
+concurrency:
+  group: analyses-ia
+  cancel-in-progress: false
+
+jobs:
+  ecrire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Écrire les analyses
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ "${{ inputs.essai }}" != "0" ]; then
+            python3 ia/analyses_ia.py --modele "${{ inputs.modele }}" --essai "${{ inputs.essai }}"
+          else
+            python3 ia/analyses_ia.py --modele "${{ inputs.modele }}" --tout --paquet "${{ inputs.paquet }}"
+          fi
+      - name: Publier
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p /tmp/sortie && cp analyses-ia*.json /tmp/sortie/ 2>/dev/null || true
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/sortie/*.json . 2>/dev/null || true
+          git add analyses-ia*.json
+          git diff --cached --quiet || git commit -m "Analyses IA des sociétés ($(date -u +%F), ${{ inputs.modele }})"
+          git push origin HEAD:main
