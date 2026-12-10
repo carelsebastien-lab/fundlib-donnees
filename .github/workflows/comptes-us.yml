@@ -41,7 +41,10 @@ jobs:
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
+          # les fichiers tout juste préparés remplacent ceux du dépôt, même si une autre préparation a publié entre-temps
+          mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json /tmp/sortie/
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/sortie/*.json .
           git add comptes-us.json societes-us.json fiches-us.json manques-us.json
           git diff --cached --quiet || git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
-          git pull --rebase -q origin main
-          git push
+          git push origin HEAD:main
