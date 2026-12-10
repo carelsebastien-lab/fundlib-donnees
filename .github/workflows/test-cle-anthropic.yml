@@ -1,0 +1,18 @@
+name: Vérifier la clé Anthropic
+# Lecture seule : demande la liste des modèles (gratuit) pour vérifier que le secret ANTHROPIC_API_KEY est bien posé.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Demander la liste des modèles
+        env:
+          CLE: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$CLE" ]; then echo "Secret ANTHROPIC_API_KEY absent"; exit 1; fi
+          code=$(curl -s -o reponse.json -w "%{http_code}" https://api.anthropic.com/v1/models -H "x-api-key: $CLE" -H "anthropic-version: 2023-06-01")
+          echo "Réponse HTTP : $code"
+          if [ "$code" = "200" ]; then python3 -c "import json; d=json.load(open('reponse.json')); print('Modèles disponibles :', ', '.join(m['id'] for m in d.get('data', [])))"; else exit 1; fi
