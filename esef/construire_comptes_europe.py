@@ -18,7 +18,7 @@ from datetime import date, datetime, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
-from comptes_communs import COUVERTURE, HISTORIQUE, MONTANTS, bilan, ecrire_manques, historique, manques_ligne  # noqa: E402
+from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, bilan, ecrire_manques, historique, manques_ligne, methodes  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 SITE = 'https://filings.xbrl.org'
@@ -177,6 +177,9 @@ INSTANT = {
     'actif_total': ['ifrs-full:Assets'],
     'capitaux_totaux': ['ifrs-full:Equity'],
     'placements': ['ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents'],
+    # méthodes publiées (Altman, Greenblatt) : résultats non distribués, immobilisations corporelles (essai 111)
+    'reserves': ['ifrs-full:RetainedEarnings'],
+    'immobilisations': ['ifrs-full:PropertyPlantAndEquipment'],
 }
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
 
@@ -312,6 +315,26 @@ def bilan_ifrs(n):
     return bilan(v('capitaux_propres'), goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, dette, dette_lt, v('actions'))
 
 
+def grand_ifrs(n):
+    """Les grandeurs des méthodes publiées (voir comptes_communs.methodes) d'après un exercice IFRS."""
+    v = n.get
+    if not n:
+        return None
+    ca = v('ca')
+    brut = v('brut') if v('brut') is not None else (ca - abs(v('cout_ventes')) if ca and v('cout_ventes') is not None else None)
+    if v('emprunts_lt') is not None:
+        dette_lt = v('emprunts_lt')
+    elif v('emprunts') is not None:
+        dette_lt = max(v('emprunts') - (v('emprunts_ct') or 0) - (v('emprunts_ct2') or 0), 0)
+    else:
+        dette_lt = None
+    dette_ct = v('emprunts_ct') if v('emprunts_ct') is not None else v('emprunts_ct2')
+    treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
+    return {'actif': v('actif_total'), 'net': v('net'), 'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut, 'dette_lt': dette_lt,
+            'actif_ct': v('actif_ct'), 'passif_ct': v('passif_ct'), 'actions': v('actions'), 'reserves': v('reserves'),
+            'ebit': v('exploitation'), 'immo': v('immobilisations'), 'treso': treso, 'dette_ct': dette_ct}
+
+
 def lignes_societe(lus):
     """lus : [(fin, grandeurs)] du plus ancien au plus récent. Une ligne par exercice qui a un chiffre d'affaires ou un bénéfice."""
     def point(g):
@@ -323,12 +346,19 @@ def lignes_societe(lus):
     serie = {int(fin[:4]): point(g['N']) for fin, g in lus}
     for fin, g in lus:
         serie.setdefault(int(fin[:4]) - 1, point(g['N-1']))
+    # les grandeurs des méthodes, par année : le rapport de l'année, sinon l'exercice précédent du rapport suivant
+    grand = {int(fin[:4]): grand_ifrs(g['N']) for fin, g in lus}
+    for fin, g in lus:
+        if grand.get(int(fin[:4]) - 1) is None:
+            grand[int(fin[:4]) - 1] = grand_ifrs(g['N-1'])
     lignes = []
     for fin, g in lus:
         if 'ca' not in g['N'] and 'net' not in g['N']:
             continue
         couverture, montants = bilan_ifrs(g['N'])
-        lignes.append([fin] + ratios(g['N'], g['N-1']) + [couverture] + historique(serie, int(fin[:4])) + montants)
+        an = int(fin[:4])
+        lignes.append([fin] + ratios(g['N'], g['N-1']) + [couverture] + historique(serie, an) + montants
+                      + methodes(grand.get(an), grand.get(an - 1), grand.get(an - 2)))
     return lignes
 
 
@@ -348,7 +378,7 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef2-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
+        return [(fin, par_fin[fin], 'esef3-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
     # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
@@ -364,7 +394,7 @@ def main():
     with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
         list(ex.map(tache, a_lire))
     manques = {}
-    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
     for symbole, ident in sorted(liens.items()):
         if essai and symbole not in essai:
             continue

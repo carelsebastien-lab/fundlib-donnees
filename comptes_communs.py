@@ -63,6 +63,89 @@ def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_f
     return borne(couverture, COUVERTURE[1], COUVERTURE[2]), montants
 
 
+# Méthodes publiées (essai 111, 10/12/2026), après les montants :
+# - piotroski : le score F de Joseph Piotroski (2000), de 0 à 9 ; vide si l'un des neuf signaux ne se mesure pas ;
+# - piotroski_signaux : les signaux marqués, un bit chacun dans l'ordre de SIGNAUX_PIOTROSKI (bit 0 = le premier) ;
+# - altman_sans_prix : le score Z d'Edward Altman (1968) sans sa part de marché, 1,2 X1 + 1,4 X2 + 3,3 X3 + 1,0 X5 ;
+#   l'appli ajoute 0,6 × capitalisation ÷ dettes totales avec le cours du jour ;
+# - roc_greenblatt : résultat d'exploitation ÷ (fonds de roulement d'exploitation + immobilisations corporelles nettes),
+#   la « rentabilité du capital » de Joel Greenblatt (« The Little Book That Beats the Market », 2005) ;
+# - ebit_m : le résultat d'exploitation, en millions, pour le rendement d'exploitation (÷ valeur d'entreprise) calculé
+#   dans l'appli avec le cours.
+METHODES = ['piotroski', 'piotroski_signaux', 'altman_sans_prix', 'roc_greenblatt', 'ebit_m']
+SIGNAUX_PIOTROSKI = ['rentable', 'flux_positif', 'rentabilite_en_hausse', 'flux_superieur_au_benefice', 'dette_lt_en_baisse',
+                     'liquidite_en_hausse', 'pas_de_nouvelles_actions', 'marge_brute_en_hausse', 'rotation_en_hausse']
+
+
+def methodes(cur, prec, avant):
+    """cur, prec, avant : grandeurs de l'exercice et des deux précédents (None si inconnu), dans la devise des comptes :
+    actif (total du bilan), net, cfo (flux d'exploitation), ca, brut (marge brute en montant), dette_lt, actif_ct, passif_ct,
+    actions, reserves (résultats non distribués), ebit (résultat d'exploitation), immo (immobilisations corporelles nettes),
+    treso, dette_ct (emprunts à court terme). Renvoie les valeurs de METHODES, dans l'ordre."""
+    cur, prec, avant = cur or {}, prec or {}, avant or {}
+
+    def g(d, k):
+        x = d.get(k)
+        return x if isinstance(x, (int, float)) else None
+
+    def debut(d, p):  # le total du bilan au début de l'exercice ; à défaut, celui de la fin
+        return g(p, 'actif') or g(d, 'actif')
+
+    def roa(d, p):
+        a, n = debut(d, p), g(d, 'net')
+        return n / a if a and a > 0 and n is not None else None
+
+    def levier(d, p):  # dette à long terme ÷ total moyen du bilan
+        a1, a0 = g(d, 'actif'), g(p, 'actif') or g(d, 'actif')
+        dl = g(d, 'dette_lt')
+        return (dl or 0) / ((a1 + a0) / 2) if a1 and a0 and a1 + a0 > 0 and dl is not None else None
+
+    def liquidite(d):
+        return g(d, 'actif_ct') / g(d, 'passif_ct') if g(d, 'actif_ct') is not None and g(d, 'passif_ct') else None
+
+    def marge(d):
+        return g(d, 'brut') / g(d, 'ca') if g(d, 'brut') is not None and g(d, 'ca') else None
+
+    def rotation(d, p):
+        a = debut(d, p)
+        return g(d, 'ca') / a if a and a > 0 and g(d, 'ca') is not None else None
+
+    def compare(x, y, f):
+        return None if x is None or y is None else f(x, y)
+
+    roa1, roa0 = roa(cur, prec), roa(prec, avant)
+    lev1, lev0 = levier(cur, prec), levier(prec, avant)
+    a_debut = debut(cur, prec)
+    signaux = [
+        None if roa1 is None else roa1 > 0,
+        None if g(cur, 'cfo') is None else g(cur, 'cfo') > 0,
+        compare(roa1, roa0, lambda x, y: x > y),
+        None if g(cur, 'cfo') is None or g(cur, 'net') is None or not a_debut else g(cur, 'cfo') > g(cur, 'net'),
+        # la dette à long terme rapportée au bilan ne monte pas (une société sans dette à long terme marque le point)
+        compare(lev1, lev0, lambda x, y: x < y or x == y == 0),
+        compare(liquidite(cur), liquidite(prec), lambda x, y: x > y),
+        compare(g(cur, 'actions'), g(prec, 'actions'), lambda x, y: x <= y),
+        compare(marge(cur), marge(prec), lambda x, y: x > y),
+        compare(rotation(cur, prec), rotation(prec, avant), lambda x, y: x > y),
+    ]
+    if any(x is None for x in signaux):
+        score, bits = None, None
+    else:
+        score, bits = sum(1 for x in signaux if x), sum(1 << i for i, x in enumerate(signaux) if x)
+    a = g(cur, 'actif')
+    altman = None
+    if a and a > 0 and all(g(cur, k) is not None for k in ('actif_ct', 'passif_ct', 'reserves', 'ebit', 'ca')):
+        altman = (1.2 * (g(cur, 'actif_ct') - g(cur, 'passif_ct')) + 1.4 * g(cur, 'reserves') + 3.3 * g(cur, 'ebit') + 1.0 * g(cur, 'ca')) / a
+    roc = None
+    if all(g(cur, k) is not None for k in ('ebit', 'actif_ct', 'passif_ct', 'immo')):
+        # fonds de roulement d'exploitation : sans la trésorerie ni les emprunts à court terme
+        fdr = (g(cur, 'actif_ct') - (g(cur, 'treso') or 0)) - (g(cur, 'passif_ct') - (g(cur, 'dette_ct') or 0))
+        capital = fdr + g(cur, 'immo')
+        roc = g(cur, 'ebit') / capital if capital > 0 else None
+    ebit = g(cur, 'ebit')
+    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None]
+
+
 # Les chiffres regardés pour dire qu'un exercice est incomplet (le recensement des manques).
 ESSENTIELS = ['roic', 'marge', 'marge_fcf', 'croissance', 'dette', 'liquidite', 'cp_m', 'actif_ct_m', 'dettes_m', 'treso_m', 'actions_m']
 

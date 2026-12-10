@@ -16,7 +16,7 @@ from datetime import date
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
-from comptes_communs import COUVERTURE, HISTORIQUE, MONTANTS, bilan, ecrire_manques, historique, manques_ligne  # noqa: E402
+from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, bilan, ecrire_manques, historique, manques_ligne, methodes  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE', 'Nasdaq'}
@@ -79,6 +79,10 @@ INSTANT = {
     'capitaux_totaux': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'],
     'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent'],
     'treso_et_placements': ['CashCashEquivalentsAndShortTermInvestments'],
+    # méthodes publiées (Piotroski, Altman, Greenblatt) : total du bilan, résultats non distribués, immobilisations corporelles
+    'actif_total': ['Assets'],
+    'reserves': ['RetainedEarningsAccumulatedDeficit'],
+    'immobilisations': ['PropertyPlantAndEquipmentNet'],
 }
 # Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté.
 CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 1), ('marge_ebitda', -1, 1),
@@ -194,10 +198,10 @@ def main():
         return dates[min(proches, key=lambda d: abs((date.fromisoformat(d) - f).days))] if proches else {}
 
     sortie, manques = {}, {}
-    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
     for cik_cote, (symbole, nom) in societes.items():
         cik = remplacement.get(cik_cote, cik_cote)
-        lignes = []
+        lignes, grand = [], {}  # grand[année] : les grandeurs des méthodes publiées
         for i, an in enumerate(ANNEES):
             b = dict(brut.get((cik, an), {}))
             if 'ca' not in b:
@@ -267,7 +271,12 @@ def main():
                 x = lambda k, h=h: h[k][0] if k in h else None
                 serie[a] = {'ca': x('ca'), 'net': x('net'),
                             'fcf': x('flux_exploitation') - x('investissements') if x('flux_exploitation') is not None and x('investissements') is not None else None}
-            lignes.append([b['ca'][2]] + valeurs + [couverture] + historique(serie, an) + montants)
+            grand[an] = {'actif': v('actif_total') if v('actif_total') is not None else v('passif_total'), 'net': net,
+                         'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut_, 'dette_lt': dette_lt, 'actif_ct': v('actif_ct'),
+                         'passif_ct': v('passif_ct'), 'actions': v('actions'), 'reserves': v('reserves'), 'ebit': expl,
+                         'immo': v('immobilisations'), 'treso': treso, 'dette_ct': courte + (v('dette_ct') or 0)}
+            lignes.append([b['ca'][2]] + valeurs + [couverture] + historique(serie, an) + montants
+                          + methodes(grand[an], grand.get(an - 1), grand.get(an - 2)))
         lignes = lignes[-GARDEES:]
         if not lignes:
             # souvent une société étrangère (rapport 20-F en normes IFRS) ou un fonds : pas de comptes en normes américaines
