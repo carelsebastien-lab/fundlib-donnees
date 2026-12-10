@@ -92,7 +92,7 @@ def demande(symbole, info):
 
 
 def appeler(cle, modele, symbole, info, essais=4):
-    corps = json.dumps({'model': modele, 'max_tokens': 1500, 'thinking': {'type': 'disabled'}, 'system': CONSIGNE, 'messages': [{'role': 'user', 'content': demande(symbole, info)}]}).encode()
+    corps = json.dumps({'model': modele, 'max_tokens': 2500, 'system': CONSIGNE, 'messages': [{'role': 'user', 'content': demande(symbole, info)}]}).encode()
     for k in range(essais):
         req = urllib.request.Request(API, data=corps, headers={'x-api-key': cle, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
         try:
@@ -102,7 +102,7 @@ def appeler(cle, modele, symbole, info, essais=4):
             if e.code in (429, 500, 502, 503, 529) and k < essais - 1:
                 time.sleep(5 * (k + 1))
                 continue
-            raise RuntimeError(f'HTTP {e.code}') from None
+            raise RuntimeError(f"HTTP {e.code} : {e.read()[:300].decode('utf-8', 'replace')}") from None
         except (urllib.error.URLError, TimeoutError):
             if k < essais - 1:
                 time.sleep(5 * (k + 1))
