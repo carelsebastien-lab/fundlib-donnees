@@ -6,7 +6,7 @@ Sortie : societes-us.json. À lancer après construire_comptes_us.py.
 
     python3 edgar/construire_societes_us.py [dossier_cache]
 """
-import json, os, sys, time, urllib.request, urllib.error
+import json, os, re, sys, time, urllib.request, urllib.error
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -40,6 +40,66 @@ def lire(url, nom):
         open(chemin, 'wb').write(contenu)
         time.sleep(0.5)
     return json.load(open(chemin))
+
+
+# les autres titres d'une même société qui ne sont pas des actions : bons de souscription (W, WS, WT), unités (U),
+# droits (R, RT), actions de préférence et obligations cotées (-PA…, P, O, N, L, M, Z après le symbole)
+_NON_ACTION_TIRET = re.compile(r'-(P[A-Z]*|W[A-Z]*|U|R[A-Z]*)$')
+_NON_ACTION_SUFFIXE = re.compile(r'^(W|WW|WS|U|R|RT|P[A-Z]?|[ONLMZ][A-Z]?|B)$')
+
+
+def est_action(principal, autre):
+    """Vrai si `autre` est une autre catégorie d'actions de la même société (BRK-A, GOOG, FOX, LBTYK), faux pour un bon
+    de souscription, une action de préférence, une obligation cotée ou un titre sans lien de symbole."""
+    if _NON_ACTION_TIRET.search(autre):
+        return False
+    if autre.startswith(principal) and len(autre) > len(principal):  # GEF-B, BIO-B, CENTA, MKC-V
+        return bool(re.fullmatch(r'-[A-Z]|[ABK]', autre[len(principal):]))
+    if principal.startswith(autre):  # GOOG pour GOOGL, FOX pour FOXA, UA pour UAA, BH pour BH-A
+        return len(principal) - len(autre) <= 2
+    # même racine, seule la lettre de catégorie change (BF-B / BF-A, BELFA / BELFB, BATRA / BATRK)
+    return len(autre) == len(principal) and autre[:-1] == principal[:-1] and autre[-1] in 'ABCK' and principal[-1] in 'ABCK'
+
+
+_PETITS = {'OF', 'AND', 'THE', 'FOR', 'IN', 'ON', 'AT', 'BY', 'TO', 'DE', 'DU', 'LA', 'LE', 'ET', 'DES', 'DEL'}
+_SIGLES = {'LLC', 'LP', 'LLP', 'PLC', 'NV', 'SA', 'AG', 'SE', 'AB', 'ASA', 'ADR', 'ADS', 'ETF', 'REIT', 'USA', 'US', 'UK',
+           'II', 'III', 'IV', 'VI', 'VII', 'VIII', 'IX', 'XI', 'BDC', 'SPAC', 'FSB', 'NY', 'NA'}
+# mots courts qui ne sont pas des sigles
+_MOTS = {'INC', 'CO', 'LTD', 'GRP', 'NEW', 'ONE', 'TWO', 'ALL', 'AIR', 'OIL', 'GAS', 'SEA', 'SKY', 'SUN', 'BIO', 'NET',
+         'WEB', 'ART', 'CAR', 'BOX', 'BAY', 'BIG', 'TOP', 'RED', 'LAB', 'MED', 'PAY', 'FUN', 'GO', 'MY', 'OUR', 'OLD',
+         'KEY', 'ARC', 'ACE', 'SOL', 'TEN', 'FIT', 'HUB', 'JOY', 'LIFE', 'CAP', 'FIN', 'TEL', 'TECH', 'ENERGY', 'BANK',
+         'BAN', 'CORP', 'HOME', 'AUTO', 'FOOD', 'GOLD', 'IRON', 'ROCK', 'STAR', 'TRUE', 'WIDE', 'MAX', 'PRO', 'DIGITAL',
+         'EYE', 'SOFT', 'POWER', 'WIND', 'PET', 'TOY', 'TOYS', 'ICE', 'FIRE', 'AQUA', 'HAN', 'GEN', 'ERA', 'AGE', 'WAY',
+         'MAN', 'MEN', 'NOW', 'SIX', 'TWIN', 'ZOOM', 'WAVE', 'NOVA', 'OPEN', 'BEAR', 'BULL', 'CITY', 'BIOTECH', 'INTL',
+         'HLDGS', 'HOLDINGS', 'COM', 'DOT', 'GROUP', 'TRUST', 'FUND', 'CORPORATION', 'COMPANY', 'LIMITED', 'INCORPORATED', 'BANCORP'}
+_VOYELLE = re.compile(r'[AEIOUY]')
+
+
+def nom_lisible(nom, symbole=''):
+    """Un nom en capitales (forme EDGAR « 3D SYSTEMS CORP /DE/ ») écrit comme un nom de société : « 3D Systems Corp ».
+    Un nom qui a déjà des minuscules garde son écriture ; l'État américain en fin de nom (/DE/, /NEW/) est retiré."""
+    nom = ' '.join(nom.split())
+    for _ in range(2):
+        nom = re.sub(r'\s*[/\\](NEW|[A-Z]{2,3})[/\\]?\s*$', '', nom).strip()
+    if not nom or re.search('[a-z]', nom):
+        return nom
+    sym = re.split(r'[.-]', symbole)[0]
+    mots = []
+    for i, m in enumerate(nom.split(' ')):
+        lettres = re.sub(r'[^A-Z]', '', m)
+        if not lettres or '&' in m:
+            mots.append(m)
+        elif re.match(r'^\d', m):  # 1ST → 1st ; 3D, 8X8 restent
+            mots.append(re.sub(r'(\d)(ST|ND|RD|TH)\b', lambda x: x.group(1) + x.group(2).lower(), m))
+        elif lettres in _SIGLES or (lettres == sym and (len(lettres) <= 3 or not _VOYELLE.search(lettres))):
+            mots.append(m)
+        elif i > 0 and lettres in _PETITS:
+            mots.append(m.lower())
+        elif lettres not in _MOTS and (len(lettres) <= 3 or (len(lettres) == 4 and not _VOYELLE.search(lettres))):
+            mots.append(m)  # un sigle : IBM, AMC, CVS
+        else:  # PHARMACEUTICALS → Pharmaceuticals ; O'REILLY → O'Reilly ; COCA-COLA → Coca-Cola
+            mots.append(re.sub(r"[A-Z]+", lambda x: x.group(0)[0] + x.group(0)[1:].lower(), m).replace("'S", "'s"))
+    return ' '.join(mots)
 
 
 def secteur(sic):
@@ -90,7 +150,7 @@ def main():
     place = {}
     for cik, nom, symbole, ex in bourse['data']:
         place.setdefault(symbole, ex)
-    sortie, sans_secteur = {}, 0
+    sortie, sans_secteur, retires = {}, 0, 0
     for symbole_sec, c in comptes.items():
         cik = c['cik']
         s = lire(f'https://data.sec.gov/submissions/CIK{cik:010d}.json', f'submissions-{cik}.json')
@@ -98,10 +158,14 @@ def main():
         if se is None:
             sans_secteur += 1
         ex = place.get(symbole_sec)
-        for sym in [symbole_sec] + c.get('autres', []):
+        # les autres catégories d'actions (BRK-A, GOOG) ; pas les bons de souscription ni les actions de préférence,
+        # qui faisaient paraître une même société jusqu'à dix fois dans la base
+        autres = [a for a in c.get('autres', []) if est_action(symbole_sec, a)]
+        retires += len(c.get('autres', [])) - len(autres)
+        for sym in [symbole_sec] + autres:
             app = sym.replace('-', '.')  # BRK-B à EDGAR, BRK.B dans l'appli
             sortie[app] = {
-                'nom': c['nom'],
+                'nom': nom_lisible(c['nom'], symbole_sec),
                 'bourse': ex,
                 'code': f"{'NASDAQ' if ex == 'Nasdaq' else 'NYSE'}:{app}",
                 'secteur': se,
@@ -115,7 +179,7 @@ def main():
     chemin = os.path.join(RACINE, 'societes-us.json')
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'{len(sortie)} sociétés ({sans_secteur} sans secteur), {os.path.getsize(chemin) / 1e6:.2f} Mo', flush=True)
+    print(f'{len(sortie)} sociétés ({sans_secteur} sans secteur, {retires} titres qui ne sont pas des actions écartés), {os.path.getsize(chemin) / 1e6:.2f} Mo', flush=True)
 
 
 if __name__ == '__main__':

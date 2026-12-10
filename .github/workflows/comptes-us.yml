@@ -7,7 +7,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'comptes_communs.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/construire_societes_us.py', 'comptes_communs.py']
+
+# une seule préparation à la fois : deux publications du même fichier se gêneraient
+concurrency:
+  group: comptes-us
+  cancel-in-progress: false
 
 permissions:
   contents: write
