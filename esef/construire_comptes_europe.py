@@ -103,16 +103,59 @@ def nom_court(n):
 
 
 def wikidata_tickers():
-    requete = """SELECT ?lei ?ticker ?pays WHERE { ?item wdt:P1278 ?lei ; p:P414 ?s . ?s ps:P414 ?ex ; pq:P249 ?ticker . ?ex wdt:P17 ?p .
+    requete = """SELECT ?lei ?ticker ?pays (SAMPLE(?fr) AS ?nomfr) (SAMPLE(?en) AS ?nomen) WHERE {
+      ?item wdt:P1278 ?lei ; p:P414 ?s . ?s ps:P414 ?ex ; pq:P249 ?ticker . ?ex wdt:P17 ?p .
       VALUES (?p ?pays) { (wd:Q142 "FR") (wd:Q55 "NL") (wd:Q31 "BE") (wd:Q38 "IT") (wd:Q29 "ES") (wd:Q45 "PT") (wd:Q34 "SE") (wd:Q35 "DK")
-        (wd:Q33 "FI") (wd:Q20 "NO") (wd:Q40 "AT") (wd:Q36 "PL") (wd:Q27 "IE") (wd:Q145 "GB") (wd:Q183 "DE") (wd:Q39 "CH") (wd:Q32 "LU") } }"""
+        (wd:Q33 "FI") (wd:Q20 "NO") (wd:Q40 "AT") (wd:Q36 "PL") (wd:Q27 "IE") (wd:Q145 "GB") (wd:Q183 "DE") (wd:Q39 "CH") (wd:Q32 "LU") }
+      OPTIONAL { ?item rdfs:label ?fr FILTER(LANG(?fr) = "fr") } OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
+    } GROUP BY ?lei ?ticker ?pays"""
     corps = urllib.parse.urlencode({'query': requete, 'format': 'json'}).encode()
-    d = lire_json('https://query.wikidata.org/sparql', 'wikidata-tickers-europe.json', pause=2, donnees=corps)
-    idx = {}
+    d = lire_json('https://query.wikidata.org/sparql', 'wikidata-tickers-europe2.json', pause=2, donnees=corps)
+    idx, par_lei = {}, {}
     for b in d.get('results', {}).get('bindings', []):
         cle = (re.sub(r'[\s.\-_]', '', b['ticker']['value'].upper()), b['pays']['value'])
         idx.setdefault(cle, set()).add(b['lei']['value'])
+        nom = (b.get('nomfr') or b.get('nomen') or {}).get('value', '')
+        par_lei.setdefault(b['lei']['value'], []).append((b['ticker']['value'], b['pays']['value'], nom))
+    WIKIDATA_PAR_LEI.update(par_lei)
     return idx
+
+
+# Les sociétés cotées qui publient au format ESEF sans être dans la base livrée (élargie le 10/12/2026) : retrouvées par
+# leur LEI et leur symbole sur une bourse de leur pays (Wikidata). Rangées après celles de la base pour la lecture.
+WIKIDATA_PAR_LEI = {}
+SUFFIXE_PAYS = {'FR': 'PA', 'NL': 'AS', 'BE': 'BR', 'IT': 'MI', 'ES': 'MC', 'PT': 'LS', 'SE': 'ST', 'DK': 'CO', 'FI': 'HE',
+                'NO': 'OL', 'AT': 'VI', 'PL': 'WA', 'IE': 'IR', 'GB': 'L', 'DE': 'DE', 'CH': 'SW'}
+PLACE_SUFFIXE = {'PA': 'EPA', 'AS': 'AMS', 'BR': 'EBR', 'MI': 'BIT', 'MC': 'BME', 'LS': 'ELI', 'ST': 'STO', 'CO': 'CPH', 'HE': 'HEL',
+                 'OL': 'OSL', 'VI': 'VIE', 'WA': 'WSE', 'IR': 'ISE', 'L': 'LON', 'DE': 'ETR', 'SW': 'SWX'}
+DEVISE_PAYS = {'SE': 'SEK', 'DK': 'DKK', 'NO': 'NOK', 'PL': 'PLN', 'GB': 'GBP', 'CH': 'CHF'}
+HORS_PEA = {'GB', 'CH'}
+GARDEES_AJOUTEES = 3  # 3 rapports : 4 exercices, assez pour les méthodes (Piotroski, Altman, Greenblatt)
+
+
+def societes_ajoutees(lei, liens, deja):
+    """{symbole: {nom, lei, code, devise, pea, pays}} pour les sociétés à rapports ESEF absentes de la base livrée."""
+    pris = set(liens.values())
+    sortie = {}
+    for ident, cotations in sorted(WIKIDATA_PAR_LEI.items()):
+        if ident in pris or ident not in lei:
+            continue
+        # la bourse doit être dans le pays où la société dépose ses rapports (Wikidata range parfois une cotation ailleurs)
+        choix = sorted((c for c in cotations if c[1] in SUFFIXE_PAYS and c[1] in lei[ident]['pays']),
+                       key=lambda c: (not re.search(r'[\s\-]B$', c[0]), len(c[0]), c[0]))
+        if not choix:
+            continue
+        ticker, pays, nom = choix[0]
+        t = re.sub(r'\s+', '-', ticker.strip().upper()).replace('.', '-').strip('-')
+        if not re.fullmatch(r'[A-Z0-9][A-Z0-9\-]{0,11}', t):
+            continue
+        suffixe = SUFFIXE_PAYS[pays]
+        symbole = f'{t}.{suffixe}'
+        if symbole in deja or symbole in sortie:
+            continue
+        sortie[symbole] = {'nom': (nom or lei[ident]['nom']).strip()[:120], 'lei': ident, 'code': f'{PLACE_SUFFIXE[suffixe]}:{t}',
+                           'devise': DEVISE_PAYS.get(pays, 'EUR'), 'pea': pays not in HORS_PEA, 'pays': pays}
+    return sortie
 
 
 def relier(base, lei):
@@ -378,9 +421,14 @@ def main():
     lei = liste_rapports()
     liens = relier(base, lei)
     noms = {s: n for s, n, _ in base}
-    sortie = {}
     essai = set(filter(None, os.environ.get('ESSAI', '').split(',')))
-    def choisis(ident):
+    ajoutees = {} if essai else societes_ajoutees(lei, liens, set(noms))
+    print(f'{len(ajoutees)} sociétés à rapports ESEF hors de la base livrée', flush=True)
+    noms.update({s: x['nom'] for s, x in ajoutees.items()})
+    tous = dict(liens, **{s: x['lei'] for s, x in ajoutees.items()})
+    sortie = {}
+
+    def choisis(ident, gardees=GARDEES):
         # un rapport par exercice : le moins d'erreurs, puis le plus récent traité
         par_fin = {}
         for r in lei[ident]['rapports']:
@@ -389,11 +437,13 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef4-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-GARDEES:]]
+        return [(fin, par_fin[fin], 'esef4-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-gardees:]]
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
     # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
+    # d'abord la base livrée, puis les sociétés ajoutées (moins de rapports chacune)
     a_lire = [(r['json'], nom) for symbole, ident in sorted(liens.items()) if not essai or symbole in essai for _, r, nom in choisis(ident)]
+    a_lire += [(r['json'], nom) for symbole, ident in sorted(ajoutees.items()) for _, r, nom in choisis(ident['lei'], GARDEES_AJOUTEES)]
     print(f'{len(a_lire)} rapports à lire, {sum(os.path.exists(os.path.join(CACHE, n)) for _, n in a_lire)} déjà en cache', flush=True)
     debut = time.time()
     limite = float(os.environ.get('ESEF_MINUTES', '300')) * 60
@@ -406,20 +456,23 @@ def main():
         list(ex.map(tache, a_lire))
     manques = {}
     colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
-    for symbole, ident in sorted(liens.items()):
+    for symbole, ident in sorted(tous.items()):
         if essai and symbole not in essai:
             continue
+        ajoutee = symbole in ajoutees
         lus, devise = [], None
-        for fin, r, nom in choisis(ident):
+        for fin, r, nom in choisis(ident, GARDEES_AJOUTEES if ajoutee else GARDEES):
             faits = extraire(r['json'], nom, lire_si_absent=False)
             lus.append((fin, grandeurs(faits, date.fromisoformat(fin))))
             devise = faits.get('_devise') or devise
         lignes = lignes_societe(lus)
         if lignes:
             sortie[symbole] = {'nom': noms[symbole], 'lei': ident, 'devise': devise, 'exercices': lignes}
+            if ajoutee:
+                continue  # les manques ne sont recensés que pour la base livrée
             if manques_ligne(colonnes, lignes[-1]):
                 manques[symbole] = {'nom': noms[symbole], 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
-        elif not essai:
+        elif not essai and not ajoutee:
             manques[symbole] = {'nom': noms[symbole], 'raison': 'illisible' if lus else 'sans_rapport'}
     if not essai:
         for symbole, nom, _ in base:
@@ -443,6 +496,13 @@ def main():
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés avec des comptes, {os.path.getsize(chemin) / 1e6:.1f} Mo', flush=True)
+    if not essai:
+        # la base européenne agrandie : les sociétés ajoutées qui ont des comptes lus
+        liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
+        with open(os.path.join(RACINE, 'societes-europe.json'), 'w') as f:
+            json.dump({'source': 'Sociétés cotées publiant leurs comptes au format ESEF (filings.xbrl.org), symboles par Wikidata (CC0)',
+                       'prepare_le': date.today().isoformat(), 'societes': liste}, f, ensure_ascii=False, separators=(',', ':'))
+        print(f'{len(liste)} sociétés ajoutées à la base (societes-europe.json)', flush=True)
 
 
 if __name__ == '__main__':
