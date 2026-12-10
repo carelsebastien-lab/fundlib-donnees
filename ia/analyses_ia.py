@@ -92,7 +92,7 @@ def demande(symbole, info):
 
 
 def appeler(cle, modele, symbole, info, essais=4):
-    corps = json.dumps({'model': modele, 'max_tokens': 900, 'system': CONSIGNE, 'messages': [{'role': 'user', 'content': demande(symbole, info)}]}).encode()
+    corps = json.dumps({'model': modele, 'max_tokens': 1500, 'thinking': {'type': 'disabled'}, 'system': CONSIGNE, 'messages': [{'role': 'user', 'content': demande(symbole, info)}]}).encode()
     for k in range(essais):
         req = urllib.request.Request(API, data=corps, headers={'x-api-key': cle, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
         try:
@@ -119,7 +119,7 @@ def lire_reponse(rep):
     texte = ''.join(b.get('text', '') for b in rep.get('content', []) if b.get('type') == 'text').strip()
     m = re.search(r'\{.*\}', texte, re.S)
     if not m:
-        return {'erreur': 'pas de JSON'}
+        return {'erreur': f"pas de JSON (arrêt : {rep.get('stop_reason')}, blocs : {[b.get('type') for b in rep.get('content', [])]})"}
     try:
         d = json.loads(m.group(0))
     except json.JSONDecodeError:
@@ -152,8 +152,9 @@ def main():
     court = a.modele.replace('claude-', '')
     if a.essai:
         sortie = os.path.join(RACINE, f'analyses-ia-essai-{court}.json')
-        choix = [s for s in ESSAI if s in base][: a.essai]
-        deja = {}
+        # un essai relancé ne refait que les sociétés qui ont échoué
+        deja = lire_json(os.path.basename(sortie)).get('societes', {})
+        choix = [s for s in ESSAI if s in base and s not in deja][: a.essai]
     elif a.tout:
         sortie = os.path.join(RACINE, 'analyses-ia.json')
         deja = lire_json('analyses-ia.json').get('societes', {})
