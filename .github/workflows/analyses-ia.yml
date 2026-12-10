@@ -50,6 +50,7 @@ jobs:
           mkdir -p /tmp/sortie && cp analyses-ia*.json /tmp/sortie/ 2>/dev/null || true
           git fetch -q origin main && git reset -q --hard origin/main
           cp /tmp/sortie/*.json . 2>/dev/null || true
-          git add analyses-ia*.json
+          python3 ia/decouper.py
+          git add analyses-ia*.json analyses
           git diff --cached --quiet || git commit -m "Analyses IA des sociétés ($(date -u +%F), ${{ inputs.modele }})"
           git push origin HEAD:main
