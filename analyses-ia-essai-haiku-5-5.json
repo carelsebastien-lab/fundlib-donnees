@@ -1,0 +1,21 @@
+{
+"source":"Rédigé par une IA (claude-haiku-5-5, Anthropic) à partir de ses connaissances, sans chiffres : à vérifier. Pas un conseil.",
+"modele":"claude-haiku-5-5",
+"prepare_le":"2026-12-10",
+"jetons":{
+"entree":34307,
+"sortie":44953
+},
+"societes":{
+"AI.PA":{
+"fait":"Air Liquide fabrique des gaz comme l'oxygène, l'azote et l'hydrogène, et les livre aux usines, aux hôpitaux et à d'autres entreprises.",
+"paie":"Ce sont surtout les industries, comme la chimie, la sidérurgie et l'électronique, et les hôpitaux qui paient, et la marge vient des contrats longs.",
+"protege":"Une fois qu'une usine est reliée à ses canalisations ou à ses installations sur place, changer de fournisseur coûte cher, ce qui protège l'entreprise.",
+"tuerait":"Un grave accident industriel, la perte de gros clients ou une erreur durable dans les gros projets pourraient abîmer durablement la société.",
+"contre":"Ses clients sont liés à l'industrie lourde, qui ralentit vite en cas de crise, et les concurrents comme Linde ou Air Products peuvent faire baisser les prix.",
+"porte":"Le besoin de gaz industriels et médicaux augmente avec la croissance des usines et des hôpitaux, et l'hydrogène pourrait prendre de l'ampleur avec la transition énergétique.",
+"casserait":"Un recul durable de l'industrie lourde en Europe ou dans le monde, ou un abandon des projets d'hydrogène, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+}
+}
+}
