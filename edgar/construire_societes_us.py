@@ -151,6 +151,8 @@ def main():
     for cik, nom, symbole, ex in bourse['data']:
         place.setdefault(symbole, ex)
     sortie, sans_secteur, retires = {}, 0, 0
+    # la place exacte quand « NYSE » ne suffit pas à GOOGLEFINANCE (NYSE American, NYSE Arca), relevée à l'essai
+    corriges = dict(l.rstrip('\n').split('\t')[:2] for l in open(os.path.join(ICI, 'codes-google-corriges.tsv')) if l.strip() and not l.startswith('#'))
     for symbole_sec, c in comptes.items():
         cik = c['cik']
         s = lire(f'https://data.sec.gov/submissions/CIK{cik:010d}.json', f'submissions-{cik}.json')
@@ -167,7 +169,7 @@ def main():
             sortie[app] = {
                 'nom': nom_lisible(c['nom'], symbole_sec),
                 'bourse': ex,
-                'code': f"{'NASDAQ' if ex == 'Nasdaq' else 'NYSE'}:{app}",
+                'code': corriges.get(app) or f"{'NASDAQ' if ex == 'Nasdaq' else 'NYSE'}:{app}",
                 'secteur': se,
                 'sic': s.get('sic') or None,
             }
