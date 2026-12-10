@@ -1,22 +1,26 @@
 name: Analyses IA des sociétés (Claude)
-# Sept phrases sans chiffre par société, écrites une fois pour tous les utilisateurs. Lancé à la main : un essai (fichier à part)
-# ou toute la base par paquets (reprend où il en est). Utilise le secret ANTHROPIC_API_KEY.
+# Sept phrases sans chiffre par société, écrites une fois pour tous les utilisateurs. À la main : un essai (fichier à part),
+# ou l'envoi de toute la base en un lot (API des lots, moitié prix). Toutes les 20 minutes, si un lot est en cours, ses
+# résultats sont récupérés dès qu'il est fini. Utilise le secret ANTHROPIC_API_KEY.
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: 'Que faire'
+        type: choice
+        options: [lot-envoyer, lot-recuperer, essai]
+        default: lot-envoyer
       modele:
         description: 'Modèle'
         type: choice
         options: [claude-sonnet-5-5, claude-haiku-5-5]
         default: claude-sonnet-5-5
       essai:
-        description: 'Essai : nombre de sociétés connues (0 = toute la base par paquets)'
+        description: 'Essai : nombre de sociétés connues'
         type: number
         default: 50
-      paquet:
-        description: 'Toute la base : sociétés par passage'
-        type: number
-        default: 400
+  schedule:
+    - cron: '7,27,47 * * * *'
 
 permissions:
   contents: write
@@ -28,29 +32,42 @@ concurrency:
 jobs:
   ecrire:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
+      - name: Rien à faire sans lot en cours (passage automatique)
+        id: garde
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ ! -f ia/lot-en-cours.json ]; then echo "sauter=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v6
+        if: steps.garde.outputs.sauter != '1'
         with:
           python-version: '3.12'
-      - name: Écrire les analyses
+      - name: Écrire, envoyer ou récupérer
+        if: steps.garde.outputs.sauter != '1'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ACTION: ${{ inputs.action || 'lot-recuperer' }}
+          MODELE: ${{ inputs.modele || 'claude-sonnet-5-5' }}
+          ESSAI: ${{ inputs.essai || 50 }}
         run: |
-          if [ "${{ inputs.essai }}" != "0" ]; then
-            python3 ia/analyses_ia.py --modele "${{ inputs.modele }}" --essai "${{ inputs.essai }}"
-          else
-            python3 ia/analyses_ia.py --modele "${{ inputs.modele }}" --tout --paquet "${{ inputs.paquet }}"
-          fi
+          case "$ACTION" in
+            essai) python3 ia/analyses_ia.py --modele "$MODELE" --essai "$ESSAI" ;;
+            lot-envoyer) python3 ia/analyses_ia.py --modele "$MODELE" --lot-envoyer ;;
+            lot-recuperer) python3 ia/analyses_ia.py --lot-recuperer ;;
+          esac
       - name: Publier
+        if: steps.garde.outputs.sauter != '1'
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
-          mkdir -p /tmp/sortie && cp analyses-ia*.json /tmp/sortie/ 2>/dev/null || true
+          rm -rf /tmp/sortie && mkdir -p /tmp/sortie
+          cp analyses-ia*.json /tmp/sortie/ 2>/dev/null || true
+          if [ -f ia/lot-en-cours.json ]; then cp ia/lot-en-cours.json /tmp/sortie/; else touch /tmp/sortie/.pas-de-lot; fi
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/sortie/*.json . 2>/dev/null || true
+          cp /tmp/sortie/analyses-ia*.json . 2>/dev/null || true
+          if [ -f /tmp/sortie/lot-en-cours.json ]; then cp /tmp/sortie/lot-en-cours.json ia/; else rm -f ia/lot-en-cours.json; fi
           python3 ia/decouper.py
-          git add analyses-ia*.json analyses
-          git diff --cached --quiet || git commit -m "Analyses IA des sociétés ($(date -u +%F), ${{ inputs.modele }})"
+          git add -A analyses-ia*.json analyses ia/lot-en-cours.json
+          git diff --cached --quiet || git commit -q -m "Analyses IA des sociétés ($(date -u +%F), ${{ inputs.action || 'lot-recuperer' }})"
           git push origin HEAD:main

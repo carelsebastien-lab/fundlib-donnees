@@ -137,8 +137,105 @@ def lire_reponse(rep):
     return res
 
 
+LOT = os.path.join(ICI, 'lot-en-cours.json')
+API_LOTS = 'https://api.anthropic.com/v1/messages/batches'
+
+
+def requete(cle, methode, url, corps=None):
+    data = json.dumps(corps).encode() if corps is not None else None
+    req = urllib.request.Request(url, data=data, method=methode, headers={'x-api-key': cle, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"HTTP {e.code} : {e.read()[:300].decode('utf-8', 'replace')}") from None
+
+
+def parametres(modele, symbole, info):
+    return {'model': modele, 'max_tokens': 2500, 'system': CONSIGNE, 'messages': [{'role': 'user', 'content': demande(symbole, info)}]}
+
+
+def deja_ecrites(modele):
+    """Les analyses déjà faites : la base complète, et l'essai du même modèle (pour ne pas les payer deux fois)."""
+    court = modele.replace('claude-', '')
+    return {**lire_json(f'analyses-ia-essai-{court}.json').get('societes', {}), **lire_json('analyses-ia.json').get('societes', {})}
+
+
+def ecrire_base(modele, resultats, jetons):
+    aujourdhui = dt.date.today().isoformat()
+    avant = lire_json('analyses-ia.json').get('jetons', {})
+    publie = {
+        'source': f'Rédigé par une IA ({modele}, Anthropic) à partir de ses connaissances, sans chiffres : à vérifier. Pas un conseil.',
+        'modele': modele,
+        'prepare_le': aujourdhui,
+        'jetons': {k: avant.get(k, 0) + jetons.get(k, 0) for k in ('entree', 'sortie')},
+        'societes': dict(sorted(resultats.items())),
+    }
+    json.dump(publie, open(os.path.join(RACINE, 'analyses-ia.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0, separators=(',', ':'))
+
+
+def lot_envoyer(cle, modele, base):
+    """Envoie en un seul lot (API des lots : moitié prix, résultat en quelques heures au plus) toutes les sociétés
+    pas encore écrites ; garde l'identifiant du lot dans ia/lot-en-cours.json."""
+    if os.path.exists(LOT):
+        sys.exit('Un lot est déjà en cours : le récupérer d’abord.')
+    deja = deja_ecrites(modele)
+    choix = [s for s in sorted(base) if s not in deja]
+    if not choix:
+        print('Toutes les sociétés sont déjà écrites.')
+        return
+    ids = {f's{i:05d}': s for i, s in enumerate(choix)}
+    rep = json.loads(requete(cle, 'POST', API_LOTS, {'requests': [{'custom_id': k, 'params': parametres(modele, s, base[s])} for k, s in ids.items()]}))
+    json.dump({'id': rep['id'], 'modele': modele, 'envoye_le': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'ids': ids},
+              open(LOT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    print(f"Lot envoyé : {len(ids)} sociétés, identifiant {rep['id']}, état {rep.get('processing_status')}.")
+
+
+def lot_recuperer(cle):
+    """Si le lot est fini : lit ses résultats, les ajoute à analyses-ia.json et retire ia/lot-en-cours.json."""
+    if not os.path.exists(LOT):
+        print('Aucun lot en cours.')
+        return
+    lot = json.load(open(LOT, encoding='utf-8'))
+    etat = json.loads(requete(cle, 'GET', f"{API_LOTS}/{lot['id']}"))
+    print('Lot', lot['id'], ':', etat.get('processing_status'), etat.get('request_counts'))
+    if etat.get('processing_status') != 'ended':
+        return
+    brut = requete(cle, 'GET', etat['results_url']).decode('utf-8')
+    resultats = deja_ecrites(lot['modele'])
+    jetons = {'entree': 0, 'sortie': 0}
+    aujourdhui = dt.date.today().isoformat()
+    bilan = {'ecrites': 0, 'inconnues': 0, 'erreurs': 0}
+    for ligne in brut.splitlines():
+        if not ligne.strip():
+            continue
+        d = json.loads(ligne)
+        s = lot['ids'].get(d.get('custom_id'))
+        res = d.get('result', {})
+        if not s or res.get('type') != 'succeeded':
+            bilan['erreurs'] += 1
+            continue
+        msg = res['message']
+        u = msg.get('usage', {})
+        jetons['entree'] += u.get('input_tokens', 0)
+        jetons['sortie'] += u.get('output_tokens', 0)
+        r = lire_reponse(msg)
+        if 'erreur' in r:
+            bilan['erreurs'] += 1
+            continue
+        r['date'] = aujourdhui
+        resultats[s] = r
+        bilan['inconnues' if r.get('inconnue') else 'ecrites'] += 1
+    ecrire_base(lot['modele'], resultats, jetons)
+    os.remove(LOT)
+    print(f"Écrites : {bilan['ecrites']} ; inconnues : {bilan['inconnues']} ; erreurs : {bilan['erreurs']} (relancer un lot les reprendra).")
+    print(f"Jetons : {jetons['entree']} en entrée, {jetons['sortie']} en sortie.")
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--lot-envoyer', action='store_true', help='toute la base en un lot (API des lots)')
+    ap.add_argument('--lot-recuperer', action='store_true', help='récupérer le lot s’il est fini')
     ap.add_argument('--modele', default='claude-sonnet-5-5')
     ap.add_argument('--essai', type=int, default=0, help='nombre de sociétés de la liste d’essai')
     ap.add_argument('--tout', action='store_true', help='toute la base, en reprenant où on en est')
@@ -148,7 +245,11 @@ def main():
     cle = os.environ.get('ANTHROPIC_API_KEY', '')
     if not cle:
         sys.exit('ANTHROPIC_API_KEY absente')
+    if a.lot_recuperer:
+        return lot_recuperer(cle)
     base = univers()
+    if a.lot_envoyer:
+        return lot_envoyer(cle, a.modele, base)
     court = a.modele.replace('claude-', '')
     if a.essai:
         sortie = os.path.join(RACINE, f'analyses-ia-essai-{court}.json')
