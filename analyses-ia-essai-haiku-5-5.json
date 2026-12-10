@@ -3,10 +3,30 @@
 "modele":"claude-haiku-5-5",
 "prepare_le":"2026-12-10",
 "jetons":{
-"entree":34307,
-"sortie":44953
+"entree":33628,
+"sortie":75131
 },
 "societes":{
+"AAPL":{
+"fait":"Apple fabrique et vend des iPhone, des ordinateurs Mac, des iPad et des montres connectées, et propose aussi des services comme la musique et le stockage en ligne.",
+"paie":"Ce sont surtout les particuliers qui achètent les appareils, et aussi les abonnements payés régulièrement pour les services ; la marge vient en grande partie de ces services.",
+"protege":"Son système d'exploitation, ses magasins en propre et l'image de la marque gardent les clients fidèles, même si Samsung et d'autres fabricants vendent des téléphones concurrents.",
+"tuerait":"Un recul durable des ventes d'iPhone, une obligation légale de laisser d'autres boutiques d'applications, ou une forte hausse des coûts de fabrication en Asie.",
+"contre":"Une grande partie des revenus dépend d'un seul produit, l'iPhone, et les nouveautés semblent moins marquantes qu'avant, ce qui peut freiner la croissance.",
+"porte":"La place croissante des smartphones dans la vie quotidienne et le poids grandissant des services payants dans ses revenus.",
+"casserait":"Des appareils nouveaux, comme les lunettes connectées, qui prendraient la place du téléphone, ou des clients qui changeraient de marque plus facilement.",
+"date":"2026-12-10"
+},
+"ADBE":{
+"fait":"Adobe vend des logiciels pour créer et modifier images, documents et mises en page, comme Photoshop, Illustrator, InDesign et Acrobat.",
+"paie":"Les entreprises, graphistes et particuliers paient un abonnement pour utiliser ces logiciels, vendus en ligne, qui coûtent peu à fabriquer.",
+"protege":"Beaucoup de professionnels connaissent déjà ses logiciels et y ont leurs fichiers, ce qui rend le changement d'outil coûteux pour eux.",
+"tuerait":"Des outils gratuits ou moins chers, comme Canva ou des logiciels en ligne, pourraient prendre sa place auprès des débutants et des petites équipes.",
+"contre":"Certains clients trouvent l'abonnement trop cher et peuvent passer à des services plus simples, ce qui limiterait la hausse des ventes.",
+"porte":"La création de contenus numériques, comme les images, les vidéos et les documents, ne cesse de grandir dans les entreprises et chez les particuliers.",
+"casserait":"Si les gens créaient leurs visuels et leurs documents avec d'autres outils, plus simples ou gratuits, la demande pour ses logiciels baisserait.",
+"date":"2026-12-10"
+},
 "AI.PA":{
 "fait":"Air Liquide fabrique des gaz comme l'oxygène, l'azote et l'hydrogène, et les livre aux usines, aux hôpitaux et à d'autres entreprises.",
 "paie":"Ce sont surtout les industries, comme la chimie, la sidérurgie et l'électronique, et les hôpitaux qui paient, et la marge vient des contrats longs.",
@@ -15,6 +35,476 @@
 "contre":"Ses clients sont liés à l'industrie lourde, qui ralentit vite en cas de crise, et les concurrents comme Linde ou Air Products peuvent faire baisser les prix.",
 "porte":"Le besoin de gaz industriels et médicaux augmente avec la croissance des usines et des hôpitaux, et l'hydrogène pourrait prendre de l'ampleur avec la transition énergétique.",
 "casserait":"Un recul durable de l'industrie lourde en Europe ou dans le monde, ou un abandon des projets d'hydrogène, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"AMZN":{
+"fait":"Amazon vend en ligne toutes sortes de produits, loue de la puissance informatique aux entreprises avec AWS, et propose aussi des films et séries en streaming.",
+"paie":"Les clients paient leurs achats, les vendeurs paient pour être mis en avant sur le site, et les entreprises paient la location de serveurs, ce qui apporte une part importante de la marge.",
+"protege":"Ses entrepôts, sa livraison rapide et son abonnement Prime gardent les clients, et ses immenses centres informatiques sont coûteux à copier, même si Microsoft et Google sont de gros concurrents.",
+"tuerait":"Une perte de confiance des clients, des lois très strictes sur les grandes plateformes, ou des concurrents comme Shopify ou Walmart qui lui prendraient durablement sa clientèle.",
+"contre":"La vente en ligne rapporte peu, Amazon investit énormément dans la livraison et de nouveaux projets, ce qui peut peser sur ses bénéfices.",
+"porte":"Les achats se font de plus en plus sur internet, et les entreprises déplacent leurs données et leurs logiciels vers le « cloud », c'est-à-dire des serveurs loués en ligne.",
+"casserait":"Un retour massif des achats en magasin, ou une baisse de l'usage du cloud si les entreprises décident de reprendre leurs propres serveurs.",
+"date":"2026-12-10"
+},
+"ASML.AS":{
+"fait":"ASML fabrique des machines qui impriment les circuits sur les puces électroniques, notamment les très fines machines EUV vendues aux fabricants de puces comme TSMC.",
+"paie":"Ce sont les fabricants de puces qui paient, surtout pour les machines neuves, puis pour l'entretien et les mises à niveau, qui rapportent une part régulière.",
+"protege":"Une seule entreprise au monde sait fabriquer les machines EUV, grâce à des décennies de recherche et à des fournisseurs de pièces très pointues.",
+"tuerait":"Une baisse brutale des commandes de puces, ou des interdictions de vente à la Chine, pourraient fortement abîmer ses revenus.",
+"contre":"Les ventes suivent des cycles : quand la demande de puces baisse, les commandes chutent vite, et une part importante dépend de quelques gros clients.",
+"porte":"La demande de puces électroniques monte depuis longtemps avec les téléphones, les voitures et l'intelligence artificielle.",
+"casserait":"Une technologie concurrente qui remplacerait la lithographie EUV, ou une fin de la course à la miniaturisation des puces, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"ATCO-A.ST":{
+"fait":"Atlas Copco fabrique des compresseurs d'air, des pompes à vide, des outils électriques et pneumatiques, ainsi que du matériel pour les usines et les chantiers.",
+"paie":"Ce sont les usines, les ateliers, les garages et les chantiers qui achètent ces machines et ces outils, puis paient aussi l'entretien et les pièces de rechange, source importante de marge.",
+"protege":"Ses machines durent longtemps et les clients gardent souvent le même matériel, donc changer de fournisseur coûte cher, et son réseau de service local est difficile à reproduire.",
+"tuerait":"Une forte baisse des investissements industriels dans le monde, ou un défaut technique grave sur un produit phare, pourrait l'abîmer durablement.",
+"contre":"Ses ventes suivent les cycles industriels : quand les usines ralentissent, les commandes chutent vite, et la concurrence d'Ingersoll Rand ou de Kaeser pèse sur les prix.",
+"porte":"L'automatisation des usines et le besoin croissant d'air comprimé et de vide dans la fabrication, l'électronique et la santé soutiennent la demande sur le long terme.",
+"casserait":"Une longue période sans investissement des usines, ou un recul durable de la fabrication industrielle dans les pays clients, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"AXP":{
+"fait":"American Express vend des cartes de paiement et de crédit aux particuliers et aux entreprises, et propose aussi des services de voyage et des assurances.",
+"paie":"Les commerçants paient une commission à chaque achat fait avec une carte Amex, et certains clients paient une cotisation annuelle ainsi que des intérêts sur leurs crédits.",
+"protege":"Amex gère elle-même son réseau de paiement, avec une image de marque forte et des avantages pour les gros voyageurs, ce qui est dur à copier, mais Visa et Mastercard restent beaucoup plus acceptés.",
+"tuerait":"Une perte de ses clients les plus aisés au profit de cartes concurrentes, une forte baisse des dépenses en cas de crise, ou des règles imposant des frais plus bas aux commerçants pourraient l'abîmer durablement.",
+"contre":"Ses commissions élevées font que certains commerçants refusent sa carte, ses cartes payantes sont moins attirantes que les gratuites, et elle dépend beaucoup des voyageurs et des clients aisés.",
+"porte":"Le paiement par carte remplace peu à peu l'argent liquide dans le monde, et les dépenses de voyage et de consommation par carte suivent cette tendance de fond.",
+"casserait":"Un retour fort à l'argent liquide, ou le succès de moyens de paiement bancaires moins chers et directs, réduirait la place des cartes et donc celle d'Amex.",
+"date":"2026-12-10"
+},
+"AZN.L":{
+"fait":"AstraZeneca fabrique et vend des médicaments sur ordonnance, notamment contre le cancer, les maladies du cœur, du rein et des poumons, ainsi que des vaccins.",
+"paie":"Les hôpitaux, les systèmes de santé publics et les assurances paient, souvent via l'État. La marge vient surtout des médicaments protégés par brevet, qui coûtent peu à fabriquer.",
+"protege":"Les brevets protègent les médicaments phares pendant plusieurs années, et les recherches longues et coûteuses découragent les copies, mais ces brevets finissent par expirer.",
+"tuerait":"La perte de brevets sur les médicaments phares, qui laisse place à des copies moins chères, ou un échec d'essais cliniques sur un nouveau produit majeur.",
+"contre":"Le groupe dépend fortement de quelques médicaments très vendus, et les pressions des États pour baisser les prix pèsent sur ses ventes face à des concurrents comme Roche ou Novartis.",
+"porte":"Le vieillissement de la population et la hausse des maladies chroniques augmentent la demande de traitements, ce qui soutient l'ensemble du secteur pharmaceutique.",
+"casserait":"Une baisse durable des dépenses de santé publiques, ou un recul des innovations capables de remplacer les médicaments qui perdent leur protection par brevet.",
+"date":"2026-12-10"
+},
+"BN.PA":{
+"fait":"Danone fabrique et vend des produits laitiers, des eaux en bouteille comme Evian et Volvic, et des boissons végétales comme Alpro.",
+"paie":"Ce sont surtout les magasins et les particuliers qui paient, et la marge vient de marques connues vendues en très grande quantité.",
+"protege":"Ses marques connues comme Activia ou Evian attirent les clients, mais les yaourts et l'eau restent faciles à imiter pour des concurrents comme Nestlé.",
+"tuerait":"Un scandale sanitaire grave sur ses yaourts ou ses produits pour bébés, ou une perte durable de confiance des clients, pourrait l'abîmer longtemps.",
+"contre":"Les prix sont sous forte pression dans les supermarchés, la concurrence est très vive, et ses marques doivent sans cesse être soutenues par une publicité coûteuse.",
+"porte":"Les gens achètent de plus en plus d'aliments jugés sains et de boissons végétales, ce qui pousse les produits de la société vers le haut.",
+"casserait":"Si l'envie de manger sain s'arrêtait, ou si les clients revenaient en masse vers d'autres aliments que ceux qu'elle vend, cette tendance s'affaiblirait.",
+"date":"2026-12-10"
+},
+"CAT":{
+"fait":"Caterpillar fabrique des engins de chantier et de mine, comme des bulldozers et des pelles, ainsi que des moteurs et des turbines.",
+"paie":"Ce sont surtout les entreprises de travaux et les mines qui paient, en achetant des machines puis des pièces et de l'entretien auprès de leurs concessionnaires.",
+"protege":"Son réseau de concessionnaires et de pièces partout dans le monde est dur à copier, car une machine en panne doit être réparée vite.",
+"tuerait":"Une grosse baisse des grands chantiers et des mines, ou une guerre commerciale qui rend ses machines plus chères à vendre hors des États-Unis, pourrait l'abîmer.",
+"contre":"Ses machines sont très liées aux cycles des chantiers et des mines : quand ces secteurs ralentissent, les ventes chutent vite et les bénéfices suivent.",
+"porte":"Le besoin de construire routes, usines et réseaux électriques, et d'extraire des matières premières, pousse la demande de ses engins sur le long terme.",
+"casserait":"Un recul durable des investissements dans les infrastructures et l'énergie, ou l'arrivée de machines électriques moins chères de concurrents, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"COST":{
+"fait":"Costco exploite de très grands entrepôts où l'on achète en gros des produits alimentaires, des articles ménagers, de l'électronique et de l'essence, réservés aux adhérents.",
+"paie":"Les adhérents paient une cotisation annuelle pour entrer, et cette cotisation apporte une grande part du bénéfice, car les produits eux-mêmes rapportent peu de marge.",
+"protege":"Le réseau d'entrepôts est long et coûteux à reproduire, et la fidélité des adhérents, qui renouvellent souvent, protège l'activité face à des rivaux comme Sam's Club.",
+"tuerait":"Une baisse durable du nombre d'adhérents qui renouvellent leur cotisation, ou une forte hausse des coûts de salariés et de terrains, pourrait peser lourdement sur ses résultats.",
+"contre":"Comme ses marges sur les produits sont faibles, la société dépend beaucoup des cotisations, et ses sceptiques jugent son cours élevé par rapport à ses bénéfices.",
+"porte":"Les gens achètent toujours des produits du quotidien en grande quantité, et le modèle d'adhésion s'étend progressivement vers d'autres pays et vers la vente en ligne.",
+"casserait":"Si les clients trouvent moins d'intérêt à payer pour entrer, ou si des concurrents offrent la même chose sans cotisation, cette tendance s'arrêterait.",
+"date":"2026-12-10"
+},
+"DE":{
+"fait":"Deere fabrique des tracteurs, des moissonneuses-batteuses et d'autres engins agricoles, vendus sous la marque John Deere, ainsi que des engins de chantier.",
+"paie":"Ce sont surtout les agriculteurs et entrepreneurs qui achètent les machines ; la marge vient de la vente des machines, des pièces et de l'entretien.",
+"protege":"Le réseau de concessionnaires, le service après-vente dans les campagnes et les logiciels embarqués sur les machines rendent la copie difficile.",
+"tuerait":"Une longue baisse des revenus des agriculteurs, qui achèteraient moins de machines, ou une crise durable de l'agriculture pourrait l'abîmer.",
+"contre":"Les ventes de machines suivent les hauts et les bas des prix agricoles et des récoltes, donc les bonnes années ne durent pas toujours.",
+"porte":"La mécanisation progressive des fermes dans le monde, qui pousse à utiliser des engins toujours plus productifs, soutient la société sur le long terme.",
+"casserait":"Un recul durable de la mécanisation agricole, ou des agriculteurs qui gardent leurs vieux engins beaucoup plus longtemps, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"DG.PA":{
+"fait":"Vinci construit des routes, des ponts, des bâtiments et des aéroports, et gère aussi des autoroutes et des aéroports qu'il exploite pendant de longues années.",
+"paie":"Les États, les collectivités et les entreprises paient les chantiers, et les automobilistes et voyageurs paient les péages et les billets, ce qui fait la marge.",
+"protege":"Obtenir une concession d'autoroute ou d'aéroport est très difficile, et la taille de l'entreprise sur les grands chantiers rend la concurrence moins simple.",
+"tuerait":"Perdre un grand contrat de concession, mal gérer un chantier géant ou voir les coûts des matériaux exploser pourrait abîmer durablement ses comptes.",
+"contre":"Les travaux de construction dépendent des budgets publics et des crises, et leurs marges sont faibles, alors que la dette liée aux concessions reste lourde.",
+"porte":"Le besoin continu de routes, d'aéroports et de bâtiments, avec un trafic routier et aérien qui continue de croître, soutient la société sur le long terme.",
+"casserait":"Une baisse durable des déplacements en voiture et en avion, ou un arrêt des grands investissements publics dans les infrastructures, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"DIS":{
+"fait":"Disney fait des films et des séries, gère des parcs d'attractions et des hôtels, et vend des jouets et des vêtements à l'effigie de ses personnages.",
+"paie":"Les familles qui paient leurs billets de parc, les abonnés de Disney+ et les spectateurs de cinéma paient ; l'argent gagné vient surtout des parcs et des personnages vendus partout.",
+"protege":"Ses personnages et ses marques, comme Mickey, Marvel, Star Wars ou Pixar, sont protégés par la loi, et ses parcs sont très coûteux à reproduire.",
+"tuerait":"Des séries de streaming qui coûtent cher sans trouver leur public, ou des films qui échouent en salle, pourraient l'abîmer durablement.",
+"contre":"Le streaming coûte cher à faire tourner, les films ont parfois déçu, et les parcs dépendent des vacances et du budget des familles.",
+"porte":"Le goût des familles pour les histoires et les personnages connus, qui se transmettent de génération en génération.",
+"casserait":"Si les enfants et les jeunes adultes cessaient de s'intéresser à ses personnages, ou si les gens voyageaient beaucoup moins, cette tendance s'arrêterait.",
+"date":"2026-12-10"
+},
+"GOOGL":{
+"fait":"Elle fait le moteur de recherche Google, le site de vidéos YouTube, le téléphone Android et des services de stockage et d'outils pour entreprises.",
+"paie":"La plus grande partie de l'argent vient de la publicité : les entreprises paient pour apparaître quand on cherche un mot ou regarde une vidéo.",
+"protege":"Ses services sont difficiles à copier, car beaucoup de gens les utilisent déjà et les données laissées aident à mieux cibler la publicité.",
+"tuerait":"Des procès et des lois qui l'obligeraient à séparer ses activités, ou des rivaux comme OpenAI qui détournent les recherches, pourraient l'abîmer durablement.",
+"contre":"Une grande part de ses revenus dépend de la publicité en ligne, et l'intelligence artificielle pourrait rendre les recherches classiques moins utiles, donc moins rentables.",
+"porte":"Les gens passent de plus en plus de temps sur internet et sur leur téléphone, et la publicité en ligne suit ce mouvement depuis des années.",
+"casserait":"Si les gens cherchaient ailleurs que sur ses services, ou si la publicité en ligne reculait, la croissance de la société serait freinée.",
+"date":"2026-12-10"
+},
+"HD":{
+"fait":"Home Depot vend des matériaux, outils et équipements pour le bricolage et la construction, dans de grands magasins aux États-Unis et ailleurs, aux particuliers comme aux artisans.",
+"paie":"Ce sont surtout les particuliers qui bricolent ou rénovent, et les artisans qui achètent pour leurs chantiers ; la marge vient de la vente de ces produits à un prix supérieur à leur achat.",
+"protege":"Son réseau de magasins très larges, ses achats en gros auprès des fabricants et sa logistique sont difficiles à égaler pour un nouveau venu, même si Lowe's reste un concurrent direct.",
+"tuerait":"Une baisse durable des ventes de logements, une hausse prolongée des taux d'emprunt ou une perte de clients au profit des achats en ligne pourraient l'abîmer durablement.",
+"contre":"Quand les gens déménagent moins et repoussent leurs travaux, les ventes ralentissent, et la concurrence de Lowe's et des sites de vente en ligne pèse sur les prix.",
+"porte":"Les maisons vieillissent et doivent être entretenues ou rénovées au fil des décennies, ce qui crée une demande de produits de bricolage et de construction.",
+"casserait":"Un recul durable des rénovations, par exemple si les gens achetaient moins de logements ou si les travaux se faisaient surtout sans matériel, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"IBM":{
+"fait":"IBM vend du conseil informatique, des logiciels, des services de gestion de données et de grands ordinateurs appelés serveurs centraux, utilisés par les banques et les assurances.",
+"paie":"Ce sont surtout les grandes entreprises et les administrations qui paient, souvent avec des contrats longs de services et de maintenance qui se renouvellent d'année en année.",
+"protege":"Ses serveurs centraux et ses logiciels sont installés depuis longtemps chez ses clients, et changer de fournisseur y est coûteux, long et risqué pour eux.",
+"tuerait":"Une baisse durable de la demande de services informatiques, ou des clients qui passeraient à des concurrents moins chers comme Accenture, Microsoft ou Amazon, abîmerait durablement la société.",
+"contre":"Certains lui reprochent une croissance lente, et elle a déjà vendu son activité d'ordinateurs personnels, ce qui laisse penser qu'elle peine à se renouveler.",
+"porte":"Les entreprises confient de plus en plus leurs données et leurs logiciels à des services en ligne, et IBM aide ses clients à gérer ce passage vers le nuage.",
+"casserait":"Si ses clients migraient en masse vers les plateformes en nuage de grands concurrents, ou si ses services de conseil perdaient leurs clients au profit de sociétés plus rapides.",
+"date":"2026-12-10"
+},
+"INTC":{
+"fait":"Intel conçoit et fabrique des processeurs, les puces qui font tourner les ordinateurs et les serveurs, puis les vend à d'autres entreprises.",
+"paie":"Ce sont surtout les fabricants d'ordinateurs et les entreprises qui gèrent des serveurs qui paient, et la marge vient de puces difficiles à produire.",
+"protege":"Fabriquer des puces très fines exige des usines extrêmement coûteuses et un savoir-faire rare, et beaucoup de logiciels anciens tournent sur ses processeurs.",
+"tuerait":"Un retard durable dans la fabrication des puces les plus fines, ou la perte de gros clients au profit de concurrents, pourrait l'abîmer longtemps.",
+"contre":"Intel a pris du retard sur la fabrication des puces fines, et des concurrents comme AMD, Nvidia ou Arm lui ont enlevé une partie de ses clients.",
+"porte":"La demande de puces pour serveurs et centres de données, portée par internet et les services en ligne, grandit depuis longtemps.",
+"casserait":"Si les grands serveurs se mettent à utiliser surtout des puces conçues par d'autres entreprises, comme Nvidia ou Arm, la tendance profiterait à ces concurrents.",
+"date":"2026-12-10"
+},
+"INVE-B.ST":{
+"fait":"Investor AB est une société qui détient des parts dans de grandes entreprises suédoises, comme ABB, Atlas Copco, Ericsson ou AstraZeneca, et qu'elle suit de près.",
+"paie":"Ce sont les entreprises où elle a des parts qui lui reversent une partie de leurs gains, et c'est de là que vient son revenu.",
+"protege":"Elle est contrôlée depuis longtemps par la famille Wallenberg, qui a des liens solides en Suède, et ce réseau de participations est difficile à reproduire.",
+"tuerait":"Une baisse durable de la valeur des grandes entreprises qu'elle détient, ou la perte d'une de ses plus grosses participations, l'abîmerait.",
+"contre":"Ceux qui la critiquent disent qu'elle vaut moins que la somme de ses participations, et que le contrôle familial limite les changements.",
+"porte":"aucune nette",
+"casserait":"Comme aucune tendance nette n'est identifiée, il n'y a pas de rupture à décrire.",
+"date":"2026-12-10"
+},
+"JNJ":{
+"fait":"Johnson & Johnson fabrique des médicaments et des appareils médicaux, vendus aux hôpitaux, aux médecins et aux pharmacies dans le monde entier.",
+"paie":"Ce sont surtout les hôpitaux, les assurances santé, les pharmacies et les patients qui paient ; la marge vient des médicaments protégés par des brevets et des appareils spécialisés.",
+"protege":"Les brevets et les années de recherche rendent la copie difficile, mais les médicaments sans brevet peuvent être copiés par des concurrents moins chers.",
+"tuerait":"Les procès liés au talc et à d'autres produits, ainsi que la perte de brevets sur des médicaments phares, pourraient l'abîmer durablement.",
+"contre":"Le groupe dépend de quelques médicaments phares, et les procès et les prix imposés par l'État peuvent peser lourd sur ses comptes.",
+"porte":"Le vieillissement de la population et la hausse des besoins de soins dans le monde soutiennent la demande pour ses médicaments et appareils sur le long terme.",
+"casserait":"Une baisse durable des dépenses de santé, par exemple via des prix imposés plus bas, ou l'arrivée de traitements concurrents bien meilleurs, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"KO":{
+"fait":"Coca-Cola fabrique et vend des boissons sans alcool, comme le Coca, le Fanta, le Sprite ou l'eau Dasani, dans de très nombreux pays.",
+"paie":"Ce sont les magasins, cafés et restaurants qui achètent ces boissons, souvent via des embouteilleurs partenaires ; la marge vient surtout de la recette et de la marque.",
+"protege":"La marque est très connue et la recette du sirop est gardée secrète, ce qui rend la copie difficile, même si les marques de distributeurs font concurrence.",
+"tuerait":"Une baisse durable de la consommation de boissons sucrées, une mauvaise image auprès des pouvoirs publics ou une grosse erreur de marque pourraient l'abîmer.",
+"contre":"Les boissons sucrées sont critiquées pour la santé, et la société dépend beaucoup de quelques marques phares, ce qui la rend vulnérable si le goût du public change.",
+"porte":"Les gens boivent toujours des sodas, mais le public se tourne peu à peu vers des boissons moins sucrées, ce qui oblige la société à s'adapter.",
+"casserait":"Si les gens cessaient de boire des sodas sucrés au profit de l'eau et des boissons sans sucre, et que la société n'arrivait pas à suivre ce changement.",
+"date":"2026-12-10"
+},
+"LMT":{
+"fait":"",
+"paie":"Surtout le gouvernement américain, via le ministère de la Défense, qui signe de gros contrats d'armement ; d'autres États achètent aussi ses matériels.",
+"protege":"Ses avions et missiles demandent des savoir-faire rares et des autorisations d'État, donc très difficiles à copier pour un nouvel arrivant.",
+"tuerait":"",
+"contre":"Elle dépend presque entièrement de quelques gros clients publics, et ses grands programmes ont déjà connu des dépassements de coûts et des retards.",
+"porte":"Les dépenses militaires de nombreux pays, dont les États-Unis, ont eu tendance à augmenter ces dernières années, sans garantie pour l'avenir.",
+"casserait":"Une baisse durable des budgets militaires, ou un concurrent comme Boeing ou Northrop Grumman qui remporterait les grands contrats, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"MC.PA":{
+"fait":"LVMH fabrique et vend des marques de luxe : sacs et vêtements Louis Vuitton, champagne Moët & Chandon et Dom Pérignon, cognac Hennessy, parfums Dior.",
+"paie":"Ce sont des clients aisés du monde entier qui achètent ces produits chers, et la marge vient surtout du prix élevé, bien au-dessus du coût de fabrication.",
+"protege":"Les noms de marque, leur image et le savoir-faire artisanal sont difficiles à copier, même si les contrefaçons existent.",
+"tuerait":"Un recul durable de l'envie de dépenser pour le luxe, ou une mauvaise image après un scandale touchant une grande marque du groupe.",
+"contre":"Les prix très élevés peuvent finir par lasser les clients, et l'activité dépend beaucoup de la Chine et des touristes, dont les dépenses changent vite.",
+"porte":"La hausse de la richesse des ménages aisés dans le monde, qui achètent de plus en plus de produits de luxe.",
+"casserait":"Un recul durable de la richesse des clients aisés, ou une perte d'envie de posséder des marques de prestige chez les jeunes acheteurs.",
+"date":"2026-12-10"
+},
+"MCD":{
+"fait":"Elle exploite et franchise des restaurants de hamburgers dans le monde entier, et vend aussi les menus, les boissons et les desserts.",
+"paie":"Les clients paient leurs repas, et les franchisés, qui tiennent la plupart des restaurants, versent un loyer et des redevances à la société.",
+"protege":"De très nombreux restaurants bien placés, une marque connue presque partout, et des fournisseurs et une logistique difficiles à reproduire.",
+"tuerait":"Une perte de confiance des clients envers la restauration rapide, une affaire sanitaire grave, ou une fréquentation durablement en baisse face à des rivaux comme Burger King ou Subway.",
+"contre":"Ses ventes dépendent d'habitudes alimentaires que beaucoup de gens cherchent à réduire, et la croissance de la marque peut sembler lente.",
+"porte":"La présence dans de nombreux pays, et le développement du service à emporter et en livraison.",
+"casserait":"Une baisse durable de la fréquentation dans les pays riches, ou un échec du modèle des franchisés qui décourage les nouveaux candidats à l'ouverture.",
+"date":"2026-12-10"
+},
+"MMM":{
+"fait":"",
+"paie":"Ce sont surtout les entreprises, les usines, les hôpitaux et les particuliers qui achètent ces produits, et la marge vient des articles vendus en très grand nombre.",
+"protege":"Certaines marques et certains brevets la protègent, mais beaucoup de ses produits sont plus faciles à imiter par des concurrents qui vendent moins cher.",
+"tuerait":"Des procès liés à des produits chimiques qui restent longtemps dans la nature, et à des protections auditives défectueuses, pèsent lourdement sur ses comptes et sa réputation.",
+"contre":"Certains disent que l'entreprise est trop grosse et trop variée pour bien se gérer, et que ses ventes peinent à progresser.",
+"porte":"Le besoin constant d'adhésifs, de matériaux et d'équipements de sécurité dans l'industrie et dans la vie courante.",
+"casserait":"Un recul durable de l'industrie dans les pays riches, ou le remplacement de ses produits par des solutions moins chères venues d'ailleurs, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"MSFT":{
+"fait":"Microsoft vend des logiciels comme Windows et Office, un service de stockage et de calcul en ligne appelé Azure, et la console Xbox.",
+"paie":"Ce sont surtout les entreprises et les particuliers qui paient, souvent par abonnement, et la marge vient du logiciel, peu coûteux à reproduire.",
+"protege":"Les entreprises utilisent déjà Windows et Office au quotidien, et changer de logiciels coûte cher en formation et en temps.",
+"tuerait":"Une perte de confiance des clients, une régulation plus sévère des géants du numérique ou un virage raté vers l'intelligence artificielle pourraient l'abîmer.",
+"contre":"Certains disent que le cloud coûte cher à faire tourner et que l'avance dans l'intelligence artificielle reste incertaine face à Google et Amazon.",
+"porte":"Le travail numérique et le stockage en ligne se généralisent, ce qui pousse les entreprises à payer des services sur internet plutôt que des logiciels installés.",
+"casserait":"Si les entreprises revenaient à des logiciels installés sur leurs propres machines, ou si des outils gratuits remplaçaient Office, cette tendance serait affaiblie.",
+"date":"2026-12-10"
+},
+"NESN.SW":{
+"fait":"Nestlé fabrique et vend de l'alimentation et des boissons, comme Nescafé, Kit Kat, Maggi, Perrier et la nourriture pour animaux Purina.",
+"paie":"Ce sont les magasins et les consommateurs qui achètent ses produits partout dans le monde, et la marge vient surtout de marques connues vendues plus cher que leur fabrication.",
+"protege":"Ses marques connues et son réseau de distribution très large rendent la concurrence difficile, même si certains produits de base se copient facilement.",
+"tuerait":"Une grave crise de confiance après un scandale sanitaire, ou des consommateurs qui délaissent les produits industriels, pourraient l'abîmer durablement.",
+"contre":"Une partie de ses produits sont sucrés ou très transformés, ce qui inquiète consommateurs et pouvoirs publics, et certains jugent sa croissance trop lente.",
+"porte":"Le besoin de manger et de boire grandit avec la population mondiale, et les marques installées gardent souvent leurs clients très longtemps.",
+"casserait":"Un recul durable de ses ventes dans les pays riches, ou des concurrents moins chers qui prennent ses clients dans les pays émergents, casseraient cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"NKE":{
+"fait":"Elle dessine et vend des chaussures, des vêtements et du matériel de sport sous les marques Nike, Jordan et Converse.",
+"paie":"Ce sont les clients qui achètent, souvent pour le nom de la marque : le prix élevé laisse une belle marge, car les usines sont à l'étranger.",
+"protege":"Le nom de la marque, ses contrats avec de grands sportifs et ses équipes de design très importantes sont difficiles à copier pour un petit concurrent.",
+"tuerait":"Une baisse durable de l'envie des clients pour sa marque, ou la perte de terrain face à Adidas, Puma, Asics ou On, pourrait l'abîmer longtemps.",
+"contre":"Ses ventes peuvent stagner, et des marques plus récentes comme On ou Hoka prennent des clients chez les coureurs avec des modèles nouveaux.",
+"porte":"La tendance des gens à porter des vêtements de sport au quotidien, même sans faire de sport, soutient la société depuis longtemps.",
+"casserait":"Si le sport et le style sportif cessaient d'être à la mode dans la vie de tous les jours, les ventes de la société en souffriraient fortement.",
+"date":"2026-12-10"
+},
+"NOVN.SW":{
+"fait":"Novartis fabrique des médicaments sur ordonnance, par exemple contre l'insuffisance cardiaque (Entresto) et certaines maladies du système immunitaire (Cosentyx).",
+"paie":"Ce sont les hôpitaux, les assurances santé et les systèmes publics qui paient, et la marge vient des médicaments protégés par des brevets.",
+"protege":"Les brevets, les essais cliniques longs et coûteux et le savoir-faire scientifique rendent la copie difficile pour un concurrent.",
+"tuerait":"La fin des brevets de médicaments phares, des échecs d'essais cliniques ou une baisse forte des prix imposée par les États pourraient l'abîmer durablement.",
+"contre":"Une grande partie des ventes repose sur quelques médicaments, et des concurrents comme Roche, Pfizer ou Merck peuvent proposer des traitements proches.",
+"porte":"Le vieillissement de la population et le besoin de traitements pour les maladies chroniques du cœur, de l'immunité et du sang soutiennent la demande.",
+"casserait":"Des prix de remboursement plus bas, moins de nouveaux médicaments mis au point ou des copies qui arrivent plus vite sur le marché casseraient cette tendance.",
+"date":"2026-12-10"
+},
+"NOVO-B.CO":{
+"fait":"Elle fabrique des médicaments contre le diabète, dont l'insuline, et des traitements contre l'obésité, comme Wegovy, souvent en piqûre.",
+"paie":"Ce sont les systèmes de santé et les assurances qui paient, et la marge vient surtout des médicaments protégés par des brevets.",
+"protege":"Les brevets, la fabrication délicate de ces médicaments et la confiance des médecins rendent la copie difficile, mais les brevets finissent par expirer.",
+"tuerait":"Une forte baisse des prix imposée par les États, un concurrent plus efficace comme Eli Lilly, ou un problème de sécurité sur leurs médicaments.",
+"contre":"Le concurrent américain Eli Lilly progresse vite sur le même marché, et la société dépend beaucoup d'une seule famille de médicaments.",
+"porte":"Le nombre de personnes diabétiques et obèses augmente dans le monde, ce qui fait grandir le besoin de traitements.",
+"casserait":"Une baisse durable de ce besoin, par exemple si la prévention ou des médicaments moins chers et copiés réduisaient fortement les ventes.",
+"date":"2026-12-10"
+},
+"NVDA":{
+"fait":"Elle conçoit des puces et cartes graphiques très puissantes, utilisées pour faire tourner les calculs de l'intelligence artificielle et les jeux vidéo.",
+"paie":"Les grandes entreprises du cloud, comme Microsoft, Amazon ou Meta, achètent ses puces pour leurs centres de données, et la marge vient des prix élevés de ces produits.",
+"protege":"Son logiciel CUDA est utilisé par un très grand nombre de développeurs, ce qui rend le passage vers les puces concurrentes long et coûteux pour les clients.",
+"tuerait":"Si ses clients fabriquaient leurs propres puces en quantité, ou si les restrictions d'exportation vers certains pays se durcissaient, ses ventes pourraient fortement baisser.",
+"contre":"Son prix en Bourse est déjà très élevé par rapport à ses bénéfices actuels, et si les dépenses en intelligence artificielle ralentissaient, l'action pourrait chuter.",
+"porte":"La demande de puissance de calcul ne cesse d'augmenter avec le développement de l'intelligence artificielle, des jeux vidéo et des centres de données.",
+"casserait":"Une baisse durable des investissements des grandes entreprises dans l'intelligence artificielle, ou une concurrence sérieuse d'AMD, d'Intel ou de puces maison, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"OR.PA":{
+"fait":"Elle fabrique et vend des produits de beauté et de soin, comme shampoings, maquillage, crèmes et parfums, sous des marques comme Garnier, Lancôme ou Maybelline.",
+"paie":"Ce sont surtout les particuliers qui achètent ses produits en magasin ou en ligne, et sa marge vient des grandes quantités vendues sous ses nombreuses marques.",
+"protege":"Ses marques connues, ses laboratoires de recherche et ses budgets de publicité très importants rendent la concurrence difficile, même si les formules peuvent être imitées.",
+"tuerait":"Un grave scandale sur la sécurité d'un produit, ou des clients qui se détournent durablement de ses marques au profit de produits moins chers ou plus naturels.",
+"contre":"En période difficile, les gens dépensent moins en cosmétique, et des rivaux comme Estée Lauder ou Shiseido peuvent lui prendre des clients.",
+"porte":"Le besoin de soin et de beauté ne disparaît pas, et de plus en plus de personnes dans le monde achètent des produits de marque.",
+"casserait":"Si ses produits paraissaient moins désirables, ou si les achats dans les pays à forte croissance ralentissaient, sa progression se freinerait nettement.",
+"date":"2026-12-10"
+},
+"ORCL":{
+"fait":"Oracle vend des bases de données, des logiciels de gestion pour les entreprises (finance, achats, ressources humaines) et du stockage de données dans le cloud.",
+"paie":"Ce sont surtout les grandes entreprises et les administrations qui paient, par licences et contrats d'entretien annuels, souvent renouvelés d'une année sur l'autre.",
+"protege":"Une fois une base de données Oracle installée au cœur d'une entreprise, la changer est long, risqué et coûteux, ce qui retient les clients.",
+"tuerait":"Des clients qui quittent ses bases de données pour les offres d'Amazon, Microsoft ou Google, si son cloud ne parvient pas à les retenir.",
+"contre":"Oracle a une dette importante liée à ses rachats, et ses concurrents du cloud sont puissants et souvent plus rapides à séduire les nouveaux clients.",
+"porte":"Les entreprises stockent et exploitent de plus en plus de données, ce qui fait grandir la demande pour les logiciels de base et les outils de gestion.",
+"casserait":"Un mouvement massif des entreprises vers des bases de données gratuites ou des services concurrents, qui rendrait les logiciels d'Oracle moins indispensables.",
+"date":"2026-12-10"
+},
+"PEP":{
+"fait":"PepsiCo fabrique et vend des boissons, comme Pepsi, Gatorade ou Tropicana, et des snacks, comme Lay's, Doritos ou Quaker.",
+"paie":"Ce sont les supermarchés, les magasins et les particuliers qui achètent ces produits, et la marge vient de la vente en très grand volume de marques connues.",
+"protege":"Des marques très connues et une distribution présente partout rendent la concurrence difficile, même si les marques de magasin copient certains snacks.",
+"tuerait":"Une baisse durable des achats de sodas et de snacks sucrés ou salés, ou des règles plus strictes sur le sucre et le sel, pourrait l'abîmer.",
+"contre":"Les critiques disent que la société dépend beaucoup de produits sucrés et salés, ce qui la rendrait vulnérable si les goûts ou les lois changeaient.",
+"porte":"Les achats de produits emballés et pratiques ont longtemps progressé, notamment dans les pays émergents, avec la hausse des villes et des revenus.",
+"casserait":"Si les gens mangent et boivent moins de produits emballés, ou si les pays émergents achètent moins, cette progression s'arrêterait.",
+"date":"2026-12-10"
+},
+"PG":{
+"fait":"Elle fabrique et vend des produits du quotidien : lessive Tide, couches Pampers, rasoirs Gillette, shampoings Head & Shoulders, dentifrice Crest.",
+"paie":"Ce sont les magasins et les particuliers qui achètent ces produits ; la marge vient surtout des marques connues que les clients acceptent de payer un peu plus cher.",
+"protege":"Ses marques connues de longue date, sa taille mondiale et la confiance des clients sont dures à copier, mais les marques de distributeurs restent moins chères.",
+"tuerait":"Une perte de confiance après un scandale ou un produit dangereux, ou des clients qui passent à des produits moins chers en période difficile.",
+"contre":"Certains pensent que ses marques vieillissent, que sa croissance reste lente et que ses prix élevés laissent la place à des concurrents moins chers comme Unilever ou Colgate-Palmolive.",
+"porte":"La demande constante pour les produits d'hygiène et d'entretien du quotidien, portée par l'augmentation du nombre de foyers à travers le monde.",
+"casserait":"Des clients qui achètent de plus en plus de marques de distributeurs, ou des concurrents qui prennent la première place sur ses produits les plus vendus, comme la lessive ou les couches.",
+"date":"2026-12-10"
+},
+"RMS.PA":{
+"fait":"Hermès fabrique et vend des objets de luxe, surtout des sacs, des foulards, des montres et des parfums, dans ses propres boutiques.",
+"paie":"Ce sont surtout des clients aisés, dans le monde entier, qui achètent ces objets très chers ; la marge vient de l'écart entre le prix de vente et le coût de fabrication.",
+"protege":"Les sacs sont cousus à la main par des artisans formés pendant longtemps, et la marque entretient la rareté, parfois avec de longues listes d'attente.",
+"tuerait":"Une baisse durable de la demande des clients très riches, ou une marque qui vendrait trop largement et perdrait son image, pourrait l'abîmer.",
+"contre":"Ses prix sont très élevés, donc tout dépend du goût des clients aisés, qui peut changer vite ; certains jugent aussi l'action chère par rapport à ses bénéfices.",
+"porte":"La demande mondiale pour les objets de luxe, portée par la hausse du nombre de personnes très riches, notamment en Asie.",
+"casserait":"Un changement de mode qui éloigne les clients des sacs et objets de luxe classiques, ou une préférence pour des marques moins chères ou plus discrètes.",
+"date":"2026-12-10"
+},
+"SAF.PA":{
+"fait":"Safran fabrique des moteurs d'avion, des équipements pour avions comme les trains d'atterrissage, et du matériel pour l'armée.",
+"paie":"Ce sont surtout les compagnies aériennes et les constructeurs d'avions qui paient, et la marge vient en grande partie de l'entretien et des pièces de rechange vendus après la vente.",
+"protege":"Les moteurs sont très difficiles à copier, car il faut des années d'essais et de certifications, et Safran partage le moteur LEAP avec l'américain General Electric.",
+"tuerait":"Une forte baisse du trafic aérien, un arrêt durable des commandes d'avions ou un gros problème technique sur un moteur pourraient gravement abîmer la société.",
+"contre":"L'aviation dépend beaucoup de la conjoncture : en cas de crise, les compagnies achètent moins d'avions et reportent leurs dépenses d'entretien.",
+"porte":"Le nombre de personnes qui prennent l'avion a augmenté pendant de longues années, ce qui pousse à acheter davantage d'avions et de moteurs.",
+"casserait":"Un recul durable des voyages en avion, ou l'arrivée d'un mode de transport très différent, casserait cette tendance pour Safran.",
+"date":"2026-12-10"
+},
+"SAN.PA":{
+"fait":"Sanofi fabrique et vend des médicaments, comme Doliprane contre la douleur et Lantus pour le diabète, ainsi que des vaccins contre la grippe.",
+"paie":"Ce sont les patients, les hôpitaux et l'Assurance maladie qui paient, via les pharmacies, et la marge vient surtout des médicaments protégés par des brevets.",
+"protege":"Les brevets sur les médicaments récents, le coût très élevé des recherches et les réseaux de médecins et d'hôpitaux rendent la concurrence difficile à copier.",
+"tuerait":"La fin des brevets sur ses médicaments phares, l'échec de nouveaux médicaments dans les essais, ou un grave problème de sécurité sanitaire pourraient durablement l'abîmer.",
+"contre":"Une grande part de ses profits repose sur quelques médicaments, et des génériques moins chers peuvent vite leur faire perdre une partie de leurs ventes.",
+"porte":"Le vieillissement de la population et la hausse des maladies chroniques augmentent durablement le besoin de médicaments et de vaccins.",
+"casserait":"Une baisse forte des dépenses de santé imposée par les États, ou des médicaments concurrents plus efficaces comme ceux de Pfizer ou Novartis, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"SAP.DE":{
+"fait":"SAP vend des logiciels de gestion aux grandes entreprises, pour la comptabilité, les achats, les stocks et la gestion du personnel.",
+"paie":"Ce sont surtout les grandes entreprises et les administrations qui paient, par des licences et surtout des abonnements annuels pour le cloud et la maintenance.",
+"protege":"Ses logiciels sont installés au cœur du fonctionnement de leurs clients, et changer de système prend souvent des années et coûte très cher.",
+"tuerait":"Un concurrent cloud plus simple et moins cher, ou des clients qui arrêtent leurs abonnements, pourrait l'abîmer durablement.",
+"contre":"Sa croissance est plus lente que celle de certains rivaux du cloud, et ses anciens logiciels peuvent paraître lourds face aux nouveaux outils.",
+"porte":"La numérisation des entreprises et leur passage au cloud, où elles louent leurs logiciels sur internet, soutiennent la demande pour ses produits.",
+"casserait":"Si les entreprises dépensaient moins en logiciels de gestion ou passaient à des outils plus légers, cette tendance s'arrêterait pour elle.",
+"date":"2026-12-10"
+},
+"SBUX":{
+"fait":"Starbucks vend du café et d'autres boissons dans ses propres boutiques, et aussi du café en grains ou en capsules dans les magasins.",
+"paie":"Ce sont les clients qui achètent les boissons et les en-cas en boutique, et la marge vient surtout du prix élevé de ces boissons.",
+"protege":"La marque est connue partout et ses boutiques bien placées en ville sont difficiles à reprendre, mais la recette d'une boisson se copie facilement.",
+"tuerait":"Une baisse durable de la fréquentation des boutiques, une hausse du prix du café ou une image abîmée auprès des clients pourraient la fragiliser durablement.",
+"contre":"Certains trouvent les boissons trop chères, et la concurrence de cafés moins chers, comme Dunkin' ou McDonald's, grignote ses clients.",
+"porte":"Le café pris hors de la maison, dans les villes, progresse depuis longtemps, et la société en profite.",
+"casserait":"Si les gens préparaient davantage leur café chez eux, ou si le télétravail réduisait la fréquentation des cafés en ville, cette tendance s'arrêterait.",
+"date":"2026-12-10"
+},
+"SIE.DE":{
+"fait":"Siemens fabrique des machines et logiciels pour les usines, des systèmes électriques pour bâtiments et réseaux, des trains et des appareils d'imagerie médicale.",
+"paie":"Ce sont surtout les usines, les villes, les opérateurs de trains et les hôpitaux qui paient, et la marge vient des ventes de matériel, de logiciels et d'entretien.",
+"protege":"Les automates et logiciels installés dans une usine coûtent cher à remplacer, donc les clients restent fidèles, mais la concurrence d'ABB et de Schneider Electric reste forte.",
+"tuerait":"Une longue baisse des investissements des usines, une guerre commerciale ou la perte de contrôle d'une grosse filiale pourraient l'abîmer durablement.",
+"contre":"Le groupe est grand et compliqué à lire, certaines activités gagnent moins d'argent que d'autres, et la croissance dans l'industrie peut rester lente.",
+"porte":"L'automatisation des usines et la modernisation des réseaux électriques et ferroviaires poussent la société vers l'avant depuis longtemps.",
+"casserait":"Si les usines arrêtaient d'automatiser leur production, ou si les États renonçaient à moderniser leurs réseaux électriques et leurs trains, cette tendance s'arrêterait.",
+"date":"2026-12-10"
+},
+"SU.PA":{
+"fait":"Schneider Electric fabrique des équipements qui distribuent et contrôlent l'électricité, dans les bâtiments, les usines et les centres de données.",
+"paie":"Ce sont surtout les entreprises, usines et promoteurs immobiliers qui paient ; la marge vient en partie des logiciels et services vendus en plus des appareils.",
+"protege":"Des concurrents comme Siemens, ABB ou Eaton existent, mais ses équipements et logiciels déjà installés chez les clients rendent le changement long et coûteux.",
+"tuerait":"Un ralentissement fort des chantiers de construction et des usines, ou une guerre des prix qui ferait fondre ses marges, pourrait l'abîmer durablement.",
+"contre":"Le groupe dépend beaucoup de la construction et de l'industrie, donc ses ventes peuvent baisser vite quand l'économie ralentit.",
+"porte":"La demande d'électricité plus propre, de bâtiments économes en énergie et de centres de données qui grandissent porte la société sur le long terme.",
+"casserait":"Une consommation d'électricité qui augmenterait peu, ou des clients qui se tourneraient vers des équipements moins chers venus d'ailleurs, casserait cette tendance pour elle.",
+"date":"2026-12-10"
+},
+"TSLA":{
+"fait":"Tesla fabrique et vend des voitures électriques, des batteries et des panneaux solaires, et propose aussi des logiciels de conduite assistée.",
+"paie":"Ce sont surtout les particuliers et les entreprises qui achètent ses voitures, et la marge vient de chaque véhicule vendu.",
+"protege":"Ses batteries, son réseau de recharge et ses logiciels sont difficiles à copier, mais des constructeurs comme BYD ou Volkswagen rattrapent peu à peu leur retard.",
+"tuerait":"Une baisse durable de la demande de voitures électriques, une guerre des prix avec des concurrents chinois, ou une image abîmée par les prises de position publiques de son dirigeant.",
+"contre":"Beaucoup d'observateurs jugent son action très chère par rapport à ses ventes, et des concurrents proposent déjà des voitures électriques moins chères.",
+"porte":"La transition vers la voiture électrique, encouragée par les règles de nombreux pays qui limitent les moteurs thermiques.",
+"casserait":"Un retour durable des clients vers les moteurs thermiques, ou des concurrents qui fabriquent des voitures électriques meilleures et moins chères.",
+"date":"2026-12-10"
+},
+"TTE.PA":{
+"fait":"Elle cherche et extrait du pétrole et du gaz, les transporte, les transforme en carburant et vend aussi de l'électricité, notamment d'origine solaire et éolienne.",
+"paie":"Ce sont les automobilistes, les usines et les particuliers qui achètent carburant, gaz et électricité, et la marge vient de l'écart entre prix de vente et coût d'extraction.",
+"protege":"Ses grands gisements, ses bateaux gaziers et son réseau de stations coûtent très cher à reproduire, et les permis d'exploitation sont rares.",
+"tuerait":"Une chute durable du prix du pétrole, un accident industriel grave ou la perte de ses installations dans un pays instable pourraient l'abîmer durablement.",
+"contre":"Elle reste très liée aux énergies fossiles alors que le monde cherche à en consommer moins, et ses investissements dans le renouvelable rapportent peut-être moins.",
+"porte":"Le monde consomme toujours plus d'énergie au total, surtout dans les pays en développement, ce qui soutient la demande de gaz et de pétrole.",
+"casserait":"Des règles climatiques très strictes ou des énergies propres devenues bien moins chères réduiraient vite le besoin de pétrole et de gaz.",
+"date":"2026-12-10"
+},
+"ULVR.L":{
+"fait":"Unilever fabrique et vend des produits du quotidien : savons, dentifrices, shampoings, glaces, soupes, margarines et aliments, dans le monde entier.",
+"paie":"Ce sont les supermarchés et les magasins qui achètent ces produits, puis les clients qui les rachètent ; la marge vient surtout des marques connues.",
+"protege":"Des marques très connues comme Dove, Lipton ou Knorr, et des réseaux de vente installés partout, sont difficiles à copier, car les gens restent fidèles à ce qu'ils connaissent.",
+"tuerait":"Une grande perte de confiance envers ses marques, un scandale sanitaire, ou la perte de ses grands clients de supermarchés pourraient l'abîmer durablement.",
+"contre":"Ses ventes progressent parfois peu vite, et ses produits doivent sans cesse se justifier face aux marques de distributeurs, moins chères.",
+"porte":"Les gens achètent de plus en plus de produits d'hygiène, de soins et d'aliments pratiques, surtout dans les pays où la population grandit et s'enrichit.",
+"casserait":"Si les consommateurs se tournaient massivement vers des produits moins chers, ou si les pays émergents ralentissaient fortement, cette tendance s'arrêterait.",
+"date":"2026-12-10"
+},
+"UNP":{
+"fait":"Union Pacific fait circuler des trains de marchandises dans l'ouest des États-Unis, pour transporter charbon, céréales, produits chimiques et conteneurs.",
+"paie":"Ce sont les entreprises qui paient pour envoyer leurs marchandises par train, et la marge vient du grand nombre de trains remplis sur un réseau déjà posé.",
+"protege":"Un réseau de voies coûte très cher à construire et prend des années d'autorisations, donc il est difficile à copier ; le camion reste pourtant un concurrent.",
+"tuerait":"Un grave accident, une longue grève du personnel ou une forte baisse du transport de charbon pourraient l'abîmer durablement.",
+"contre":"Le transport ferroviaire est lourd, lent à s'adapter, et il dépend de quelques gros clients et de l'économie américaine, qui peut ralentir.",
+"porte":"aucune nette",
+"casserait":"Si les camions et d'autres moyens de transport prenaient durablement la place du train pour les marchandises, ou si l'économie américaine se contractait fortement.",
+"date":"2026-12-10"
+},
+"V":{
+"fait":"Visa ne prête pas d'argent et ne fabrique pas de cartes : elle gère le réseau qui permet aux cartes bancaires de payer dans les magasins et sur internet.",
+"paie":"Ce sont les banques et les commerçants qui paient Visa, avec une petite somme prélevée à chaque paiement ; la marge vient du très grand nombre de paiements.",
+"protege":"Le réseau compte tellement de banques et de commerçants qu'un nouveau venu a du mal à le remplacer, car chaque côté a besoin de l'autre.",
+"tuerait":"Un système de paiement direct entre comptes bancaires, sans carte, qui se généraliserait et contournerait Visa, ou des règles qui imposeraient des frais beaucoup plus bas.",
+"contre":"Visa fait face à la concurrence de Mastercard, American Express, PayPal et des virements instantanés, et les autorités cherchent à limiter les frais qu'elle touche.",
+"porte":"Le paiement avance sans cesse : moins de billets en liquide, plus de cartes, de téléphones et de paiements en ligne partout dans le monde.",
+"casserait":"Si les gens et les commerçants repassaient massivement aux espèces ou aux virements directs entre comptes, sans passer par une carte bancaire.",
+"date":"2026-12-10"
+},
+"WMT":{
+"fait":"Walmart exploite des magasins et des sites de vente en ligne, où l'on achète surtout de l'alimentation, des produits d'entretien et des articles du quotidien.",
+"paie":"Ce sont les clients qui paient, en magasin ou sur internet ; la marge vient surtout de la vente à grande échelle, de la publicité en ligne et des abonnements.",
+"protege":"Son réseau de magasins très nombreux, ses prix bas obtenus auprès des fournisseurs et sa logistique propre sont coûteux à reproduire pour un concurrent.",
+"tuerait":"Une baisse de la consommation des ménages américains, une guerre des prix qui rogne les marges, ou un retard durable dans la vente en ligne face à Amazon.",
+"contre":"Les marges sont faibles, la croissance est lente pour une entreprise déjà très grande, et l'action peut sembler chère par rapport à ses bénéfices.",
+"porte":"Les gens achètent de plus en plus en ligne et cherchent les prix bas, ce qui profite à une entreprise qui sait faire les deux.",
+"casserait":"Un recul de la vente en ligne face à des concurrents plus rapides, ou un changement où les clients délaissent les grandes surfaces pour des magasins spécialisés.",
+"date":"2026-12-10"
+},
+"XOM":{
+"fait":"La société cherche et extrait du pétrole et du gaz, raffine le pétrole brut en carburants, vend de l'essence sous les marques Esso et Mobil, et fabrique des produits chimiques.",
+"paie":"Les automobilistes, les entreprises et les particuliers qui achètent carburants, gaz et produits chimiques paient, et la marge vient de l'écart entre le prix de vente et le coût d'extraction et de raffinage.",
+"protege":"Les gisements, les grandes raffineries et le réseau de stations-service coûtent très cher à reproduire et demandent des années d'autorisations, ce qui rend la concurrence difficile.",
+"tuerait":"Une baisse durable du prix du pétrole et du gaz, ou une perte de valeur de ses réserves à cause de la transition vers d'autres énergies, l'abîmerait durablement.",
+"contre":"Les opposants disent que la société dépend trop du prix du pétrole, qui monte et baisse sans cesse, et qu'elle investit lourdement dans des énergies fossiles appelées à diminuer.",
+"porte":"La demande mondiale d'énergie continue de croître avec la population et l'industrie des pays émergents, et le pétrole et le gaz restent très utilisés.",
+"casserait":"Une baisse nette de la demande de pétrole et de gaz, par exemple avec des voitures électriques généralisées et des lois climatiques plus strictes, casserait cette tendance.",
+"date":"2026-12-10"
+},
+"ZTS":{
+"fait":"Zoetis fabrique des médicaments et des vaccins pour les animaux, surtout les chiens, les chats et le bétail.",
+"paie":"Ce sont surtout les vétérinaires et leurs clients, dont les éleveurs, qui achètent ; la marge vient des produits protégés par des brevets.",
+"protege":"Les médicaments sont protégés par des brevets et par la confiance des vétérinaires, mais les anciens produits peuvent être copiés par des génériques.",
+"tuerait":"Un produit phare qui perd sa protection par brevet, ou des soucis de sécurité graves sur un traitement vedette, pourraient l'abîmer durablement.",
+"contre":"Le marché est très disputé par des concurrents comme Boehringer Ingelheim, Elanco ou Merck, et les prix risquent de baisser.",
+"porte":"L'attachement aux animaux de compagnie et la hausse de la demande de viande font grandir ce marché sur le long terme.",
+"casserait":"Des foyers qui gardent moins d'animaux, ou un recul durable de l'élevage, réduiraient la demande pour ses produits.",
 "date":"2026-12-10"
 }
 }
