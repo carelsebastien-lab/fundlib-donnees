@@ -248,13 +248,22 @@ def niveau_du_jour(parts_avant, prix):
     return total
 
 
-def revision(jour, comptes, prix, secteurs, noms, precedents):
+def exclue(symbole, secteurs, sics):
+    """Banques, assurances, foncières : d'après le code d'activité américain (SIC) quand il existe, sinon le secteur."""
+    sic = sics.get(symbole)
+    if sic:
+        return 6000 <= sic <= 6411 or 6500 <= sic <= 6799
+    return secteurs.get(symbole) in EXCLUS
+
+
+def revision(jour, comptes, prix, secteurs, noms, precedents, sics=None):
     """La composition du jour : [{'symbole', 'nom', 'rang', 'poids', 'secteur', 'note', 'qualite', 'prix'}]."""
+    sics = sics or {}
     societes = {}
     for colonnes, liste in comptes:
         for s, v in liste.items():
             m = mesures(v['exercices'], colonnes, jour)
-            if m and secteurs.get(s) not in EXCLUS:
+            if m and not exclue(s, secteurs, sics):
                 societes[s] = m
     notes = noter(societes, prix)
     ordre = classement(notes)
@@ -293,7 +302,11 @@ def main():
             s, se = l.rstrip('\n').split('\t', 1)
             secteurs[s] = se
     us = json.load(open(os.path.join(RACINE, 'societes-us.json')))['societes']
-    secteurs.update({s: v['secteur'] for s, v in us.items() if v.get('secteur')})
+    # le secteur de la base de l'appli d'abord (celui que l'utilisateur voit), celui de la liste américaine à défaut
+    for s, v in us.items():
+        if v.get('secteur') and s not in secteurs:
+            secteurs[s] = v['secteur']
+    sics = {s: int(v['sic']) for s, v in us.items() if str(v.get('sic', '')).isdigit()}
     noms.update({s: v['nom'] for s, v in us.items()})
     publie = json.load(open(SORTIE)) if os.path.exists(SORTIE) else {'revisions': []}
     if any(r['date'] == jour.isoformat() for r in publie['revisions']):
@@ -306,7 +319,7 @@ def main():
         niveau = niveau_du_jour({x['symbole']: x['parts'] for x in publie['revisions'][-1]['composition']}, prix)
         if niveau is None:
             sys.exit('un cours manque pour une société de la composition en cours : révision impossible')
-    composition, notables = revision(jour, comptes, prix, secteurs, noms, precedents)
+    composition, notables = revision(jour, comptes, prix, secteurs, noms, precedents, sics)
     for x in composition:
         x['parts'] = parts([x], prix, niveau)[x['symbole']]
     entrees = [x['symbole'] for x in composition if x['symbole'] not in precedents]

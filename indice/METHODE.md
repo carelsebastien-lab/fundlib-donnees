@@ -26,8 +26,10 @@ ESEF pour l'Europe), avec à la date de révision :
   moins bonne des 5 dernières années ne dépasse pas 60 % de leur moyenne (ce qui écarte les sociétés cycliques) ;
 - des dettes financières et loyers d'au plus une fois les fonds propres, et au plus 0,5 % d'actions en plus sur l'année ;
 - une capitalisation d'au moins 2 milliards d'euros et un PER entre 0 et 100 ;
-- hors banques, assurances et foncières (secteurs Finance et Immobilier : la rentabilité du capital et la dette n'y ont
-  pas le même sens).
+- hors banques, assurances et foncières (la rentabilité du capital et la dette n'y ont pas le même sens) : d'après le code
+  d'activité américain (SIC 6000 à 6411 et 6500 à 6799) quand il existe, sinon les secteurs Finance et Immobilier.
+
+Le secteur de chaque société est celui de la base de l'appli ; à défaut, celui de la liste des sociétés américaines.
 
 ## La note qualité et prix
 
@@ -79,3 +81,6 @@ erreur corrigée est publiée avec sa date et sa raison.
   rentabilité régulière, marge stable) et des seuils de qualité (rentabilité 15 %, marge nette 8 %, dette, dilution),
   et du prix sur flux de trésorerie disponible. Raison : la version 1 retenait des sociétés cycliques en haut de cycle
   (énergie, charbon, engrais), dont les bénéfices du moment ne disent rien de la durée.
+- Correction du 11/12/2026, avant la fixation de la base 100 : le secteur de la base de l'appli passe avant celui de la
+  liste américaine (Deckers était rangé en Matériaux au lieu de Consommation discrétionnaire), et l'exclusion des banques
+  et assurances suit le code d'activité (les sociétés de paiement ne sont pas des banques).
