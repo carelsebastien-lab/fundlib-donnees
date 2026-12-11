@@ -1,0 +1,62 @@
+# Portefeuille Fundlib — méthode (version 1)
+
+Un indice public : une liste de 20 sociétés et leurs poids, choisis par des règles écrites d'avance et appliquées par
+un robot dont le code est public (`indice/portefeuille_fundlib.py`). Ce n'est pas un fonds : personne n'y met d'argent.
+Ce n'est pas un conseil : chacun décide de s'en servir ou non. Les performances passées ne préjugent pas des
+performances futures.
+
+## Dates
+
+- Lancement : 4 janvier 2027, base 100.
+- Révision chaque trimestre, le premier jour ouvré de janvier, avril, juillet et octobre.
+- La composition est publiée le jour de la révision, avant que la performance qui suit ne soit connue. Chaque
+  publication est un commit daté du dépôt public ; l'historique n'est jamais réécrit.
+
+## Les sociétés notées
+
+Toutes les sociétés de la base Fundlib dont les comptes annuels sont publiés (SEC EDGAR pour les États-Unis, rapports
+ESEF pour l'Europe), avec à la date de révision :
+
+- des comptes publiés (clôture plus trois mois) depuis moins de 18 mois ;
+- au moins 5 ans d'historique, aucune perte sur 5 ans, un bénéfice et un résultat d'exploitation positifs au dernier exercice ;
+- une capitalisation d'au moins 2 milliards d'euros et un PER entre 0 et 100 ;
+- hors banques, assurances et foncières (secteurs Finance et Immobilier : la rentabilité du capital et la dette n'y ont
+  pas le même sens).
+
+## La note qualité et prix
+
+Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la meilleure, parmi les sociétés notées ;
+à valeur égale, même centile).
+
+- **Qualité** : moyenne des centiles de la rentabilité du capital investi (moyenne des 3 derniers exercices), de la marge
+  de flux de trésorerie disponible (3 derniers exercices), de la dette (moins, c'est mieux), du score de Piotroski et de
+  la croissance du chiffre d'affaires sur 5 ans. Au moins 3 de ces 5 mesures sont nécessaires.
+- **Prix** : centile du rendement du résultat d'exploitation sur la valeur d'entreprise (capitalisation estimée par
+  PER × bénéfice, plus les dettes financières, moins la trésorerie, dans la devise des comptes ; sans dette ni trésorerie
+  connues : l'inverse du PER).
+- **Note** = moyenne de la qualité et du prix. À note égale, l'ordre alphabétique du symbole.
+
+## Le choix des 20
+
+- Une société déjà dans l'indice y reste tant qu'elle est dans les 25 premières.
+- Les places libres vont d'abord aux nouvelles classées dans les 15 premières, puis aux suivantes dans l'ordre.
+- Au lancement : les 20 premières.
+
+## Les poids
+
+- Selon la place dans la liste (1 à 20) : poids proportionnel à 20 − place + 10. La première pèse environ 2,9 fois la
+  dernière (de 7,4 % à 2,6 % avant plafonds).
+- Plafonds : 10 % par société, 30 % par secteur. Ce qui dépasse est réparti entre les autres sociétés, au prorata de
+  leur poids.
+- Entre deux révisions, la liste ne change pas ; les poids bougent avec les cours.
+
+## La valeur de l'indice
+
+À chaque révision, chaque société reçoit un nombre de parts : poids × valeur de l'indice ÷ cours (en euros). La valeur de
+l'indice est la somme des parts multipliées par les cours en euros. Chacun peut refaire ce calcul avec ses propres cours.
+Indice de prix : les dividendes ne sont pas réinvestis.
+
+## Ce qui peut changer
+
+Une nouvelle version de la méthode est annoncée et datée avant de s'appliquer ; elle ne change jamais le passé. Une
+erreur corrigée est publiée avec sa date et sa raison.

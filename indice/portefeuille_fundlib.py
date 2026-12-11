@@ -1,0 +1,262 @@
+"""Portefeuille Fundlib : un indice public, calculé par des règles écrites d'avance (indice/METHODE.md).
+
+Chaque trimestre (premier jour de bourse de janvier, avril, juillet, octobre) :
+1. une note automatique « qualité et prix » pour chaque société de la base, à partir des comptes publiés
+   (comptes-us.json, comptes-europe.json) et du PER ;
+2. les 20 premières, avec une marge (une société déjà dedans reste tant qu'elle est dans les 25 premières ;
+   une nouvelle entre si elle est dans les 15 premières) ;
+3. des poids décroissants selon le rang, plafonnés à 10 % par société et 30 % par secteur.
+
+Aucun argent, aucun conseil : une liste et des poids, publiés le jour de la révision.
+
+    python3 indice/portefeuille_fundlib.py AAAA-MM-JJ prix.csv     (prix.csv : symbole;per;cap_md_eur)
+"""
+import csv, json, os, sys
+from datetime import date, timedelta
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+SORTIE = os.path.join(RACINE, 'portefeuille-fundlib.json')
+VERSION_METHODE = 1
+
+TAILLE = 20            # nombre de sociétés
+GARDER_JUSQU_A = 25    # une société déjà dedans reste tant qu'elle est dans les 25 premières
+ENTRER_DES = 15        # une nouvelle entre si elle est dans les 15 premières
+PLAFOND_SOCIETE = 0.10
+PLAFOND_SECTEUR = 0.30
+CAP_MIN_MD = 2.0       # capitalisation minimale, en milliards d'euros
+AGE_MAX_JOURS = 548    # derniers comptes publiés depuis moins de 18 mois
+PER_MAX = 100
+MOIS_REVISION = (1, 4, 7, 10)
+LANCEMENT = '2027-01-04'
+EXCLUS = {'Finance', 'Immobilier'}  # banques, assurances, foncières : rentabilité du capital et dette sans le même sens
+
+
+# ——— Dates ———
+
+def date_revision(annee, mois):
+    """Le premier jour ouvré (lundi à vendredi) du mois."""
+    d = date(annee, mois, 1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d
+
+
+def est_jour_de_revision(jour):
+    return jour.month in MOIS_REVISION and jour == date_revision(jour.year, jour.month)
+
+
+# ——— Note automatique ———
+
+def _moyenne(valeurs):
+    v = [x for x in valeurs if x is not None]
+    return sum(v) / len(v) if v else None
+
+
+def mesures(exercices, colonnes, jour):
+    """Les mesures d'une société d'après ses derniers exercices publiés (avant le jour), ou None si elle est hors base :
+    comptes trop anciens, moins de 5 ans d'historique, une perte sur 5 ans, bénéfice ou résultat d'exploitation négatif."""
+    i = {c: k for k, c in enumerate(colonnes)}
+    publies = [e for e in exercices if e[i['fin_exercice']] and date.fromisoformat(e[i['fin_exercice']]) + timedelta(days=90) <= jour]
+    if not publies:
+        return None
+    dernier = publies[-1]
+    g = lambda e, c: e[i[c]] if c in i and i[c] < len(e) else None
+    if (jour - date.fromisoformat(g(dernier, 'fin_exercice'))).days > AGE_MAX_JOURS:
+        return None
+    if g(dernier, 'ca_5') is None or g(dernier, 'pertes_5') not in (0, 0.0):
+        return None
+    net, ebit = g(dernier, 'net_m'), g(dernier, 'ebit_m')
+    if not net or net <= 0 or not ebit or ebit <= 0:
+        return None
+    trois = publies[-3:]
+    return {
+        'roic': _moyenne([g(e, 'roic') for e in trois]),
+        'marge_fcf': _moyenne([g(e, 'marge_fcf') for e in trois]),
+        'dette': g(dernier, 'dette'),
+        'piotroski': g(dernier, 'piotroski'),
+        'croissance': g(dernier, 'ca_5'),
+        'net_m': net, 'ebit_m': ebit,
+        'dette_fin_m': g(dernier, 'dette_fin_m'), 'treso_m': g(dernier, 'treso_m'),
+    }
+
+
+def rendement(m, per):
+    """Rendement du résultat d'exploitation sur la valeur d'entreprise, dans la devise des comptes :
+    capitalisation = PER × bénéfice ; valeur d'entreprise = capitalisation + dettes financières − trésorerie.
+    Sans dette ni trésorerie connues : l'inverse du PER."""
+    if m['dette_fin_m'] is None or m['treso_m'] is None:
+        return 1 / per
+    ve = per * m['net_m'] + m['dette_fin_m'] - m['treso_m']
+    return m['ebit_m'] / ve if ve > 0 else None
+
+
+def rangs_centiles(valeurs, plus_haut_mieux=True):
+    """{clé: valeur} → {clé: centile de 0 à 1} (1 = le meilleur) ; les valeurs absentes n'ont pas de centile."""
+    connues = sorted((v, k) for k, v in valeurs.items() if v is not None)
+    n = len(connues)
+    if n == 0:
+        return {}
+    # à valeur égale, même centile (la place moyenne des ex aequo)
+    places = {}
+    for pos, (v, _) in enumerate(connues):
+        places.setdefault(v, []).append(pos)
+    res = {}
+    for v, k in connues:
+        pos = sum(places[v]) / len(places[v])
+        c = pos / (n - 1) if n > 1 else 1.0
+        res[k] = c if plus_haut_mieux else 1 - c
+    return res
+
+
+def noter(societes, prix):
+    """societes : {symbole: mesures} ; prix : {symbole: {'per', 'cap_md'}}.
+    Renvoie {symbole: {'note', 'qualite', 'prix'}} pour les sociétés notables (au moins 3 mesures de qualité et un prix)."""
+    retenues = {s: m for s, m in societes.items()
+                if s in prix and prix[s]['per'] and 0 < prix[s]['per'] <= PER_MAX and (prix[s]['cap_md'] or 0) >= CAP_MIN_MD}
+    criteres = [('roic', True), ('marge_fcf', True), ('dette', False), ('piotroski', True), ('croissance', True)]
+    centiles = {c: rangs_centiles({s: m[c] for s, m in retenues.items()}, haut) for c, haut in criteres}
+    prix_c = rangs_centiles({s: rendement(m, prix[s]['per']) for s, m in retenues.items()})
+    notes = {}
+    for s in retenues:
+        q = [centiles[c][s] for c, _ in criteres if s in centiles[c]]
+        if len(q) < 3 or s not in prix_c:
+            continue
+        qualite = sum(q) / len(q)
+        notes[s] = {'note': round((qualite + prix_c[s]) / 2, 4), 'qualite': round(qualite, 4), 'prix': round(prix_c[s], 4)}
+    return notes
+
+
+def classement(notes):
+    """Les symboles du meilleur au moins bon (à note égale : ordre alphabétique)."""
+    return sorted(notes, key=lambda s: (-notes[s]['note'], s))
+
+
+# ——— Choix et poids ———
+
+def choisir(ordre, precedents):
+    """Les sociétés retenues, dans l'ordre du classement, avec la marge d'entrée et de sortie."""
+    rang = {s: k + 1 for k, s in enumerate(ordre)}
+    gardees = [s for s in precedents if rang.get(s, 10 ** 9) <= GARDER_JUSQU_A]
+    gardees = sorted(gardees, key=lambda s: rang[s])[:TAILLE]
+    choisies = list(gardees)
+    for seuil in (ENTRER_DES, len(ordre)):  # d'abord les nouvelles bien classées, puis on complète dans l'ordre
+        for s in ordre:
+            if len(choisies) >= TAILLE:
+                break
+            if s not in choisies and rang[s] <= seuil:
+                choisies.append(s)
+    return sorted(choisies, key=lambda s: rang[s])
+
+
+def poids_bruts(n):
+    """Poids décroissants selon la place : la 1ʳᵉ pèse environ trois fois la dernière (n − place + n/2)."""
+    b = [n - (k + 1) + n / 2 for k in range(n)]
+    t = sum(b)
+    return [x / t for x in b]
+
+
+def plafonner(poids, secteurs):
+    """Plafonds de 10 % par société et 30 % par secteur ; ce qui dépasse va aux autres, au prorata de leur poids.
+    poids : {symbole: poids} (somme 1) ; secteurs : {symbole: secteur ou None (chacun le sien)}."""
+    w = dict(poids)
+    sect = {s: secteurs.get(s) or f'_seul_{s}' for s in w}
+    if len(set(sect.values())) * PLAFOND_SECTEUR < 1 - 1e-9:
+        sect = {s: f'_seul_{s}' for s in w}  # trop peu de secteurs : le plafond de secteur ne peut pas tenir
+    for _ in range(100):
+        bloques, surplus = set(), 0.0
+        for s, x in w.items():
+            if x > PLAFOND_SOCIETE + 1e-12:
+                surplus += x - PLAFOND_SOCIETE
+                w[s] = PLAFOND_SOCIETE
+                bloques.add(s)
+        totaux = {}
+        for s, x in w.items():
+            totaux[sect[s]] = totaux.get(sect[s], 0) + x
+        for nom, t in totaux.items():
+            if t > PLAFOND_SECTEUR + 1e-12:
+                f = PLAFOND_SECTEUR / t
+                for s in w:
+                    if sect[s] == nom:
+                        surplus += w[s] * (1 - f)
+                        w[s] *= f
+                        bloques.add(s)
+        if surplus < 1e-12:
+            break
+        # les sociétés d'un secteur plein ou au plafond ne reçoivent rien
+        pleins = {nom for nom, t in totaux.items() if t >= PLAFOND_SECTEUR - 1e-12}
+        libres = [s for s in w if s not in bloques and sect[s] not in pleins and w[s] < PLAFOND_SOCIETE - 1e-12]
+        base = sum(w[s] for s in libres)
+        if base <= 0:
+            break
+        for s in libres:
+            w[s] += surplus * w[s] / base
+    t = sum(w.values())
+    return {s: x / t for s, x in w.items()}
+
+
+def revision(jour, comptes, prix, secteurs, noms, precedents):
+    """La composition du jour : [{'symbole', 'nom', 'rang', 'poids', 'secteur', 'note', 'qualite', 'prix'}]."""
+    societes = {}
+    for colonnes, liste in comptes:
+        for s, v in liste.items():
+            m = mesures(v['exercices'], colonnes, jour)
+            if m and secteurs.get(s) not in EXCLUS:
+                societes[s] = m
+    notes = noter(societes, prix)
+    ordre = classement(notes)
+    choisies = choisir(ordre, precedents)
+    w = plafonner(dict(zip(choisies, poids_bruts(len(choisies)))), {s: secteurs.get(s) for s in choisies})
+    rang = {s: k + 1 for k, s in enumerate(ordre)}
+    return [{'symbole': s, 'nom': noms.get(s, s), 'rang': rang[s], 'poids': round(w[s], 4), 'secteur': secteurs.get(s) or '',
+             **notes[s]} for s in choisies], len(notes)
+
+
+# ——— Lecture des fichiers et publication ———
+
+def lire_prix(chemin):
+    prix = {}
+    with open(chemin, newline='') as f:
+        for ligne in csv.DictReader(f, delimiter=';'):
+            try:
+                prix[ligne['symbole']] = {'per': float(ligne['per'].replace(',', '.')) if ligne['per'] else None,
+                                          'cap_md': float(ligne['cap_md_eur'].replace(',', '.')) if ligne['cap_md_eur'] else None}
+            except (KeyError, ValueError):
+                continue
+    return prix
+
+
+def main():
+    jour = date.fromisoformat(sys.argv[1])
+    prix = lire_prix(sys.argv[2])
+    comptes, noms, secteurs = [], {}, {}
+    for nom in ('comptes-us.json', 'comptes-europe.json'):
+        c = json.load(open(os.path.join(RACINE, nom)))
+        comptes.append((c['colonnes'], c['societes']))
+        noms.update({s: v['nom'] for s, v in c['societes'].items()})
+    for l in open(os.path.join(ICI, 'secteurs-base.tsv')):
+        if '\t' in l:
+            s, se = l.rstrip('\n').split('\t', 1)
+            secteurs[s] = se
+    us = json.load(open(os.path.join(RACINE, 'societes-us.json')))['societes']
+    secteurs.update({s: v['secteur'] for s, v in us.items() if v.get('secteur')})
+    noms.update({s: v['nom'] for s, v in us.items()})
+    publie = json.load(open(SORTIE)) if os.path.exists(SORTIE) else {'revisions': []}
+    if any(r['date'] == jour.isoformat() for r in publie['revisions']):
+        print('révision déjà publiée pour ce jour : rien ne change')
+        return
+    precedents = [x['symbole'] for x in publie['revisions'][-1]['composition']] if publie['revisions'] else []
+    composition, notables = revision(jour, comptes, prix, secteurs, noms, precedents)
+    entrees = [x['symbole'] for x in composition if x['symbole'] not in precedents]
+    sorties = [s for s in precedents if s not in {x['symbole'] for x in composition}]
+    publie.update({'nom': 'Portefeuille Fundlib', 'version_methode': VERSION_METHODE, 'methode': 'indice/METHODE.md', 'lancement': LANCEMENT})
+    publie['revisions'].append({'date': jour.isoformat(), 'societes_notees': notables, 'composition': composition,
+                                'entrees': entrees if precedents else [], 'sorties': sorties})
+    with open(SORTIE, 'w') as f:
+        json.dump(publie, f, ensure_ascii=False, indent=1)
+    print(f'révision du {jour} : {notables} sociétés notées, {len(composition)} retenues, '
+          f'{len(entrees) if precedents else 0} entrée(s), {len(sorties)} sortie(s)')
+
+
+if __name__ == '__main__':
+    main()
