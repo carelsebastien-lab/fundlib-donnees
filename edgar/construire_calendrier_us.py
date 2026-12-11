@@ -89,6 +89,8 @@ def main():
             if prochain:
                 ligne['prochain'] = prochain.isoformat()
             sortie[symbole] = ligne
+            for autre in v.get('autres') or []:  # mêmes dates pour les autres catégories d'actions (GOOG pour GOOGL…)
+                sortie.setdefault(autre, ligne)
         else:
             sans += 1
         if n % 500 == 0:
