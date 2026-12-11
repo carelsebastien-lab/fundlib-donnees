@@ -73,8 +73,10 @@ def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_f
 # - piotroski_sur : le nombre de signaux mesurés (9, ou 8 quand un seul manque, souvent la marge brute) ;
 # - piotroski_mesures : les signaux mesurés, un bit chacun (même ordre que piotroski_signaux) ;
 # - ebit_m : le résultat d'exploitation, en millions, pour le rendement d'exploitation (÷ valeur d'entreprise) calculé
-#   dans l'appli avec le cours.
-METHODES = ['piotroski', 'piotroski_signaux', 'altman_sans_prix', 'roc_greenblatt', 'ebit_m', 'piotroski_sur', 'piotroski_mesures']
+#   dans l'appli avec le cours ;
+# - net_m (11/12/2026) : le résultat net (part du groupe), en millions ; avec cp_m et actions_m, l'appli trace le PER et le
+#   cours sur valeur comptable dans le temps (cours du jour ÷ bénéfice ou capitaux propres par action du dernier exercice publié).
+METHODES = ['piotroski', 'piotroski_signaux', 'altman_sans_prix', 'roc_greenblatt', 'ebit_m', 'piotroski_sur', 'piotroski_mesures', 'net_m']
 SIGNAUX_PIOTROSKI = ['rentable', 'flux_positif', 'rentabilite_en_hausse', 'flux_superieur_au_benefice', 'dette_lt_en_baisse',
                      'liquidite_en_hausse', 'pas_de_nouvelles_actions', 'marge_brute_en_hausse', 'rotation_en_hausse']
 
@@ -150,7 +152,9 @@ def methodes(cur, prec, avant):
         capital = fdr + g(cur, 'immo')
         roc = g(cur, 'ebit') / capital if capital > 0 else None
     ebit = g(cur, 'ebit')
-    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None, sur, masque]
+    net = g(cur, 'net')
+    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None, sur, masque,
+            round(net / 1e6, 3) if net is not None else None]
 
 
 # Les chiffres regardés pour dire qu'un exercice est incomplet (le recensement des manques).

@@ -1,0 +1,86 @@
+"""Les taux directeurs de la BCE et de la Fed, depuis 1999, pour la petite courbe sous les graphiques de l'appli.
+
+Sources publiques, sans clé :
+- BCE : taux de la facilité de dépôt (le taux qui guide les marchés depuis 2015), série FM.D.U2.EUR.4F.KR.DFR.LEV du
+  portail de données de la BCE (https://data.ecb.europa.eu) ;
+- Fed : objectif du taux des fonds fédéraux, haut de la fourchette depuis le 16/12/2008 (DFEDTARU), objectif unique
+  avant (DFEDTAR), séries de la Réserve fédérale de Saint-Louis (FRED, https://fred.stlouisfed.org).
+
+Écrit taux-directeurs.json : pour chaque taux, ses seuls changements [date, taux en %], du plus ancien au plus récent
+(un taux vaut sa dernière valeur jusqu'au changement suivant).
+"""
+import csv
+import io
+import json
+import os
+import urllib.request
+from datetime import date
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEBUT = '1999-01-01'
+UA = {'User-Agent': 'fundlib-donnees (taux directeurs)'}
+
+
+def lire(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+        return r.read().decode('utf-8')
+
+
+def changements(points):
+    """points : [(date, taux)] dans l'ordre ; garde le premier point et chaque changement."""
+    res = []
+    for d, v in sorted(points):
+        v = round(v, 4)
+        if not res or res[-1][1] != v:
+            res.append([d, v])
+    return res
+
+
+def bce():
+    texte = lire('https://data-api.ecb.europa.eu/service/data/FM/D.U2.EUR.4F.KR.DFR.LEV?format=csvdata&startPeriod=' + DEBUT)
+    points = []
+    for ligne in csv.DictReader(io.StringIO(texte)):
+        d, v = ligne.get('TIME_PERIOD', ''), ligne.get('OBS_VALUE', '')
+        if len(d) == 10 and v not in ('', 'NaN'):
+            points.append((d, float(v)))
+    return changements(points)
+
+
+def fred(serie):
+    texte = lire(f'https://fred.stlouisfed.org/graph/fredgraph.csv?id={serie}&cosd={DEBUT}')
+    points = []
+    for ligne in csv.reader(io.StringIO(texte)):
+        if len(ligne) == 2 and len(ligne[0]) == 10 and ligne[0][4] == '-':
+            try:
+                points.append((ligne[0], float(ligne[1])))
+            except ValueError:
+                pass  # « . » : pas de valeur ce jour-là
+    return points
+
+
+def fed():
+    avant = [(d, v) for d, v in fred('DFEDTAR') if d < '2008-12-16']
+    apres = fred('DFEDTARU')
+    return changements(avant + apres)
+
+
+def main():
+    series = {'bce_depot': bce(), 'fed_haut': fed()}
+    for k, v in series.items():
+        if len(v) < 10:
+            raise SystemExit(f'{k} : trop peu de changements lus ({len(v)}), rien n’est écrit')
+    resultat = {
+        'source': 'BCE (portail de données, facilité de dépôt) ; Réserve fédérale de Saint-Louis (FRED : DFEDTAR, DFEDTARU)',
+        'prepare_le': date.today().isoformat(),
+        'unite': '%',
+        'series': series,
+    }
+    chemin = os.path.join(RACINE, 'taux-directeurs.json')
+    with open(chemin, 'w') as f:
+        json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
+    for k, v in series.items():
+        print(f'{k} : {len(v)} changements, dernier {v[-1]}')
+
+
+if __name__ == '__main__':
+    main()

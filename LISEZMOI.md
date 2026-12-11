@@ -17,6 +17,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes
   colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,
   Pologne, Royaume-Uni ; Allemagne, Irlande et Suisse n'y publient pas.
+- Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
+  comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
+
+- `taux-directeurs.json` : taux de la facilité de dépôt de la BCE et objectif de la Fed (haut de la fourchette),
+  depuis 1999, seulement les changements. Chaque lundi, par `taux/construire_taux_directeurs.py`.
 
 ## codes-google-us.tsv
 

@@ -1,0 +1,39 @@
+name: Taux directeurs (BCE et Fed)
+
+on:
+  schedule:
+    # chaque lundi, 5 h 17 (UTC) : un taux directeur change quelques fois par an
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['taux/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: taux-directeurs
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Préparer taux-directeurs.json
+        run: python3 taux/construire_taux_directeurs.py
+      - name: Publier si le fichier a changé
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          cp taux-directeurs.json /tmp/
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/taux-directeurs.json .
+          git add taux-directeurs.json
+          git diff --cached --quiet || git commit -m "Taux directeurs au $(date -u +%F)"
+          git push origin HEAD:main
