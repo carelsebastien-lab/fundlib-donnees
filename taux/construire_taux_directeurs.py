@@ -3,8 +3,9 @@
 Sources publiques, sans clé :
 - BCE : taux de la facilité de dépôt (le taux qui guide les marchés depuis 2015), série FM.D.U2.EUR.4F.KR.DFR.LEV du
   portail de données de la BCE (https://data.ecb.europa.eu) ;
-- Fed : objectif du taux des fonds fédéraux, haut de la fourchette depuis le 16/12/2008 (DFEDTARU), objectif unique
-  avant (DFEDTAR), séries de la Réserve fédérale de Saint-Louis (FRED, https://fred.stlouisfed.org).
+- Fed : objectif du taux des fonds fédéraux, haut de la fourchette depuis le 16/12/2008, lu avec le taux effectif publié
+  par la Réserve fédérale de New York (https://markets.newyorkfed.org, EFFR, depuis juillet 2000 ; avant la fourchette,
+  le taux effectif du jour) ; à défaut, les séries DFEDTAR et DFEDTARU de la Réserve fédérale de Saint-Louis (FRED).
 
 Écrit taux-directeurs.json : pour chaque taux, ses seuls changements [date, taux en %], du plus ancien au plus récent
 (un taux vaut sa dernière valeur jusqu'au changement suivant).
@@ -58,7 +59,29 @@ def fred(serie):
     return points
 
 
+def new_york():
+    """Le haut de la fourchette visée quand elle est publiée, sinon le taux effectif du jour, par tranches de cinq ans."""
+    points = []
+    for debut in range(2000, date.today().year + 1, 5):
+        fin = min(date(debut + 4, 12, 31), date.today())
+        url = ('https://markets.newyorkfed.org/api/rates/unsecured/effr/search.json'
+               f'?startDate={debut}-01-01&endDate={fin.isoformat()}')
+        for r in json.loads(lire(url)).get('refRates', []):
+            d = r.get('effectiveDate', '')
+            v = r.get('targetRateTo', r.get('percentRate'))
+            if len(d) == 10 and isinstance(v, (int, float)):
+                points.append((d, float(v)))
+    return points
+
+
 def fed():
+    try:
+        points = new_york()
+        if len(points) > 1000:
+            return changements(points)
+        print(f'New York : seulement {len(points)} jours lus, essai avec FRED')
+    except Exception as e:  # noqa: BLE001 — une source qui ne répond pas : l'autre
+        print(f'New York ne répond pas ({e}), essai avec FRED')
     avant = [(d, v) for d, v in fred('DFEDTAR') if d < '2008-12-16']
     apres = fred('DFEDTARU')
     return changements(avant + apres)
@@ -70,7 +93,7 @@ def main():
         if len(v) < 10:
             raise SystemExit(f'{k} : trop peu de changements lus ({len(v)}), rien n’est écrit')
     resultat = {
-        'source': 'BCE (portail de données, facilité de dépôt) ; Réserve fédérale de Saint-Louis (FRED : DFEDTAR, DFEDTARU)',
+        'source': 'BCE (portail de données, facilité de dépôt) ; Réserve fédérale de New York (EFFR, haut de la fourchette visée)',
         'prepare_le': date.today().isoformat(),
         'unite': '%',
         'series': series,
