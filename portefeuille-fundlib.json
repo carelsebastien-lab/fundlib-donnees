@@ -15,7 +15,7 @@
      "qualite": 0.852,
      "prix": 0.9349,
      "avantage": 0.8904,
-     "parts": null
+     "parts": 0.03859102
     },
     {
      "symbole": "MONC.MI",
@@ -27,7 +27,7 @@
      "qualite": 0.7112,
      "prix": 0.8581,
      "avantage": 0.8126,
-     "parts": null
+     "parts": 0.19146667
     },
     {
      "symbole": "DECK",
@@ -39,7 +39,7 @@
      "qualite": 0.5848,
      "prix": 0.967,
      "avantage": 0.5467,
-     "parts": null
+     "parts": 0.09862493
     },
     {
      "symbole": "LULU",
@@ -51,7 +51,7 @@
      "qualite": 0.5275,
      "prix": 0.9889,
      "avantage": 0.5266,
-     "parts": null
+     "parts": 0.07517122
     },
     {
      "symbole": "ABEV",
@@ -63,7 +63,7 @@
      "qualite": 0.561,
      "prix": 0.8966,
      "avantage": 0.5928,
-     "parts": null
+     "parts": 2.6281446
     },
     {
      "symbole": "NTES",
@@ -75,7 +75,7 @@
      "qualite": 0.6072,
      "prix": 0.8478,
      "avantage": 0.6001,
-     "parts": null
+     "parts": 0.06015654
     },
     {
      "symbole": "CPAY",
@@ -87,7 +87,7 @@
      "qualite": 0.6784,
      "prix": 0.7717,
      "avantage": 0.8197,
-     "parts": null
+     "parts": 0.01458958
     },
     {
      "symbole": "MLI",
@@ -99,7 +99,7 @@
      "qualite": 0.5571,
      "prix": 0.8573,
      "avantage": 0.5197,
-     "parts": null
+     "parts": 0.11910918
     },
     {
      "symbole": "CTSH",
@@ -111,7 +111,7 @@
      "qualite": 0.4564,
      "prix": 0.9394,
      "avantage": 0.5364,
-     "parts": null
+     "parts": 0.0944538
     },
     {
      "symbole": "NVO",
@@ -123,7 +123,7 @@
      "qualite": 0.5888,
      "prix": 0.7968,
      "avantage": 0.5903,
-     "parts": null
+     "parts": 0.13594919
     },
     {
      "symbole": "ACN",
@@ -135,7 +135,7 @@
      "qualite": 0.5607,
      "prix": 0.8149,
      "avantage": 0.6265,
-     "parts": null
+     "parts": 0.02197886
     },
     {
      "symbole": "REL.L",
@@ -147,7 +147,7 @@
      "qualite": 0.7596,
      "prix": 0.6075,
      "avantage": 0.8004,
-     "parts": null
+     "parts": 0.11852749
     },
     {
      "symbole": "TEL2-B.ST",
@@ -159,7 +159,7 @@
      "qualite": 0.3925,
      "prix": 0.9731,
      "avantage": 0.4733,
-     "parts": null
+     "parts": 0.29731797
     },
     {
      "symbole": "GNTX",
@@ -171,7 +171,7 @@
      "qualite": 0.4362,
      "prix": 0.929,
      "avantage": 0.3465,
-     "parts": null
+     "parts": 0.22039406
     },
     {
      "symbole": "PYPL",
@@ -183,7 +183,7 @@
      "qualite": 0.4435,
      "prix": 0.9131,
      "avantage": 0.4729,
-     "parts": null
+     "parts": 0.07481574
     },
     {
      "symbole": "CHKP",
@@ -195,7 +195,7 @@
      "qualite": 0.8036,
      "prix": 0.5487,
      "avantage": 0.8352,
-     "parts": null
+     "parts": 0.0227301
     },
     {
      "symbole": "NXT.L",
@@ -207,7 +207,7 @@
      "qualite": 0.5962,
      "prix": 0.7441,
      "avantage": 0.6295,
-     "parts": null
+     "parts": 0.01782004
     },
     {
      "symbole": "SNA",
@@ -219,7 +219,7 @@
      "qualite": 0.5314,
      "prix": 0.7432,
      "avantage": 0.603,
-     "parts": null
+     "parts": 0.00962533
     },
     {
      "symbole": "JKHY",
@@ -231,7 +231,7 @@
      "qualite": 0.605,
      "prix": 0.6514,
      "avantage": 0.609,
-     "parts": null
+     "parts": 0.01981531
     },
     {
      "symbole": "META",
@@ -243,13 +243,17 @@
      "qualite": 0.6094,
      "prix": 0.6063,
      "avantage": 0.6508,
-     "parts": null
+     "parts": 0.0040162
     }
    ],
    "entrees": [],
    "sorties": [],
-   "cours_de_reference": "clôture du 2026-12-11 (parts fixées après la clôture)",
-   "note": "Composition calculée avec la méthode version 4 (durabilité, seuils de qualité, traces chiffrées d’avantage durable, plafond de secteur tenu par la sélection), adoptée le 11/12/2026 avant la fixation de la base 100."
+   "cours_de_reference": "clôture du 2026-12-11",
+   "note": "Composition calculée avec la méthode version 4 (durabilité, seuils de qualité, traces chiffrées d’avantage durable, plafond de secteur tenu par la sélection), adoptée le 11/12/2026 avant la fixation de la base 100.",
+   "fixation": {
+    "lue_le": "2026-12-11T22:21+01:00",
+    "source": "cours de clôture du 11/12/2026 (Google Finance, lus dans la feuille de l’éditeur après la clôture de New York), convertis en euros aux taux de change Google Finance lus à la même heure"
+   }
   }
  ],
  "nom": "Portefeuille Fundlib",
