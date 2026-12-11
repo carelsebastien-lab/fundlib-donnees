@@ -1,0 +1,36 @@
+name: Essai des sociétés étrangères (quelques symboles)
+
+on:
+  workflow_dispatch:
+    inputs:
+      symboles:
+        description: 'Symboles séparés par des virgules'
+        default: 'TSM,ASML,NVO,SAP,TM,SONY,SHEL,UL,AZN,NVS,BHP,MUFG,INFY,ABEV'
+
+permissions:
+  contents: write
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Lire les comptes de ces sociétés
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          ESSAI: ${{ inputs.symboles }}
+        run: python3 edgar/construire_comptes_etrangers.py
+      - name: Publier l'essai
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          cp comptes-etrangers-essai.json /tmp/
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/comptes-etrangers-essai.json .
+          git add comptes-etrangers-essai.json
+          git diff --cached --quiet || git commit -m "Essai des sociétés étrangères ($(date -u +%F))"
+          git push origin HEAD:main

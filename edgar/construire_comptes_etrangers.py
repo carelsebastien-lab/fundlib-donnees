@@ -1,0 +1,260 @@
+"""Les sociétés étrangères cotées à New York (NYSE, Nasdaq) qui déposent leurs comptes annuels à la SEC (rapports 20-F ou
+40-F, en normes IFRS ou américaines, dans leur propre devise) : ASML, TSMC, Novo Nordisk, SAP, Toyota, Shell…
+
+Les frames d'EDGAR (construire_comptes_us.py) ne lisent que les comptes en dollars aux normes américaines : ces sociétés y
+manquent. Ici, une demande par société (« companyfacts » d'EDGAR, données publiques) ; les mêmes colonnes que les comptes
+européens (mêmes calculs, esef/construire_comptes_europe.py), la devise des comptes en plus. À lancer après
+construire_comptes_us.py : complète comptes-us.json, manques-us.json et codes-google-us.tsv.
+
+Le nombre d'actions (actions_m) est laissé vide : une action cotée à New York (ADS) représente souvent plusieurs actions
+d'origine (TSMC : 5), un rapport que les comptes ne donnent pas. Sans lui, l'appli ne calcule ni capitalisation par le
+cours ni PER : elle ne montre pas de chiffre faux. Les ratios (rentabilité, marges, dette, Piotroski…) ne dépendent pas
+du cours.
+
+    python3 edgar/construire_comptes_etrangers.py [dossier_cache]
+    ESSAI=TSM,ASML,NVO python3 edgar/construire_comptes_etrangers.py   # quelques sociétés, écrit comptes-etrangers-essai.json
+"""
+import json, os, re, sys, time, urllib.request, urllib.error
+from datetime import date, timedelta
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+sys.path.insert(0, RACINE)
+sys.path.insert(0, os.path.join(RACINE, 'esef'))
+from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, ecrire_manques, manques_ligne  # noqa: E402
+import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
+
+CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
+UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
+BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
+FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
+GARDEES = 6
+# fonds, sociétés d'acquisition (SPAC), trusts et véhicules sans activité propre : pas d'entreprise à lire
+_PAS_UNE_ENTREPRISE = re.compile(r'\b(acquisition|fund|trust|etf|etn|income|municipal|portfolio|capital corp|bdc|spac|merger|ishares|proshares|direxion|invesco)\b', re.I)
+
+# les étiquettes américaines (us-gaap) rangées sous les noms des grandeurs IFRS du calcul européen
+DUREE_US = {
+    'ca': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax'],
+    'brut': ['GrossProfit'],
+    'cout_ventes': ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold'],
+    'exploitation': ['OperatingIncomeLoss'],
+    'net': ['NetIncomeLoss', 'ProfitLoss'],
+    'avant_impot': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],
+    'impot': ['IncomeTaxExpenseBenefit'],
+    'amortissements': ['DepreciationDepletionAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'DepreciationAndAmortization'],
+    'flux_exploitation': ['NetCashProvidedByUsedInOperatingActivities'],
+    'invest_corporels': ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsToAcquireProductiveAssets'],
+    'invest_incorporels': ['PaymentsToAcquireIntangibleAssets'],
+    'dividendes': ['PaymentsOfDividends', 'PaymentsOfDividendsCommonStock'],
+    'actions': ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic'],
+    'bpa': ['EarningsPerShareBasic'],
+    'net_parent': ['NetIncomeLoss'],
+}
+INSTANT_US = {
+    'capitaux_propres': ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
+    'emprunts_lt': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations'],
+    'emprunts_ct': ['LongTermDebtCurrent', 'DebtCurrent'],
+    'loyers': ['OperatingLeaseLiability'],
+    'loyers_lt': ['OperatingLeaseLiabilityNoncurrent'],
+    'loyers_ct': ['OperatingLeaseLiabilityCurrent'],
+    'tresorerie': ['CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'],
+    'actif_ct': ['AssetsCurrent'],
+    'passif_ct': ['LiabilitiesCurrent'],
+    'goodwill': ['Goodwill'],
+    'incorporels': ['IntangibleAssetsNetExcludingGoodwill', 'FiniteLivedIntangibleAssetsNet'],
+    'dettes_totales': ['Liabilities'],
+    'actif_total': ['Assets'],
+    'capitaux_totaux': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'],
+    'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent'],
+    'reserves': ['RetainedEarningsAccumulatedDeficit'],
+    'immobilisations': ['PropertyPlantAndEquipmentNet'],
+}
+# les étiquettes IFRS du calcul européen, sans le préfixe « ifrs-full: »
+DUREE_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.DUREE.items()}
+INSTANT_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.INSTANT.items()}
+
+TELECHARGES = [0]
+
+
+def lire(url, nom):
+    chemin = os.path.join(CACHE, nom)
+    if not os.path.exists(chemin):
+        os.makedirs(CACHE, exist_ok=True)
+        req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'identity'})
+        contenu = b'{}'
+        for essai in range(6):
+            try:
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    contenu = r.read()
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    break
+                if e.code in (429, 503) and essai < 5:
+                    time.sleep(30 * (essai + 1))
+                    continue
+                raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError):
+                if essai < 5:
+                    time.sleep(15 * (essai + 1))
+                    continue
+                raise
+        open(chemin, 'wb').write(contenu)
+        TELECHARGES[0] += 1
+        if TELECHARGES[0] % 100 == 0:
+            print(f'{TELECHARGES[0]} sociétés lues ({time.strftime("%H:%M:%S")})', flush=True)
+        time.sleep(0.15)  # sous la limite d'EDGAR (10 demandes par seconde)
+    try:
+        return json.load(open(chemin))
+    except ValueError:
+        return {}
+
+
+def j(d):
+    return date.fromisoformat(d)
+
+
+def devise_des_comptes(faits):
+    """La devise la plus présente dans les chiffres annuels (hors actions et montants par action)."""
+    compte = {}
+    for concept in faits.values():
+        for unite, liste in concept.get('units', {}).items():
+            if '/' in unite or unite in ('shares', 'pure'):
+                continue
+            compte[unite] = compte.get(unite, 0) + sum(1 for f in liste if f.get('form') in FORMES)
+    return max(compte, key=compte.get) if compte else None
+
+
+def annuels(faits, etiquettes, unite, duree):
+    """{fin: valeur} des chiffres annuels des rapports 20-F, 40-F ou 10-K ; la première étiquette qui donne une date gagne."""
+    res = {}
+    for e in etiquettes:
+        for f in faits.get(e, {}).get('units', {}).get(unite, []):
+            if f.get('form') not in FORMES or 'end' not in f or not isinstance(f.get('val'), (int, float)):
+                continue
+            if duree:
+                if 'start' not in f or not 350 <= (j(f['end']) - j(f['start'])).days <= 380:
+                    continue
+            elif 'start' in f:
+                continue
+            res.setdefault(f['end'], f['val'])
+    return res
+
+
+def proche(serie, d, ecart):
+    """La valeur de `serie` ({fin: valeur}) à la date `d`, à `ecart` jours près ; None sinon."""
+    if d.isoformat() in serie:
+        return serie[d.isoformat()]
+    meilleure = None
+    for k, v in serie.items():
+        e = abs((j(k) - d).days)
+        if e <= ecart and (meilleure is None or e < meilleure[0]):
+            meilleure = (e, v)
+    return meilleure[1] if meilleure else None
+
+
+def grandeurs_societe(faits, devise, duree_map, instant_map):
+    """[(fin, {'N': {...}, 'N-1': {...}})] du plus ancien au plus récent, comme les rapports européens."""
+    series = {}
+    for g, liste in duree_map.items():
+        unite = 'shares' if g == 'actions' else (f'{devise}/shares' if g == 'bpa' else devise)
+        series[g] = (annuels(faits, liste, unite, True), True)
+    for g, liste in instant_map.items():
+        series[g] = (annuels(faits, liste, devise, False), False)
+    fins = sorted(set(series['ca'][0]) | set(series['net'][0]))
+    # deux clôtures à moins de 300 jours : la plus récente seulement (changement de date de clôture)
+    gardees = []
+    for f in fins:
+        if gardees and (j(f) - j(gardees[-1])).days < 300:
+            gardees[-1] = f
+        else:
+            gardees.append(f)
+    lus = []
+    for f in gardees[-(GARDEES + 4):]:
+        fin = j(f)
+        avant = fin - timedelta(days=365)
+        n = {g: v for g, (s, _) in series.items() if (v := proche(s, fin, 3)) is not None}
+        p = {g: v for g, (s, _) in series.items() if (v := proche(s, avant, 10)) is not None}
+        for r in (n, p):
+            if 'actions' not in r and r.get('bpa') and r.get('net_parent') and abs(r['bpa']) >= 0.05:
+                x = r['net_parent'] / r['bpa']
+                if 1e5 <= x <= 1e11:
+                    r['actions'], r['actions_estime'] = x, 1
+        lus.append((f, {'N': n, 'N-1': p}))
+    return lus
+
+
+def main():
+    essai = [s.strip().upper() for s in os.environ.get('ESSAI', '').split(',') if s.strip()]
+    bourse = lire('https://www.sec.gov/files/company_tickers_exchange.json', 'company_tickers_exchange.json')
+    chemin_us = os.path.join(RACINE, 'comptes-us.json')
+    us = json.load(open(chemin_us))
+    deja = {s.get('cik') for s in us['societes'].values()} | {s.get('ancien_cik') for s in us['societes'].values()}
+    candidats = {}
+    for cik, nom, symbole, place in bourse['data']:
+        if place not in BOURSES or cik in deja or cik in candidats:
+            continue
+        if essai and symbole not in essai:
+            continue
+        if not essai and _PAS_UNE_ENTREPRISE.search(nom or ''):
+            continue
+        candidats[cik] = (symbole, nom, place)
+    print(f'{len(candidats)} sociétés à lire (NYSE et Nasdaq, sans comptes en dollars aux normes américaines)', flush=True)
+    colonnes = us['colonnes']
+    i_actions = colonnes.index('actions_m')
+    sortie, devises = {}, {}
+    for cik, (symbole, nom, place) in candidats.items():
+        donnees = lire(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json', f'companyfacts-{cik}.json')
+        faits_ifrs = donnees.get('facts', {}).get('ifrs-full', {})
+        faits_us = donnees.get('facts', {}).get('us-gaap', {})
+        if faits_ifrs:
+            faits, duree, instant = faits_ifrs, DUREE_IFRS, INSTANT_IFRS
+        elif faits_us:
+            faits, duree, instant = faits_us, DUREE_US, INSTANT_US
+        else:
+            continue
+        devise = devise_des_comptes(faits)
+        if not devise or (faits is faits_us and devise == 'USD'):
+            continue  # une société américaine que les frames n'ont pas lue : ce n'est pas l'objet de ce script
+        lus = grandeurs_societe(faits, devise, duree, instant)
+        if len(lus) < 2:
+            continue
+        lignes = eu.lignes_societe(lus)[-GARDEES:]
+        if not lignes:
+            continue
+        for l in lignes:
+            l[i_actions] = None  # voir plus haut : le rapport entre l'action cotée à New York et l'action d'origine est inconnu
+        sortie[symbole] = {'nom': nom, 'cik': cik, 'devise': devise, 'normes': 'IFRS' if faits is faits_ifrs else 'US GAAP', 'etranger': True, 'exercices': lignes}
+        devises[symbole] = (place, devise)
+    print(f'{len(sortie)} sociétés étrangères avec des comptes annuels', flush=True)
+    if essai:
+        json.dump({'prepare_le': date.today().isoformat(), 'colonnes': colonnes, 'societes': sortie}, open(os.path.join(RACINE, 'comptes-etrangers-essai.json'), 'w'), ensure_ascii=False, indent=1)
+        return
+    us['societes'].update(sortie)
+    us['societes'] = dict(sorted(us['societes'].items()))
+    us['source'] = 'SEC EDGAR, comptes annuels publics (10-K ; 20-F et 40-F des sociétés étrangères), frames XBRL et companyfacts'
+    with open(chemin_us, 'w') as f:
+        json.dump(us, f, ensure_ascii=False, separators=(',', ':'))
+    # les manques : une société trouvée ici n'est plus « sans comptes »
+    chemin_m = os.path.join(RACINE, 'manques-us.json')
+    if os.path.exists(chemin_m):
+        m = json.load(open(chemin_m))
+        manques = {s: v for s, v in m.get('societes', {}).items() if s not in sortie}
+        for s, v in sortie.items():
+            if manques_ligne(colonnes, v['exercices'][-1]):
+                manques[s] = {'nom': v['nom'], 'raison': 'incomplet', 'manque': manques_ligne(colonnes, v['exercices'][-1])}
+        ecrire_manques(chemin_m, m.get('source', 'SEC EDGAR'), manques)
+    # les codes GOOGLEFINANCE des nouvelles sociétés (onglet Appli_base de la feuille Google, par IMPORTDATA)
+    chemin_c = os.path.join(RACINE, 'codes-google-us.tsv')
+    lignes_c = [l.rstrip('\n') for l in open(chemin_c)] if os.path.exists(chemin_c) else []
+    connus = {l.split('\t')[0] for l in lignes_c if l}
+    for s, (place, _) in sorted(devises.items()):
+        if s not in connus:
+            lignes_c.append(f'{s}\t{BOURSES[place]}:{s}\tUSD')
+    open(chemin_c, 'w').write('\n'.join(lignes_c) + '\n')
+    print(f'comptes-us.json : {len(us["societes"])} sociétés en tout', flush=True)
+
+
+if __name__ == '__main__':
+    _ = COUVERTURE, HISTORIQUE, METHODES, MONTANTS  # mêmes colonnes que les autres comptes
+    main()
