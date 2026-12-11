@@ -12,6 +12,10 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - `fiches-us.json` : fiche d'identité de chaque société (présentation en français, création, siège, salariés, secteur, site).
   Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
+- Sociétés étrangères cotées à New York (11/12/2026) : celles qui déposent un rapport 20-F ou 40-F (ASML, TSMC, Novo
+  Nordisk, SAP, Toyota…) sont ajoutées par `edgar/construire_comptes_etrangers.py`, dans leur devise (`devise`,
+  `normes`, `etranger`) ; leur nombre d'actions (`actions_m`) est laissé vide, car une action cotée à New York représente
+  souvent plusieurs actions d'origine.
 
 - `comptes-europe.json` : sociétés européennes de la base de l'appli (`esef/societes-europe.csv`), derniers
   exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes

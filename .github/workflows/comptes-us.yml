@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'edgar/construire_societes_us.py', 'comptes_communs.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
@@ -29,6 +29,10 @@ jobs:
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
         run: python3 edgar/construire_comptes_us.py
+      - name: Ajouter les sociétés étrangères cotées à New York (rapports 20-F et 40-F)
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: python3 edgar/construire_comptes_etrangers.py
       - name: Préparer societes-us.json (la base agrandie)
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
@@ -42,9 +46,9 @@ jobs:
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
           # les fichiers tout juste préparés remplacent ceux du dépôt, même si une autre préparation a publié entre-temps
-          mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json /tmp/sortie/
+          mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv /tmp/sortie/
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/sortie/*.json .
-          git add comptes-us.json societes-us.json fiches-us.json manques-us.json
+          cp /tmp/sortie/*.json /tmp/sortie/*.tsv .
+          git add comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv
           git diff --cached --quiet || git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
           git push origin HEAD:main
