@@ -1,4 +1,4 @@
-# Portefeuille Fundlib — méthode (version 2)
+# Portefeuille Fundlib — méthode (version 3)
 
 Un indice public : une liste de 20 sociétés et leurs poids, choisis par des règles écrites d'avance et appliquées par
 un robot dont le code est public (`indice/portefeuille_fundlib.py`). Ce n'est pas un fonds : personne n'y met d'argent.
@@ -39,10 +39,18 @@ calcul et ne sont pas publiés.
 Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la meilleure, parmi les sociétés notées ;
 à valeur égale, même centile).
 
-- **Qualité** : moyenne des centiles de la rentabilité du capital investi (moyenne sur 5 ans), de la marge nette, de la
-  marge de flux de trésorerie disponible (3 derniers exercices), de la dilution et de la dette (moins, c'est mieux), du
-  score de Piotroski, de la croissance du chiffre d'affaires sur 5 ans et de la régularité de la marge (moins elle varie,
-  mieux c'est). Au moins 5 de ces 8 mesures sont nécessaires.
+- **Qualité** : moitié solidité financière, moitié traces chiffrées d'un avantage durable.
+  - Solidité financière : moyenne des centiles de la rentabilité du capital investi (moyenne sur 5 ans), de la marge
+    nette, de la marge de flux de trésorerie disponible (3 derniers exercices), de la dilution et de la dette (moins,
+    c'est mieux), du score de Piotroski, de la croissance du chiffre d'affaires sur 5 ans et de la régularité de la marge
+    (moins elle varie, mieux c'est). Au moins 5 de ces 8 mesures sont nécessaires.
+  - Traces d'avantage durable (un avantage concurrentiel est un jugement ; ses traces dans les comptes se mesurent) :
+    moyenne des centiles de la persistance de la rentabilité (part des 10 derniers exercices, 5 au moins, avec une
+    rentabilité du capital investi d'au moins 15 %), de la marge brute et de sa régularité sur 5 ans (un prix que la
+    société peut fixer), de la résistance pendant la crise de 2020 (marge nette de l'exercice clos entre avril 2020 et
+    mars 2021 rapportée à celle des deux exercices d'avant) et de la conversion du bénéfice en trésorerie (flux de
+    trésorerie disponible ÷ bénéfice, moyenne sur 3 ans, plafonnée à 2). Il en faut au moins 2 ; sinon la qualité est
+    la seule solidité financière.
 - **Prix** : moyenne de deux centiles : le rendement du résultat d'exploitation sur la valeur d'entreprise
   (capitalisation estimée par PER × bénéfice, plus les dettes financières, moins la trésorerie, dans la devise des
   comptes ; sans dette ni trésorerie connues : l'inverse du PER), et le prix sur flux de trésorerie disponible
@@ -84,3 +92,6 @@ erreur corrigée est publiée avec sa date et sa raison.
 - Correction du 11/12/2026, avant la fixation de la base 100 : le secteur de la base de l'appli passe avant celui de la
   liste américaine (Deckers était rangé en Matériaux au lieu de Consommation discrétionnaire), et l'exclusion des banques
   et assurances suit le code d'activité (les sociétés de paiement ne sont pas des banques).
+- Version 3, 11/12/2026, avant la fixation de la base 100 : la qualité compte pour moitié les traces chiffrées d'un
+  avantage durable (persistance de la rentabilité, marge brute et sa régularité, résistance en 2020, conversion du
+  bénéfice en trésorerie). Raison : se rapprocher de l'avantage concurrentiel, que la version 2 ne mesurait pas.

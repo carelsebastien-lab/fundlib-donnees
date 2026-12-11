@@ -94,5 +94,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(notes['B']['prix'] > notes['A']['prix'], True)
 
 
+    def test_traces_avantage(self):
+        cols = ['fin_exercice', 'roic', 'marge_brute', 'marge', 'marge_fcf']
+        i = {c: k for k, c in enumerate(cols)}
+        g = lambda e, c: e[i[c]] if c in i else None
+        # 2018, 2019 : marge 20 % ; 2020 : 15 % (crise) ; puis 20 %
+        ex = [[f'{a}-12-31', 0.2 if a != 2020 else 0.1, 0.6, 0.15 if a == 2020 else 0.2, 0.18] for a in range(2016, 2026)]
+        t = pf.traces_avantage(ex, g)
+        self.assertAlmostEqual(t['persistance'], 0.9)  # 9 années sur 10 à 15 % ou plus
+        self.assertAlmostEqual(t['marge_brute'], 0.6)
+        self.assertAlmostEqual(t['regularite_brute'], 0.0)
+        self.assertAlmostEqual(t['resistance'], 0.75)  # 15 % contre 20 % avant
+        self.assertAlmostEqual(t['conversion'], 0.9)  # 18 % de flux pour 20 % de bénéfice
+        court = pf.traces_avantage(ex[-3:], g)  # moins de 5 ans : pas de persistance, pas de 2020
+        self.assertIsNone(court['persistance'])
+        self.assertIsNone(court['resistance'])
+
+
 if __name__ == '__main__':
     unittest.main()

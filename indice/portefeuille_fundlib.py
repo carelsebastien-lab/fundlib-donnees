@@ -17,7 +17,7 @@ from datetime import date, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 SORTIE = os.path.join(RACINE, 'portefeuille-fundlib.json')
-VERSION_METHODE = 2
+VERSION_METHODE = 3
 
 TAILLE = 20            # nombre de sociétés
 GARDER_JUSQU_A = 25    # une société déjà dedans reste tant qu'elle est dans les 25 premières
@@ -101,6 +101,7 @@ def mesures(exercices, colonnes, jour):
         return None
     trois = publies[-3:]
     return {
+        **traces_avantage(publies, g),
         'stabilite': variation,
         'roic': sum(roics) / 5,
         'marge': marge_nette,
@@ -112,6 +113,40 @@ def mesures(exercices, colonnes, jour):
         'net_m': net, 'ebit_m': ebit,
         'dette_fin_m': g(dernier, 'dette_fin_m'), 'treso_m': g(dernier, 'treso_m'),
     }
+
+
+def traces_avantage(publies, g):
+    """Version 3 : les traces chiffrées d'un avantage durable (pas l'avantage lui-même, qui est un jugement).
+    - persistance : part des 10 derniers exercices (5 au moins) avec une rentabilité du capital investi d'au moins 15 % ;
+    - marge brute (dernier exercice) et sa régularité sur 5 ans : un prix que la société peut fixer ;
+    - résistance : la marge nette de l'exercice clos entre avril 2020 et mars 2021, rapportée à la moyenne des deux
+      exercices d'avant (une société protégée souffre moins dans une crise) ;
+    - conversion : le flux de trésorerie disponible rapporté au bénéfice, en moyenne sur 3 ans (plafonné à 2)."""
+    dix = publies[-10:]
+    roics = [g(e, 'roic') for e in dix if g(e, 'roic') is not None]
+    persistance = sum(1 for r in roics if r >= ROIC_MOYEN_MIN) / len(roics) if len(roics) >= 5 else None
+    brutes = [g(e, 'marge_brute') for e in publies[-5:]]
+    marge_brute = brutes[-1] if brutes and brutes[-1] is not None and 0 < brutes[-1] <= 1 else None
+    regularite_brute = None
+    if len(brutes) == 5 and all(x is not None and x > 0 for x in brutes):
+        regularite_brute = (max(brutes) - min(brutes)) / (sum(brutes) / 5)
+    resistance = None
+    for k, e in enumerate(publies):
+        fin = g(e, 'fin_exercice') or ''
+        if '2020-04-01' <= fin < '2021-04-01' and k >= 2:
+            avant = [g(publies[k - 1], 'marge'), g(publies[k - 2], 'marge')]
+            m = g(e, 'marge')
+            if m is not None and all(x is not None for x in avant) and sum(avant) > 0:
+                resistance = m / (sum(avant) / 2)
+            break
+    conversions = []
+    for e in publies[-3:]:
+        mf, mn = g(e, 'marge_fcf'), g(e, 'marge')
+        if mf is not None and mn and mn > 0:
+            conversions.append(min(mf / mn, 2.0))
+    conversion = sum(conversions) / len(conversions) if conversions else None
+    return {'persistance': persistance, 'marge_brute': marge_brute, 'regularite_brute': regularite_brute,
+            'resistance': resistance, 'conversion': conversion}
 
 
 def rendement(m, per):
@@ -149,7 +184,8 @@ def noter(societes, prix):
                 if s in prix and prix[s]['per'] and 0 < prix[s]['per'] <= PER_MAX and (prix[s]['cap_md'] or 0) >= CAP_MIN_MD
                 and prix[s].get('cours', 1)}  # un cours en euros est nécessaire pour compter les parts
     criteres = [('roic', True), ('marge', True), ('marge_fcf', True), ('dilution', False), ('dette', False), ('piotroski', True), ('croissance', True), ('stabilite', False)]
-    centiles = {c: rangs_centiles({s: m[c] for s, m in retenues.items()}, haut) for c, haut in criteres}
+    avantage = [('persistance', True), ('marge_brute', True), ('regularite_brute', False), ('resistance', True), ('conversion', True)]
+    centiles = {c: rangs_centiles({s: m.get(c) for s, m in retenues.items()}, haut) for c, haut in criteres + avantage}
     rend = rangs_centiles({s: rendement(m, prix[s]['per']) for s, m in retenues.items()})
     # prix sur flux de trésorerie disponible = PER × marge nette ÷ marge de flux disponible (moins, c'est mieux)
     pfcf = rangs_centiles({s: prix[s]['per'] * m['marge'] / m['marge_fcf'] if m.get('marge_fcf') and m['marge_fcf'] > 0 and m.get('marge') else None for s, m in retenues.items()}, False)
@@ -157,10 +193,15 @@ def noter(societes, prix):
     notes = {}
     for s in retenues:
         q = [centiles[c][s] for c, _ in criteres if s in centiles[c]]
+        a = [centiles[c][s] for c, _ in avantage if s in centiles[c]]
         if len(q) < 5 or s not in prix_c:
             continue
-        qualite = sum(q) / len(q)
-        notes[s] = {'note': round((qualite + prix_c[s]) / 2, 4), 'qualite': round(qualite, 4), 'prix': round(prix_c[s], 4)}
+        # la qualité : moitié solidité financière, moitié traces d'avantage durable (si au moins 2 traces se mesurent)
+        financiere = sum(q) / len(q)
+        trace = sum(a) / len(a) if len(a) >= 2 else None
+        qualite = (financiere + trace) / 2 if trace is not None else financiere
+        notes[s] = {'note': round((qualite + prix_c[s]) / 2, 4), 'qualite': round(qualite, 4), 'prix': round(prix_c[s], 4),
+                    'avantage': round(trace, 4) if trace is not None else None}
     return notes
 
 
