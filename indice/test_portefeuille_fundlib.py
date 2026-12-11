@@ -5,11 +5,16 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import portefeuille_fundlib as pf
 
-COL = ['fin_exercice', 'roic', 'marge_fcf', 'dette', 'piotroski', 'ca_5', 'pertes_5', 'net_m', 'ebit_m', 'dette_fin_m', 'treso_m']
+COL = ['fin_exercice', 'roic', 'marge_fcf', 'dette', 'piotroski', 'ca_5', 'pertes_5', 'net_m', 'ebit_m', 'dette_fin_m', 'treso_m', 'pertes_10', 'marge']
 
 
-def ex(fin, roic, marge=0.1, dette=0.5, pio=6, ca5=0.05, pertes=0, net=100, ebit=150, dfin=200, treso=50):
-    return [fin, roic, marge, dette, pio, ca5, pertes, net, ebit, dfin, treso]
+def ex(fin, roic, marge=0.1, dette=0.5, pio=6, ca5=0.05, pertes=0, net=100, ebit=150, dfin=200, treso=50, pertes10=0, mop=0.2):
+    return [fin, roic, marge, dette, pio, ca5, pertes, net, ebit, dfin, treso, pertes10, mop]
+
+
+def cinq_ans(fin_annee, roic, **k):
+    """Cinq exercices réguliers, le dernier clos le 31/12 de fin_annee (le dernier ROIC est `roic`)."""
+    return [ex(f'{a}-12-31', 0.2, **{x: v for x, v in k.items() if x != 'mops'}) for a in range(fin_annee - 4, fin_annee)] + [ex(f'{fin_annee}-12-31', roic, **{x: v for x, v in k.items() if x != 'mops'})]
 
 
 class Tests(unittest.TestCase):
@@ -22,14 +27,28 @@ class Tests(unittest.TestCase):
 
     def test_mesures_et_exclusions(self):
         j = date(2027, 1, 4)
-        ok = pf.mesures([ex('2024-12-31', 0.2), ex('2025-12-31', 0.3)], COL, j)
-        self.assertAlmostEqual(ok['roic'], 0.25)
-        self.assertIsNone(pf.mesures([ex('2025-12-31', 0.3, pertes=1)], COL, j))  # une perte sur 5 ans
-        self.assertIsNone(pf.mesures([ex('2024-06-30', 0.3)], COL, j))  # comptes trop anciens
-        self.assertIsNone(pf.mesures([ex('2025-12-31', 0.3, net=-5)], COL, j))
+        ok = pf.mesures(cinq_ans(2025, 0.3), COL, j)
+        self.assertAlmostEqual(ok['roic'], (0.2 * 4 + 0.3) / 5)  # moyenne sur 5 ans
+        self.assertIsNone(pf.mesures(cinq_ans(2025, 0.3, pertes=1), COL, j))  # une perte sur 5 ans
+        self.assertIsNone(pf.mesures(cinq_ans(2025, 0.3, pertes10=1), COL, j))  # une perte sur 10 ans
+        self.assertIsNone(pf.mesures([ex('2024-12-31', 0.2), ex('2025-12-31', 0.3)], COL, j))  # moins de 5 exercices
+        self.assertIsNone(pf.mesures(cinq_ans(2024, 0.3)[:-1] + [ex('2024-06-30', 0.3)], COL, j))  # comptes trop anciens
+        self.assertIsNone(pf.mesures(cinq_ans(2025, 0.3, net=-5), COL, j))
+        self.assertIsNone(pf.mesures(cinq_ans(2025, 0.02), COL, j))  # une année sous 5 % de rentabilité
+        self.assertIsNone(pf.mesures(cinq_ans(2025, 0.3, dette=1.5), COL, j))  # dette au-dessus de 1 fois les fonds propres
+        faible = cinq_ans(2025, 0.3)
+        faible[-1][-1] = 0.05
+        self.assertIsNone(pf.mesures(faible, COL, j))  # marge nette sous 8 %
+        sans_dix_ans = cinq_ans(2025, 0.3, pertes10=None)
+        self.assertIsNotNone(pf.mesures(sans_dix_ans, COL, j))  # pas 10 ans d'historique (Europe) : 5 ans sans perte suffisent
+        # une marge qui va du simple au double : cyclique, écartée
+        cyclique = cinq_ans(2025, 0.3)
+        for k, m in enumerate([0.05, 0.25, 0.1, 0.3, 0.2]):
+            cyclique[k][-1] = m
+        self.assertIsNone(pf.mesures(cyclique, COL, j))
         # des comptes clos il y a moins de trois mois ne sont pas encore publiés : on prend les précédents
-        m = pf.mesures([ex('2025-12-31', 0.3), ex('2026-12-31', 0.9)], COL, j)
-        self.assertAlmostEqual(m['roic'], 0.3)
+        m = pf.mesures(cinq_ans(2025, 0.3) + [ex('2026-12-31', 0.9)], COL, j)
+        self.assertAlmostEqual(m['roic'], (0.2 * 4 + 0.3) / 5)
 
     def test_rendement(self):
         m = {'net_m': 100, 'ebit_m': 150, 'dette_fin_m': 200, 'treso_m': 50}
@@ -67,7 +86,7 @@ class Tests(unittest.TestCase):
         self.assertGreater(w['S00'], w['S07'])
 
     def test_note_qualite_et_prix(self):
-        societes = {s: pf.mesures([ex('2025-12-31', r)], COL, date(2027, 1, 4)) for s, r in [('A', 0.4), ('B', 0.2), ('C', 0.1)]}
+        societes = {s: pf.mesures(cinq_ans(2025, r), COL, date(2027, 1, 4)) for s, r in [('A', 0.4), ('B', 0.2), ('C', 0.15)]}
         prix = {'A': {'per': 30, 'cap_md': 50}, 'B': {'per': 10, 'cap_md': 5}, 'C': {'per': 12, 'cap_md': 1}}  # C trop petite
         notes = pf.noter(societes, prix)
         self.assertEqual(set(notes), {'A', 'B'})

@@ -1,4 +1,4 @@
-# Portefeuille Fundlib — méthode (version 1)
+# Portefeuille Fundlib — méthode (version 2)
 
 Un indice public : une liste de 20 sociétés et leurs poids, choisis par des règles écrites d'avance et appliquées par
 un robot dont le code est public (`indice/portefeuille_fundlib.py`). Ce n'est pas un fonds : personne n'y met d'argent.
@@ -18,8 +18,13 @@ performances futures.
 Toutes les sociétés de la base Fundlib dont les comptes annuels sont publiés (SEC EDGAR pour les États-Unis, rapports
 ESEF pour l'Europe), avec à la date de révision :
 
-- des comptes publiés (clôture plus trois mois) depuis moins de 18 mois ;
-- au moins 5 ans d'historique, aucune perte sur 5 ans, un bénéfice et un résultat d'exploitation positifs au dernier exercice ;
+- des comptes publiés (clôture plus trois mois) depuis moins de 18 mois et au moins 5 exercices ;
+- aucune perte sur 10 ans (sur 5 ans quand 10 ans de comptes ne sont pas publiés, comme pour l'Europe), un bénéfice et
+  un résultat d'exploitation positifs au dernier exercice ;
+- une rentabilité du capital investi d'au moins 15 % en moyenne sur 5 ans, et jamais sous 5 % une année ;
+- une marge nette d'au moins 8 % au dernier exercice, et une marge qui varie peu : l'écart entre la meilleure et la
+  moins bonne des 5 dernières années ne dépasse pas 60 % de leur moyenne (ce qui écarte les sociétés cycliques) ;
+- des dettes financières et loyers d'au plus une fois les fonds propres, et au plus 0,5 % d'actions en plus sur l'année ;
 - une capitalisation d'au moins 2 milliards d'euros et un PER entre 0 et 100 ;
 - hors banques, assurances et foncières (secteurs Finance et Immobilier : la rentabilité du capital et la dette n'y ont
   pas le même sens).
@@ -32,12 +37,14 @@ calcul et ne sont pas publiés.
 Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la meilleure, parmi les sociétés notées ;
 à valeur égale, même centile).
 
-- **Qualité** : moyenne des centiles de la rentabilité du capital investi (moyenne des 3 derniers exercices), de la marge
-  de flux de trésorerie disponible (3 derniers exercices), de la dette (moins, c'est mieux), du score de Piotroski et de
-  la croissance du chiffre d'affaires sur 5 ans. Au moins 3 de ces 5 mesures sont nécessaires.
-- **Prix** : centile du rendement du résultat d'exploitation sur la valeur d'entreprise (capitalisation estimée par
-  PER × bénéfice, plus les dettes financières, moins la trésorerie, dans la devise des comptes ; sans dette ni trésorerie
-  connues : l'inverse du PER).
+- **Qualité** : moyenne des centiles de la rentabilité du capital investi (moyenne sur 5 ans), de la marge nette, de la
+  marge de flux de trésorerie disponible (3 derniers exercices), de la dilution et de la dette (moins, c'est mieux), du
+  score de Piotroski, de la croissance du chiffre d'affaires sur 5 ans et de la régularité de la marge (moins elle varie,
+  mieux c'est). Au moins 5 de ces 8 mesures sont nécessaires.
+- **Prix** : moyenne de deux centiles : le rendement du résultat d'exploitation sur la valeur d'entreprise
+  (capitalisation estimée par PER × bénéfice, plus les dettes financières, moins la trésorerie, dans la devise des
+  comptes ; sans dette ni trésorerie connues : l'inverse du PER), et le prix sur flux de trésorerie disponible
+  (PER × marge nette ÷ marge de flux disponible ; moins, c'est mieux).
 - **Note** = moyenne de la qualité et du prix. À note égale, l'ordre alphabétique du symbole.
 
 ## Le choix des 20
@@ -64,3 +71,11 @@ Indice de prix : les dividendes ne sont pas réinvestis.
 
 Une nouvelle version de la méthode est annoncée et datée avant de s'appliquer ; elle ne change jamais le passé. Une
 erreur corrigée est publiée avec sa date et sa raison.
+
+## Historique de la méthode
+
+- Version 1, 11/12/2026 au matin : première composition publiée.
+- Version 2, 11/12/2026, avant la fixation de la base 100 : ajout des règles de durabilité (10 ans sans perte,
+  rentabilité régulière, marge stable) et des seuils de qualité (rentabilité 15 %, marge nette 8 %, dette, dilution),
+  et du prix sur flux de trésorerie disponible. Raison : la version 1 retenait des sociétés cycliques en haut de cycle
+  (énergie, charbon, engrais), dont les bénéfices du moment ne disent rien de la durée.

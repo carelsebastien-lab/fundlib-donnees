@@ -17,7 +17,7 @@ from datetime import date, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 SORTIE = os.path.join(RACINE, 'portefeuille-fundlib.json')
-VERSION_METHODE = 1
+VERSION_METHODE = 2
 
 TAILLE = 20            # nombre de sociétés
 GARDER_JUSQU_A = 25    # une société déjà dedans reste tant qu'elle est dans les 25 premières
@@ -29,7 +29,14 @@ AGE_MAX_JOURS = 548    # derniers comptes publiés depuis moins de 18 mois
 PER_MAX = 100
 MOIS_REVISION = (1, 4, 7, 10)
 LANCEMENT = '2026-12-11'
-EXCLUS = {'Finance', 'Immobilier'}  # banques, assurances, foncières : rentabilité du capital et dette sans le même sens
+EXCLUS = {'Finance', 'Immobilier'}
+# version 2 (11/12/2026) : durabilité, et les seuils de « Ma sélection » de l'éditeur (ceux de son rapport qualité et prix)
+ROIC_MOYEN_MIN = 0.15      # rentabilité du capital investi : 15 % en moyenne sur 5 ans…
+ROIC_ANNEE_MIN = 0.05      # … et jamais sous 5 % une année
+VARIATION_MARGE_MAX = 0.6  # écart entre la meilleure et la moins bonne marge sur 5 ans : au plus 60 % de la marge moyenne
+MARGE_NETTE_MIN = 0.08     # marge nette du dernier exercice : au moins 8 %
+DILUTION_MAX = 0.005       # nombre d'actions : au plus + 0,5 % sur l'année
+DETTE_MAX = 1.0            # dettes financières et loyers ÷ fonds propres : au plus 1  # banques, assurances, foncières : rentabilité du capital et dette sans le même sens
 
 
 # ——— Dates ———
@@ -69,11 +76,37 @@ def mesures(exercices, colonnes, jour):
     net, ebit = g(dernier, 'net_m'), g(dernier, 'ebit_m')
     if not net or net <= 0 or not ebit or ebit <= 0:
         return None
+    # version 2 : la durabilité (écarte les sociétés qui ne brillent qu'en haut de cycle)
+    if g(dernier, 'pertes_10') not in (0, 0.0, None):  # 10 ans sans perte (sans 10 ans d'historique : les 5 ans suffisent)
+        return None
+    marge_nette, dilution, dette = g(dernier, 'marge'), g(dernier, 'dilution'), g(dernier, 'dette')
+    if marge_nette is None or marge_nette < MARGE_NETTE_MIN:
+        return None
+    if dilution is not None and dilution > DILUTION_MAX:
+        return None
+    if dette is None or dette > DETTE_MAX:
+        return None
+    cinq = publies[-5:]
+    roics = [g(e, 'roic') for e in cinq]
+    marges = [g(e, 'marge') for e in cinq]
+    if len(cinq) < 5 or any(x is None for x in roics + marges):
+        return None
+    if sum(roics) / 5 < ROIC_MOYEN_MIN or min(roics) < ROIC_ANNEE_MIN:  # une rentabilité régulière
+        return None
+    moyenne_marge = sum(marges) / 5
+    if moyenne_marge <= 0:
+        return None
+    variation = (max(marges) - min(marges)) / moyenne_marge
+    if variation > VARIATION_MARGE_MAX:  # une marge qui varie peu
+        return None
     trois = publies[-3:]
     return {
-        'roic': _moyenne([g(e, 'roic') for e in trois]),
+        'stabilite': variation,
+        'roic': sum(roics) / 5,
+        'marge': marge_nette,
         'marge_fcf': _moyenne([g(e, 'marge_fcf') for e in trois]),
-        'dette': g(dernier, 'dette'),
+        'dilution': dilution,
+        'dette': dette,
         'piotroski': g(dernier, 'piotroski'),
         'croissance': g(dernier, 'ca_5'),
         'net_m': net, 'ebit_m': ebit,
@@ -115,13 +148,16 @@ def noter(societes, prix):
     retenues = {s: m for s, m in societes.items()
                 if s in prix and prix[s]['per'] and 0 < prix[s]['per'] <= PER_MAX and (prix[s]['cap_md'] or 0) >= CAP_MIN_MD
                 and prix[s].get('cours', 1)}  # un cours en euros est nécessaire pour compter les parts
-    criteres = [('roic', True), ('marge_fcf', True), ('dette', False), ('piotroski', True), ('croissance', True)]
+    criteres = [('roic', True), ('marge', True), ('marge_fcf', True), ('dilution', False), ('dette', False), ('piotroski', True), ('croissance', True), ('stabilite', False)]
     centiles = {c: rangs_centiles({s: m[c] for s, m in retenues.items()}, haut) for c, haut in criteres}
-    prix_c = rangs_centiles({s: rendement(m, prix[s]['per']) for s, m in retenues.items()})
+    rend = rangs_centiles({s: rendement(m, prix[s]['per']) for s, m in retenues.items()})
+    # prix sur flux de trésorerie disponible = PER × marge nette ÷ marge de flux disponible (moins, c'est mieux)
+    pfcf = rangs_centiles({s: prix[s]['per'] * m['marge'] / m['marge_fcf'] if m.get('marge_fcf') and m['marge_fcf'] > 0 and m.get('marge') else None for s, m in retenues.items()}, False)
+    prix_c = {s: (rend[s] + pfcf[s]) / 2 if s in pfcf else rend[s] for s in rend}
     notes = {}
     for s in retenues:
         q = [centiles[c][s] for c, _ in criteres if s in centiles[c]]
-        if len(q) < 3 or s not in prix_c:
+        if len(q) < 5 or s not in prix_c:
             continue
         qualite = sum(q) / len(q)
         notes[s] = {'note': round((qualite + prix_c[s]) / 2, 4), 'qualite': round(qualite, 4), 'prix': round(prix_c[s], 4)}
