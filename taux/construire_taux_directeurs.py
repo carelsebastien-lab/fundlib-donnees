@@ -74,11 +74,26 @@ def new_york():
     return points
 
 
+def lisser_avant_fourchette(points):
+    """Avant le 16/12/2008, New York ne publie que le taux effectif, qui bouge chaque jour autour de l'objectif : on
+    garde la médiane de chaque mois, arrondie au quart de point (l'objectif de l'époque allait par quarts de point)."""
+    mois = {}
+    for d, v in points:
+        if d < '2008-12-16':
+            mois.setdefault(d[:7], []).append((d, v))
+    lisses = []
+    for m, liste in sorted(mois.items()):
+        valeurs = sorted(v for _, v in liste)
+        mediane = valeurs[len(valeurs) // 2]
+        lisses.append((liste[0][0], round(mediane * 4) / 4))
+    return lisses + [(d, v) for d, v in points if d >= '2008-12-16']
+
+
 def fed():
     try:
         points = new_york()
         if len(points) > 1000:
-            return changements(points)
+            return changements(lisser_avant_fourchette(points))
         print(f'New York : seulement {len(points)} jours lus, essai avec FRED')
     except Exception as e:  # noqa: BLE001 — une source qui ne répond pas : l'autre
         print(f'New York ne répond pas ({e}), essai avec FRED')
@@ -93,7 +108,7 @@ def main():
         if len(v) < 10:
             raise SystemExit(f'{k} : trop peu de changements lus ({len(v)}), rien n’est écrit')
     resultat = {
-        'source': 'BCE (portail de données, facilité de dépôt) ; Réserve fédérale de New York (EFFR, haut de la fourchette visée)',
+        'source': 'BCE (portail de données, facilité de dépôt) ; Réserve fédérale de New York (EFFR : haut de la fourchette visée ; avant le 16/12/2008, médiane du mois du taux effectif, arrondie au quart de point)',
         'prepare_le': date.today().isoformat(),
         'unite': '%',
         'series': series,
