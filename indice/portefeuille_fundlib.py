@@ -28,7 +28,7 @@ CAP_MIN_MD = 2.0       # capitalisation minimale, en milliards d'euros
 AGE_MAX_JOURS = 548    # derniers comptes publiés depuis moins de 18 mois
 PER_MAX = 100
 MOIS_REVISION = (1, 4, 7, 10)
-LANCEMENT = '2027-01-04'
+LANCEMENT = '2026-12-11'
 EXCLUS = {'Finance', 'Immobilier'}  # banques, assurances, foncières : rentabilité du capital et dette sans le même sens
 
 
@@ -113,7 +113,8 @@ def noter(societes, prix):
     """societes : {symbole: mesures} ; prix : {symbole: {'per', 'cap_md'}}.
     Renvoie {symbole: {'note', 'qualite', 'prix'}} pour les sociétés notables (au moins 3 mesures de qualité et un prix)."""
     retenues = {s: m for s, m in societes.items()
-                if s in prix and prix[s]['per'] and 0 < prix[s]['per'] <= PER_MAX and (prix[s]['cap_md'] or 0) >= CAP_MIN_MD}
+                if s in prix and prix[s]['per'] and 0 < prix[s]['per'] <= PER_MAX and (prix[s]['cap_md'] or 0) >= CAP_MIN_MD
+                and prix[s].get('cours', 1)}  # un cours en euros est nécessaire pour compter les parts
     criteres = [('roic', True), ('marge_fcf', True), ('dette', False), ('piotroski', True), ('croissance', True)]
     centiles = {c: rangs_centiles({s: m[c] for s, m in retenues.items()}, haut) for c, haut in criteres}
     prix_c = rangs_centiles({s: rendement(m, prix[s]['per']) for s, m in retenues.items()})
@@ -195,6 +196,22 @@ def plafonner(poids, secteurs):
     return {s: x / t for s, x in w.items()}
 
 
+def parts(composition, prix, niveau):
+    """Le nombre de parts de chaque société : poids × valeur de l'indice ÷ cours en euros."""
+    return {x['symbole']: round(x['poids'] * niveau / prix[x['symbole']]['cours'], 8) for x in composition}
+
+
+def niveau_du_jour(parts_avant, prix):
+    """La valeur de l'indice avec les cours du jour : somme des parts × cours en euros (None si un cours manque)."""
+    total = 0.0
+    for s, n in parts_avant.items():
+        c = prix.get(s, {}).get('cours')
+        if not c:
+            return None
+        total += n * c
+    return total
+
+
 def revision(jour, comptes, prix, secteurs, noms, precedents):
     """La composition du jour : [{'symbole', 'nom', 'rang', 'poids', 'secteur', 'note', 'qualite', 'prix'}]."""
     societes = {}
@@ -220,7 +237,8 @@ def lire_prix(chemin):
         for ligne in csv.DictReader(f, delimiter=';'):
             try:
                 prix[ligne['symbole']] = {'per': float(ligne['per'].replace(',', '.')) if ligne['per'] else None,
-                                          'cap_md': float(ligne['cap_md_eur'].replace(',', '.')) if ligne['cap_md_eur'] else None}
+                                          'cap_md': float(ligne['cap_md_eur'].replace(',', '.')) if ligne['cap_md_eur'] else None,
+                                          'cours': float(ligne['cours_eur'].replace(',', '.')) if ligne.get('cours_eur') else None}
             except (KeyError, ValueError):
                 continue
     return prix
@@ -246,11 +264,19 @@ def main():
         print('révision déjà publiée pour ce jour : rien ne change')
         return
     precedents = [x['symbole'] for x in publie['revisions'][-1]['composition']] if publie['revisions'] else []
+    # la valeur de l'indice à la révision : 100 au lancement, puis les parts de la révision d'avant aux cours du jour
+    niveau = 100.0
+    if publie['revisions']:
+        niveau = niveau_du_jour({x['symbole']: x['parts'] for x in publie['revisions'][-1]['composition']}, prix)
+        if niveau is None:
+            sys.exit('un cours manque pour une société de la composition en cours : révision impossible')
     composition, notables = revision(jour, comptes, prix, secteurs, noms, precedents)
+    for x in composition:
+        x['parts'] = parts([x], prix, niveau)[x['symbole']]
     entrees = [x['symbole'] for x in composition if x['symbole'] not in precedents]
     sorties = [s for s in precedents if s not in {x['symbole'] for x in composition}]
     publie.update({'nom': 'Portefeuille Fundlib', 'version_methode': VERSION_METHODE, 'methode': 'indice/METHODE.md', 'lancement': LANCEMENT})
-    publie['revisions'].append({'date': jour.isoformat(), 'societes_notees': notables, 'composition': composition,
+    publie['revisions'].append({'date': jour.isoformat(), 'niveau': round(niveau, 4), 'societes_notees': notables, 'composition': composition,
                                 'entrees': entrees if precedents else [], 'sorties': sorties})
     with open(SORTIE, 'w') as f:
         json.dump(publie, f, ensure_ascii=False, indent=1)
@@ -258,5 +284,27 @@ def main():
           f'{len(entrees) if precedents else 0} entrée(s), {len(sorties)} sortie(s)')
 
 
+def fixer_parts(jour, chemin_prix):
+    """Fixe les parts d'une révision publiée sans elles (composition publiée dans la journée, parts aux cours de clôture)."""
+    publie = json.load(open(SORTIE))
+    r = next(x for x in publie['revisions'] if x['date'] == jour.isoformat())
+    if all(x.get('parts') for x in r['composition']):
+        print('parts déjà fixées : rien ne change')
+        return
+    prix = lire_prix(chemin_prix)
+    manquants = [x['symbole'] for x in r['composition'] if not prix.get(x['symbole'], {}).get('cours')]
+    if manquants:
+        sys.exit(f'cours manquants : {manquants}')
+    for x in r['composition']:
+        x['parts'] = parts([x], prix, r['niveau'])[x['symbole']]
+    r['cours_de_reference'] = f'clôture du {jour.isoformat()}'
+    with open(SORTIE, 'w') as f:
+        json.dump(publie, f, ensure_ascii=False, indent=1)
+    print(f'parts fixées pour la révision du {jour}')
+
+
 if __name__ == '__main__':
-    main()
+    if sys.argv[1] == 'parts':
+        fixer_parts(date.fromisoformat(sys.argv[2]), sys.argv[3])
+    else:
+        main()

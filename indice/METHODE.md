@@ -7,8 +7,9 @@ performances futures.
 
 ## Dates
 
-- Lancement : 4 janvier 2027, base 100.
-- Révision chaque trimestre, le premier jour ouvré de janvier, avril, juillet et octobre.
+- Lancement : 11 décembre 2026, base 100 aux cours de clôture de ce jour (composition publiée dans la journée, parts
+  fixées après la clôture).
+- Révision chaque trimestre, le premier jour ouvré de janvier, avril, juillet et octobre (première : 4 janvier 2027).
 - La composition est publiée le jour de la révision, avant que la performance qui suit ne soit connue. Chaque
   publication est un commit daté du dépôt public ; l'historique n'est jamais réécrit.
 
@@ -24,6 +25,9 @@ ESEF pour l'Europe), avec à la date de révision :
   pas le même sens).
 
 ## La note qualité et prix
+
+Le PER et la capitalisation viennent, à chaque révision, d'une feuille de cours tenue par l'éditeur ; ils servent au
+calcul et ne sont pas publiés.
 
 Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la meilleure, parmi les sociétés notées ;
 à valeur égale, même centile).

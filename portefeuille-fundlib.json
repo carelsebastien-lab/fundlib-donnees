@@ -1,0 +1,238 @@
+{
+ "revisions": [
+  {
+   "date": "2026-12-11",
+   "niveau": 100.0,
+   "societes_notees": 720,
+   "composition": [
+    {
+     "symbole": "SBMO.AS",
+     "nom": "SBM Offshore N.V.",
+     "rang": 1,
+     "poids": 0.0744,
+     "secteur": "Énergie / Ressources naturelles",
+     "note": 0.8774,
+     "qualite": 0.7687,
+     "prix": 0.9861,
+     "parts": null
+    },
+    {
+     "symbole": "ADBE",
+     "nom": "Adobe Inc.",
+     "rang": 2,
+     "poids": 0.0718,
+     "secteur": "Technologie",
+     "note": 0.8735,
+     "qualite": 0.8567,
+     "prix": 0.8903,
+     "parts": null
+    },
+    {
+     "symbole": "SM",
+     "nom": "SM Energy Co",
+     "rang": 3,
+     "poids": 0.0692,
+     "secteur": "Énergie / Ressources naturelles",
+     "note": 0.8699,
+     "qualite": 0.7593,
+     "prix": 0.9806,
+     "parts": null
+    },
+    {
+     "symbole": "PDD",
+     "nom": "PDD Holdings Inc.",
+     "rang": 4,
+     "poids": 0.0667,
+     "secteur": "Industrie / Services",
+     "note": 0.8589,
+     "qualite": 0.7483,
+     "prix": 0.9694,
+     "parts": null
+    },
+    {
+     "symbole": "CF",
+     "nom": "CF Industries Holdings, Inc.",
+     "rang": 5,
+     "poids": 0.0641,
+     "secteur": "Matériaux",
+     "note": 0.8431,
+     "qualite": 0.7404,
+     "prix": 0.9458,
+     "parts": null
+    },
+    {
+     "symbole": "LULU",
+     "nom": "lululemon athletica inc.",
+     "rang": 6,
+     "poids": 0.0615,
+     "secteur": "Consommation discrétionnaire",
+     "note": 0.8423,
+     "qualite": 0.7109,
+     "prix": 0.9736,
+     "parts": null
+    },
+    {
+     "symbole": "HESM",
+     "nom": "Hess Midstream LP",
+     "rang": 7,
+     "poids": 0.059,
+     "secteur": "Énergie / Ressources naturelles",
+     "note": 0.8421,
+     "qualite": 0.7482,
+     "prix": 0.9361,
+     "parts": null
+    },
+    {
+     "symbole": "DECK",
+     "nom": "Deckers Outdoor Corp",
+     "rang": 8,
+     "poids": 0.0564,
+     "secteur": "Matériaux",
+     "note": 0.8368,
+     "qualite": 0.7223,
+     "prix": 0.9514,
+     "parts": null
+    },
+    {
+     "symbole": "ARLP",
+     "nom": "Alliance Resource Partners LP",
+     "rang": 9,
+     "poids": 0.0538,
+     "secteur": "Énergie / Ressources naturelles",
+     "note": 0.8312,
+     "qualite": 0.7818,
+     "prix": 0.8806,
+     "parts": null
+    },
+    {
+     "symbole": "CAMT",
+     "nom": "Camtek Ltd",
+     "rang": 10,
+     "poids": 0.0513,
+     "secteur": "Technologie",
+     "note": 0.8258,
+     "qualite": 0.8433,
+     "prix": 0.8083,
+     "parts": null
+    },
+    {
+     "symbole": "OMV.VI",
+     "nom": "OMV AG",
+     "rang": 11,
+     "poids": 0.0487,
+     "secteur": "Matériaux",
+     "note": 0.824,
+     "qualite": 0.6523,
+     "prix": 0.9958,
+     "parts": null
+    },
+    {
+     "symbole": "MONC.MI",
+     "nom": "Moncler",
+     "rang": 12,
+     "poids": 0.0462,
+     "secteur": "Consommation discrétionnaire",
+     "note": 0.8212,
+     "qualite": 0.7951,
+     "prix": 0.8472,
+     "parts": null
+    },
+    {
+     "symbole": "DRD",
+     "nom": "Drdgold Ltd",
+     "rang": 13,
+     "poids": 0.0436,
+     "secteur": "Matériaux",
+     "note": 0.8155,
+     "qualite": 0.6684,
+     "prix": 0.9625,
+     "parts": null
+    },
+    {
+     "symbole": "MGNS.L",
+     "nom": "Morgan Sindall Group",
+     "rang": 14,
+     "poids": 0.041,
+     "secteur": "Matériaux",
+     "note": 0.8151,
+     "qualite": 0.6747,
+     "prix": 0.9556,
+     "parts": null
+    },
+    {
+     "symbole": "QCOM",
+     "nom": "Qualcomm Inc",
+     "rang": 15,
+     "poids": 0.0385,
+     "secteur": "Technologie",
+     "note": 0.8137,
+     "qualite": 0.6678,
+     "prix": 0.9597,
+     "parts": null
+    },
+    {
+     "symbole": "REY.MI",
+     "nom": "Reply",
+     "rang": 16,
+     "poids": 0.0359,
+     "secteur": "Technologie",
+     "note": 0.812,
+     "qualite": 0.8227,
+     "prix": 0.8014,
+     "parts": null
+    },
+    {
+     "symbole": "ZTO",
+     "nom": "ZTO Express (Cayman) Inc.",
+     "rang": 17,
+     "poids": 0.0333,
+     "secteur": "Industrie / Services",
+     "note": 0.8119,
+     "qualite": 0.7071,
+     "prix": 0.9167,
+     "parts": null
+    },
+    {
+     "symbole": "CRUS",
+     "nom": "Cirrus Logic, Inc.",
+     "rang": 18,
+     "poids": 0.0308,
+     "secteur": "Technologie",
+     "note": 0.8117,
+     "qualite": 0.7845,
+     "prix": 0.8389,
+     "parts": null
+    },
+    {
+     "symbole": "CARG",
+     "nom": "CarGurus, Inc.",
+     "rang": 19,
+     "poids": 0.0282,
+     "secteur": "Technologie",
+     "note": 0.8075,
+     "qualite": 0.7692,
+     "prix": 0.8458,
+     "parts": null
+    },
+    {
+     "symbole": "ZM",
+     "nom": "Zoom Communications, Inc.",
+     "rang": 20,
+     "poids": 0.0256,
+     "secteur": "Technologie",
+     "note": 0.8074,
+     "qualite": 0.7149,
+     "prix": 0.9,
+     "parts": null
+    }
+   ],
+   "entrees": [],
+   "sorties": [],
+   "cours_de_reference": "clôture du 2026-12-11 (parts fixées après la clôture)"
+  }
+ ],
+ "nom": "Portefeuille Fundlib",
+ "version_methode": 1,
+ "methode": "indice/METHODE.md",
+ "lancement": "2026-12-11"
+}
