@@ -113,3 +113,20 @@ class Tests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestSelectionParSecteur(unittest.TestCase):
+    def test_poids_decroissants_et_secteurs_sous_30(self):
+        from portefeuille_fundlib import choisir_par_secteur, poids_bruts, plafonner, PLAFOND_SECTEUR
+        # 40 sociétés ; les 15 premières toutes en « Tech » : la sélection doit en écarter
+        ordre = [f'S{k:02d}' for k in range(40)]
+        secteurs = {s: ('Tech' if k < 15 else f'Autre{k % 6}') for k, s in enumerate(ordre)}
+        choisies, ecartees = choisir_par_secteur(ordre, [], secteurs)
+        self.assertEqual(len(choisies), 20)
+        self.assertTrue(ecartees and all(secteurs[s] == 'Tech' for s in ecartees))
+        w = plafonner(dict(zip(choisies, poids_bruts(20))), {s: secteurs[s] for s in choisies})
+        poids = [w[s] for s in choisies]
+        self.assertEqual(poids, sorted(poids, reverse=True))
+        tech = sum(w[s] for s in choisies if secteurs[s] == 'Tech')
+        self.assertLessEqual(tech, PLAFOND_SECTEUR + 1e-9)
+        self.assertEqual(choisies[0], 'S00')

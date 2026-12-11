@@ -1,4 +1,4 @@
-# Portefeuille Fundlib — méthode (version 3)
+# Portefeuille Fundlib — méthode (version 4)
 
 Un indice public : une liste de 20 sociétés et leurs poids, choisis par des règles écrites d'avance et appliquées par
 un robot dont le code est public (`indice/portefeuille_fundlib.py`). Ce n'est pas un fonds : personne n'y met d'argent.
@@ -67,8 +67,11 @@ Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la
 
 - Selon la place dans la liste (1 à 20) : poids proportionnel à 20 − place + 10. La première pèse environ 2,9 fois la
   dernière (de 7,4 % à 2,6 % avant plafonds).
-- Plafonds : 10 % par société, 30 % par secteur. Ce qui dépasse est réparti entre les autres sociétés, au prorata de
-  leur poids.
+- Plafond de 30 % par secteur, tenu par la sélection : tant qu'un secteur dépasserait 30 % avec ces poids, sa société
+  la moins bien classée cède sa place à la suivante du classement (avec les mêmes marges d'entrée et de sortie). Les
+  poids restent ainsi toujours décroissants avec le rang.
+- Plafond de 10 % par société (jamais atteint avec ces poids) ; si le plafond de secteur ne pouvait pas être tenu par la
+  sélection, faute de sociétés, ce qui dépasse serait réparti entre les autres au prorata de leur poids.
 - Entre deux révisions, la liste ne change pas ; les poids bougent avec les cours.
 
 ## La valeur de l'indice
@@ -95,3 +98,7 @@ erreur corrigée est publiée avec sa date et sa raison.
 - Version 3, 11/12/2026, avant la fixation de la base 100 : la qualité compte pour moitié les traces chiffrées d'un
   avantage durable (persistance de la rentabilité, marge brute et sa régularité, résistance en 2020, conversion du
   bénéfice en trésorerie). Raison : se rapprocher de l'avantage concurrentiel, que la version 2 ne mesurait pas.
+- Version 4, 11/12/2026, avant la fixation de la base 100 : le plafond de 30 % par secteur est tenu par la sélection et
+  non plus en réduisant les poids. Raison : avec la version 3, la Technologie et la Consommation discrétionnaire, au
+  plafond, voyaient leurs sociétés réduites, si bien qu'une société moins bien classée pouvait peser plus qu'une mieux
+  classée. Les poids suivent maintenant toujours le rang.

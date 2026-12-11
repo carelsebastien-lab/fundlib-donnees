@@ -17,7 +17,7 @@ from datetime import date, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 SORTIE = os.path.join(RACINE, 'portefeuille-fundlib.json')
-VERSION_METHODE = 3
+VERSION_METHODE = 4
 
 TAILLE = 20            # nombre de sociétés
 GARDER_JUSQU_A = 25    # une société déjà dedans reste tant qu'elle est dans les 25 premières
@@ -227,6 +227,40 @@ def choisir(ordre, precedents):
     return sorted(choisies, key=lambda s: rang[s])
 
 
+def choisir_par_secteur(ordre, precedents, secteurs):
+    """Version 4 : le plafond de 30 % par secteur tenu par la sélection, pas par les poids. Tant qu'un secteur dépasse 30 %
+    avec les poids selon la place, sa société la moins bien classée cède sa place à la suivante de la file (mêmes marges
+    d'entrée et de sortie que choisir). Les poids restent ainsi décroissants avec le rang.
+    Rend (choisies dans l'ordre du classement, écartées pour le plafond de secteur)."""
+    rang = {s: k + 1 for k, s in enumerate(ordre)}
+    sect = {s: secteurs.get(s) or f'_seul_{s}' for s in ordre}
+
+    def priorite(s):
+        if s in precedents and rang[s] <= GARDER_JUSQU_A:
+            return (0, rang[s])
+        return (1 if rang[s] <= ENTRER_DES else 2, rang[s])
+
+    file = sorted(ordre, key=priorite)
+    choisies = choisir(ordre, precedents)
+    ecartees = []
+    for _ in range(len(ordre)):
+        w = dict(zip(choisies, poids_bruts(len(choisies))))
+        totaux = {}
+        for s in choisies:
+            totaux[sect[s]] = totaux.get(sect[s], 0) + w[s]
+        trop = [nom for nom, t in totaux.items() if t > PLAFOND_SECTEUR + 1e-12]
+        if not trop:
+            break
+        nom = max(trop, key=lambda n: (totaux[n], n))
+        derniere = max((s for s in choisies if sect[s] == nom), key=lambda s: rang[s])
+        ecartees.append(derniere)
+        suivante = next((s for s in file if s not in choisies and s not in ecartees), None)
+        if suivante is None:
+            break  # plus personne : le plafond par les poids (plafonner) prend le relais
+        choisies = sorted([s for s in choisies if s != derniere] + [suivante], key=lambda s: rang[s])
+    return choisies, sorted(ecartees, key=lambda s: rang[s])
+
+
 def poids_bruts(n):
     """Poids décroissants selon la place : la 1ʳᵉ pèse environ trois fois la dernière (n − place + n/2)."""
     b = [n - (k + 1) + n / 2 for k in range(n)]
@@ -308,7 +342,7 @@ def revision(jour, comptes, prix, secteurs, noms, precedents, sics=None):
                 societes[s] = m
     notes = noter(societes, prix)
     ordre = classement(notes)
-    choisies = choisir(ordre, precedents)
+    choisies, _ = choisir_par_secteur(ordre, precedents, {s: secteurs.get(s) for s in ordre})
     w = plafonner(dict(zip(choisies, poids_bruts(len(choisies)))), {s: secteurs.get(s) for s in choisies})
     rang = {s: k + 1 for k, s in enumerate(ordre)}
     return [{'symbole': s, 'nom': noms.get(s, s), 'rang': rang[s], 'poids': round(w[s], 4), 'secteur': secteurs.get(s) or '',
