@@ -27,6 +27,12 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - `taux-directeurs.json` : taux de la facilité de dépôt de la BCE et objectif de la Fed (haut de la fourchette),
   depuis 1999, seulement les changements. Chaque lundi, par `taux/construire_taux_directeurs.py`.
 
+- `calendrier-us.json` : pour chaque société de `comptes-us.json`, la date de la dernière publication de résultats
+  et la prochaine date probable (`prochain`), d'après la liste des dépôts EDGAR : communiqués 8-K rubrique 2.02
+  (`base` = `communique`), à défaut 10-Q et 10-K (`trimestriel`), ou 20-F et 40-F (`annuel`). La prochaine date
+  est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
+  `edgar/construire_calendrier_us.py`.
+
 ## codes-google-us.tsv
 
 Sociétés américaines de `societes-us.json` absentes de la base de l'appli, avec leur code GOOGLEFINANCE

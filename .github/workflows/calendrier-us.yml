@@ -1,0 +1,41 @@
+name: Dates des résultats des sociétés américaines (EDGAR)
+
+on:
+  schedule:
+    # chaque dimanche, 6 h 23 (UTC) : après les publications de la semaine
+    - cron: '23 6 * * 0'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['edgar/construire_calendrier_us.py']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: calendrier-us
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Préparer calendrier-us.json
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: python3 edgar/construire_calendrier_us.py
+      - name: Publier si le fichier a changé
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          cp calendrier-us.json /tmp/
+          git fetch -q origin main && git reset -q --hard origin/main
+          cp /tmp/calendrier-us.json .
+          git add calendrier-us.json
+          git diff --cached --quiet || git commit -m "Dates des résultats des sociétés américaines au $(date -u +%F)"
+          git push origin HEAD:main
