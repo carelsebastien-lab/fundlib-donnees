@@ -1,0 +1,38 @@
+name: Contrôle des données (chaque semaine)
+
+on:
+  schedule:
+    # chaque lundi, 6 h 47 (UTC), après la mise à jour des taux directeurs
+    - cron: '47 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  controler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Contrôler les fichiers et les robots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 outils/verifier_donnees.py
+      - name: Ouvrir, mettre à jour ou refermer le ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titre="Contrôle des données : à regarder"
+          ouvert=$(gh issue list --state open --search "in:title \"$titre\"" --json number -q '.[0].number')
+          if [ -s controle.md ]; then
+            if [ -n "$ouvert" ]; then gh issue comment "$ouvert" --body-file controle.md; else gh issue create --title "$titre" --body-file controle.md; fi
+            exit 1
+          elif [ -n "$ouvert" ]; then
+            gh issue close "$ouvert" --comment "Tout est revenu en ordre le $(date -u +%F)."
+          fi

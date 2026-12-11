@@ -1,0 +1,79 @@
+"""Contrôle de la semaine : les fichiers publiés pour l'appli sont-ils frais, assez remplis, et les robots ont-ils réussi ?
+
+Écrit la liste des points à regarder dans controle.md (vide si tout va bien) ; le workflow ouvre alors un ticket
+« Contrôle des données : à regarder » (ou le referme quand tout est revenu en ordre).
+"""
+import json
+import os
+import subprocess
+from datetime import date
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AUJOURDHUI = date.today()
+
+# fichier : (âge maximal en jours, nombre minimal d'entrées, colonnes obligatoires)
+ATTENDUS = {
+    'comptes-us.json': (100, 3000, ['net_m', 'cp_m', 'actions_m', 'piotroski']),
+    'comptes-europe.json': (100, 800, ['net_m', 'cp_m', 'actions_m']),
+    'fiches-us.json': (100, 4000, []),
+    'fiches-monde.json': (120, 800, []),
+    'societes-us.json': (100, 4000, []),
+    'analyses-ia.json': (400, 5000, []),
+    'taux-directeurs.json': (10, 0, []),
+}
+# les robots dont le dernier passage doit avoir réussi
+ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml']
+
+
+def taille(d):
+    for k in ('societes', 'series'):
+        if isinstance(d.get(k), (dict, list)):
+            return len(d[k])
+    return 0
+
+
+def main():
+    points = []
+    for fichier, (age_max, minimum, colonnes) in ATTENDUS.items():
+        chemin = os.path.join(RACINE, fichier)
+        if not os.path.exists(chemin):
+            points.append(f'`{fichier}` : absent')
+            continue
+        try:
+            d = json.load(open(chemin))
+        except ValueError as e:
+            points.append(f'`{fichier}` : illisible ({e})')
+            continue
+        prepare = d.get('prepare_le')
+        try:
+            age = (AUJOURDHUI - date.fromisoformat(prepare)).days
+            if age > age_max:
+                points.append(f'`{fichier}` : préparé le {prepare}, il y a {age} jours (au plus {age_max} attendus)')
+        except (TypeError, ValueError):
+            points.append(f'`{fichier}` : date de préparation absente')
+        n = taille(d)
+        if n < minimum:
+            points.append(f'`{fichier}` : {n} entrées (au moins {minimum} attendues)')
+        manquantes = [c for c in colonnes if c not in d.get('colonnes', [])]
+        if manquantes:
+            points.append(f'`{fichier}` : colonnes absentes {", ".join(manquantes)}')
+    for robot in ROBOTS:
+        try:
+            sortie = subprocess.run(['gh', 'run', 'list', '--workflow', robot, '--limit', '1', '--json', 'conclusion,status,createdAt,url'],
+                                    capture_output=True, text=True, check=True).stdout
+            runs = json.loads(sortie)
+        except (subprocess.CalledProcessError, ValueError) as e:
+            points.append(f'robot `{robot}` : état illisible ({e})')
+            continue
+        if runs and runs[0].get('status') == 'completed' and runs[0].get('conclusion') not in ('success', 'skipped', 'neutral'):
+            r = runs[0]
+            points.append(f'robot `{robot}` : dernier passage « {r.get("conclusion")} » le {r.get("createdAt", "")[:10]} ({r.get("url", "")})')
+    texte = ''
+    if points:
+        texte = f'Contrôle du {AUJOURDHUI.isoformat()} :\n\n' + '\n'.join(f'- {p}' for p in points) + '\n'
+    open(os.path.join(RACINE, 'controle.md'), 'w').write(texte)
+    print(texte or 'Tout est en ordre.')
+
+
+if __name__ == '__main__':
+    main()

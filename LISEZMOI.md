@@ -31,3 +31,9 @@ sont laissés de côté. Sert à remplir l'onglet `Appli_base` d'une feuille Goo
 
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
 Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que deviné.
+
+## Contrôle de la semaine
+
+Chaque lundi, `outils/verifier_donnees.py` vérifie que les fichiers sont frais et assez remplis, et que le dernier passage
+de chaque robot a réussi. S'il y a un point à regarder, un ticket « Contrôle des données : à regarder » s'ouvre (GitHub
+prévient par courriel ou dans l'application) ; il se referme tout seul quand tout est revenu en ordre.
