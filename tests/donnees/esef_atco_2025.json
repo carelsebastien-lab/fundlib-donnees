@@ -1,0 +1,19 @@
+{
+ "_note": "Extrait du rapport annuel ESEF d'Atlas Copco AB, exercice 2025 (filings.xbrl.org, /213800T8PC8Q4FYJZR07/2025-12-31/ESEF/SE/1/atla-2025-12-31-1-en.json, lu le 12/12/2026), au format de construire_comptes_europe.extraire, en SEK : quelques faits sans dimension de l'exercice 2025.",
+ "faits": {
+  "ifrs-full:Revenue": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 168343000000.0},
+  "ifrs-full:ProfitLossAttributableToOwnersOfParent": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 26420000000.0},
+  "ifrs-full:ProfitLossFromOperatingActivities": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 34114000000.0},
+  "ifrs-full:CashFlowsFromUsedInOperatingActivities": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 32566000000.0},
+  "ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 4284000000.0},
+  "ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 1903000000.0},
+  "ifrs-full:BasicEarningsLossPerShare": {"2025-01-01T00:00:00/2026-01-01T00:00:00": 5.43},
+  "ifrs-full:Assets": {"2026-01-01T00:00:00": 202454000000.0},
+  "ifrs-full:Equity": {"2026-01-01T00:00:00": 110383000000.0},
+  "ifrs-full:EquityAttributableToOwnersOfParent": {"2026-01-01T00:00:00": 110206000000.0},
+  "ifrs-full:CurrentAssets": {"2026-01-01T00:00:00": 87018000000.0},
+  "ifrs-full:CurrentLiabilities": {"2026-01-01T00:00:00": 56006000000.0},
+  "ifrs-full:CashAndCashEquivalents": {"2026-01-01T00:00:00": 15523000000.0},
+  "_devise": "SEK"
+ }
+}

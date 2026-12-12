@@ -32,9 +32,9 @@ jobs:
           path: .cache
           key: esef-${{ github.run_id }}
           restore-keys: esef-
-      # « esef-* » : la liste des rapports et les rapports lus par l'ancienne version (sans le bilan) ; « esef2-* » (sans les réserves ni les immobilisations, avant le 10/12/2026) ; « esef3-* » (sans le bénéfice par action, avant le 10/12/2026 après-midi) ; « esef4-* » (sans les dettes non courantes ni le total du passif, avant le 12/12/2026) ; « esef5-* » est gardé
+      # « esef-* » : la liste des rapports et les rapports lus par l'ancienne version (sans le bilan) ; « esef2-* » (sans les réserves ni les immobilisations, avant le 10/12/2026) ; « esef3-* » (sans le bénéfice par action, avant le 10/12/2026 après-midi). Gardés : « esefb-* » (rapports entiers, faits numériques sans dimension, depuis le 12/12/2026) et « esef4-* » (forme réduite d'avant, relue tant que la forme entière manque)
       - name: Relire la liste des rapports et Wikidata
-        run: rm -f .cache/esef-*.json .cache/esef2-*.json .cache/esef3-*.json .cache/esef4-*.json .cache/wikidata-*.json
+        run: rm -f .cache/esef-*.json .cache/esef2-*.json .cache/esef3-*.json .cache/wikidata-*.json
       - name: Préparer comptes-europe.json
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}

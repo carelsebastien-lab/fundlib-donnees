@@ -1,0 +1,12 @@
+"""Le contrôle de la semaine signale les sociétés européennes publiées avec leurs comptes précédents (rapport non lu)."""
+import os, sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'outils'))
+import verifier_donnees as v  # noqa: E402
+
+
+def test_societes_gardees_signalees():
+    d = {'societes': {'TSCO.L': {'non_relu': ['2026-02-28'], 'exercices': []}, 'WPP.L': {'exercices': []}}}
+    points = v.points_rapports_non_lus('comptes-europe.json', d)
+    assert len(points) == 1 and 'TSCO.L' in points[0] and '1 société' in points[0]
+    assert v.points_rapports_non_lus('comptes-europe.json', {'societes': {'WPP.L': {'exercices': []}}}) == []

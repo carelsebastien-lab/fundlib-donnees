@@ -32,6 +32,16 @@ def taille(d):
     return 0
 
 
+def points_rapports_non_lus(fichier, d):
+    """Les sociétés publiées avec leurs comptes précédents, leur dernier rapport n'ayant pas pu être lu (champ « non_relu »)."""
+    gardees = sorted(s for s, x in (d.get('societes') or {}).items() if isinstance(x, dict) and x.get('non_relu'))
+    if not gardees:
+        return []
+    n = len(gardees)
+    return [f'`{fichier}` : {n} société{"s" if n > 1 else ""} publiée{"s" if n > 1 else ""} avec les comptes précédents, un rapport '
+            f'n\'ayant pas pu être lu ({", ".join(gardees[:10])}{"…" if n > 10 else ""}) : relancer le robot']
+
+
 def main():
     points = []
     for fichier, (age_max, minimum, colonnes) in ATTENDUS.items():
@@ -54,6 +64,7 @@ def main():
         n = taille(d)
         if n < minimum:
             points.append(f'`{fichier}` : {n} entrées (au moins {minimum} attendues)')
+        points += points_rapports_non_lus(fichier, d)
         manquantes = [c for c in colonnes if c not in d.get('colonnes', [])]
         if manquantes:
             points.append(f'`{fichier}` : colonnes absentes {", ".join(manquantes)}')

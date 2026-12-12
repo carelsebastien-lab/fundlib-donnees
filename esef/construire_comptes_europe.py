@@ -12,7 +12,7 @@ dilution, distribution). Des constats chiffrés, jamais un conseil.
 
     python3 esef/construire_comptes_europe.py [dossier_cache]
 """
-import csv, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request, urllib.error
+import csv, gzip, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request, urllib.error
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
@@ -193,16 +193,20 @@ PAYS_SUFFIXE = {s: p for p, s in SUFFIXE_PAYS.items()}
 NORDIQUES = {'ST', 'CO', 'HE', 'OL'}
 
 
-def lien_par_bourse(symbole, tickers, lei, an=None):
+FRAICHEUR_JOURS = 913  # 30 mois : au-delà, un exercice suivant serait clos et publié depuis longtemps (rapport annuel en 4 mois)
+
+
+def lien_par_bourse(symbole, tickers, lei, aujourd_hui=None):
     """(LEI, 'bourse' ou 'categorie') ou (None, None), quand le symbole ne se relie ni dans le pays de la société ni par le nom.
 
     1. le symbole sur une bourse du pays de son suffixe (une société immatriculée ailleurs que là où elle est cotée :
        Grafton, irlandaise, cotée à Londres ; Bakkafrost, féroïenne, cotée à Oslo) ;
-    2. sur une bourse nordique, le symbole sans sa lettre de catégorie d'actions (ATCO-A : ATCO).
+    2. sur une bourse nordique, le symbole sans sa lettre de catégorie d'actions (ATCO-A : ATCO), seulement si le symbole
+       complet ne désigne aucun LEI (s'il en désigne plusieurs, on s'arrête : c'est ambigu).
     La preuve reste la même qu'au symbole : le symbole et le LEI d'une même fiche Wikidata, un seul LEI possible ; avec deux
-    sûretés de plus : la société dépose ses rapports dans le pays de cette bourse, et son dernier rapport a moins de deux
-    ans (un LEI d'avant une fusion, comme Ferrovial SA devenue Ferrovial SE, n'est pas pris)."""
-    an = an or date.today().year
+    sûretés de plus : la société dépose ses rapports dans le pays de cette bourse, et son dernier exercice publié est clos
+    depuis moins de 30 mois (un LEI d'avant une fusion, comme Ferrovial SA devenue Ferrovial SE, n'est pas pris)."""
+    aujourd_hui = aujourd_hui or date.today()
     if '.' not in symbole:
         return None, None
     racine, suffixe = symbole.rsplit('.', 1)
@@ -215,12 +219,16 @@ def lien_par_bourse(symbole, tickers, lei, an=None):
         essais.append((re.sub(r'[\s.\-_]', '', categorie.group(1)), 'categorie'))
     for cle, par in essais:
         trouves = {x for x in tickers.get((cle, pays), set()) if x in lei}
-        if len(trouves) != 1:
+        if len(trouves) > 1:
+            return None, None
+        if not trouves:
             continue
         ident = next(iter(trouves))
         fins = [r['fin'] for r in lei[ident]['rapports'] if r.get('fin')]
-        if pays in lei[ident]['pays'] and fins and int(max(fins)[:4]) >= an - 2:
+        recent = fins and (aujourd_hui - date.fromisoformat(max(fins)[:10])).days <= FRAICHEUR_JOURS
+        if pays in lei[ident]['pays'] and recent:
             return ident, par
+        return None, None
     return None, None
 
 
@@ -265,10 +273,10 @@ INSTANT = {
     'incorporels': ['ifrs-full:IntangibleAssetsOtherThanGoodwill'],
     'incorporels_et_ecart': ['ifrs-full:IntangibleAssetsAndGoodwill'],
     'dettes_totales': ['ifrs-full:Liabilities'],
-    # sans total des dettes : dettes non courantes + courantes (bilans britanniques « actif net »), ou total du passif et
-    # des capitaux propres − capitaux propres (12/12/2026) ; ce sont les totaux du bilan publié, rien n'est estimé
+    # sans total des dettes ni total du bilan : dettes courantes + non courantes (bilans britanniques « actif net »,
+    # 12/12/2026) ; ce sont des totaux du bilan publié, rien n'est estimé
     'passif_nct': ['ifrs-full:NoncurrentLiabilities'],
-    'actif_total': ['ifrs-full:Assets', 'ifrs-full:EquityAndLiabilities'],
+    'actif_total': ['ifrs-full:Assets'],
     'capitaux_totaux': ['ifrs-full:Equity'],
     'placements': ['ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents'],
     # méthodes publiées (Altman, Greenblatt) : résultats non distribués, immobilisations corporelles (essai 111)
@@ -282,47 +290,82 @@ def jour(x):
     return datetime.fromisoformat(x.replace('Z', '')).date()
 
 
-def extraire(url_json, nom, lire_si_absent=True):
-    """Les grandeurs du rapport, pour l'exercice et le précédent : {'N': {...}, 'N-1': {...}, 'fin': date}."""
-    chemin = os.path.join(CACHE, nom)
-    if os.path.exists(chemin):
-        return json.load(open(chemin))
+# Le cache des rapports (gardé d'un passage à l'autre par le robot) :
+# - « esefb-… .json.gz » (12/12/2026) : le rapport entier, réduit à ses faits numériques sans dimension (concept, période,
+#   unité, valeur), ce que le lecteur peut lire ; il ne dépend pas de la liste des concepts : une nouvelle correspondance
+#   ne demande pas de tout relire ;
+# - « esef4-… .json » : les rapports lus avant, réduits aux concepts de l'époque ; relus tant que leur forme complète
+#   n'est pas en cache (sans les concepts ajoutés depuis), et remplacés peu à peu, dans le temps qui reste à chaque passage.
+PREFIXE_BRUT, PREFIXE_ANCIEN = 'esefb-', 'esef4-'
+
+
+def chemins_cache(url_json):
+    nom = re.sub(r'[^A-Za-z0-9]+', '_', url_json)[-120:]
+    return os.path.join(CACHE, PREFIXE_BRUT + nom + '.json.gz'), os.path.join(CACHE, PREFIXE_ANCIEN + nom + '.json')
+
+
+def resume_du_rapport(brut):
+    """Les faits numériques sans dimension d'un rapport xBRL-JSON, dans l'ordre du fichier : [[concept, période, unité, valeur]]."""
+    try:
+        d = json.loads(brut) if brut else {}
+    except ValueError:
+        d = {}
+    resume = []
+    for f in (d.get('facts') or {}).values():
+        dims = f.get('dimensions') or {}
+        if set(dims) - {'concept', 'entity', 'period', 'unit', 'language'}:
+            continue  # une grandeur détaillée par segment, pays… ne sert pas
+        try:
+            float(f.get('value'))
+        except (TypeError, ValueError):
+            continue
+        resume.append([dims.get('concept'), dims.get('period', ''), dims.get('unit') or '', f.get('value')])
+    return resume
+
+
+def faits_du_resume(resume):
+    """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
+    faits, unites = {}, {}
+    for c, periode, u, valeur in resume:
+        if c not in CONCEPTS:
+            continue
+        faits.setdefault(c, {})[periode] = float(valeur)
+        if u.startswith('iso4217:') and '/' not in u:
+            unites[u[8:]] = unites.get(u[8:], 0) + 1
+    if unites:
+        faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
+    return faits
+
+
+def extraire(url_json, lire_si_absent=True):
+    """Les faits du rapport ({concept: {période: valeur}}), ou None s'il n'a pas pu être lu (ni en cache, ni en ligne)."""
+    chemin_brut, chemin_ancien = chemins_cache(url_json)
+    if os.path.exists(chemin_brut):
+        with gzip.open(chemin_brut, 'rt') as f:
+            return faits_du_resume(json.load(f))
     if not lire_si_absent:
-        return {}
+        if os.path.exists(chemin_ancien):
+            with open(chemin_ancien) as f:
+                return json.load(f)
+        return None
     try:
         # un nom de fichier peut contenir une espace : l'adresse est encodée
         brut = telecharger(SITE + urllib.parse.quote(url_json, safe='/:%'))
     except Exception as e:  # noqa: BLE001 — réseau, adresse invalide, refus : ce rapport seul est passé
-        # un rapport injoignable ne bloque pas les autres : il sera relu au prochain passage
+        # un rapport injoignable ne bloque pas les autres : il sera relu au prochain passage, rien n'est mis en cache
         print(f'rapport injoignable, passé : {url_json[-60:]} ({e})', flush=True)
-        return {}
+        return None
     TELECHARGES[0] += 1
     if TELECHARGES[0] % 50 == 0:
         print(f'{TELECHARGES[0]} rapports lus ({time.strftime("%H:%M:%S")})', flush=True)
     time.sleep(0.3)
-    faits, unites = {}, {}
-    if brut:
-        try:
-            d = json.loads(brut)
-        except ValueError:
-            d = {}
-        for f in (d.get('facts') or {}).values():
-            dims = f.get('dimensions') or {}
-            c = dims.get('concept')
-            if c not in CONCEPTS or set(dims) - {'concept', 'entity', 'period', 'unit', 'language'}:
-                continue  # une grandeur détaillée par segment, pays… ne sert pas
-            try:
-                v = float(f.get('value'))
-            except (TypeError, ValueError):
-                continue
-            faits.setdefault(c, {})[dims.get('period', '')] = v
-            u = dims.get('unit') or ''
-            if u.startswith('iso4217:') and '/' not in u:
-                unites[u[8:]] = unites.get(u[8:], 0) + 1
-    if unites:
-        faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
-    open(chemin, 'w').write(json.dumps(faits))
-    return faits
+    resume = resume_du_rapport(brut)  # une réponse vide (404) ou illisible : un rapport lu, sans faits
+    provisoire = f'{chemin_brut}.{os.getpid()}.{time.monotonic_ns()}'
+    os.makedirs(CACHE, exist_ok=True)
+    with gzip.open(provisoire, 'wt') as f:
+        json.dump(resume, f)
+    os.replace(provisoire, chemin_brut)
+    return faits_du_resume(resume)
 
 
 def grandeurs(faits, fin):
@@ -465,6 +508,61 @@ def lignes_societe(lus):
     return lignes
 
 
+TOLERANCE_PUBLICATION = 0.02  # au-delà de 2 % de sociétés en moins qu'au fichier publié, rien n'est publié
+
+
+def assembler(societes, rapports_de, lire, precedent, colonnes):
+    """Les comptes et les manques, société par société.
+
+    societes : [(symbole, LEI, nom, ajoutée)] ; rapports_de(LEI) : [(fin, adresse)] du plus ancien au plus récent ;
+    lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié.
+    Une société dont un rapport n'a pas pu être lu garde son entrée publiée, marquée « non_relu » (les exercices non lus) ;
+    sans entrée publiée, elle n'est publiée que si son dernier rapport est lu : jamais un exercice dépassé présenté comme
+    le dernier. Les manques ne sont recensés que pour la base livrée."""
+    sortie, manques = {}, {}
+    for symbole, ident, nom, ajoutee in societes:
+        lus, non_lus, devise = [], [], None
+        for fin, adresse in rapports_de(ident) or []:
+            faits = lire(adresse)
+            if faits is None:
+                non_lus.append(fin)
+                continue
+            lus.append((fin, grandeurs(faits, date.fromisoformat(fin))))
+            devise = faits.get('_devise') or devise
+        if non_lus:
+            if not ajoutee:
+                manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu', 'rapports_non_lus': non_lus}
+            if symbole in precedent:
+                sortie[symbole] = dict(precedent[symbole], non_relu=non_lus)
+                continue
+            if max(non_lus) > max((fin for fin, _ in lus), default=''):
+                continue  # le dernier rapport n'est pas lu : rien plutôt qu'un exercice dépassé
+        lignes = lignes_societe(lus)
+        if lignes:
+            sortie[symbole] = {'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}
+            if non_lus:
+                sortie[symbole]['non_relu'] = non_lus
+            if not ajoutee and not non_lus and manques_ligne(colonnes, lignes[-1]):
+                manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
+        elif not ajoutee and not non_lus:
+            manques[symbole] = {'nom': nom, 'raison': 'illisible' if lus else 'sans_rapport'}
+    return sortie, manques
+
+
+def controle_publication(avant, apres, tolerance=TOLERANCE_PUBLICATION):
+    """avant, apres : {fichier: nombre de sociétés}. Les fichiers qui en perdraient plus que la tolérance."""
+    return [f'{f} : {apres.get(f, 0)} sociétés contre {n} publiées' for f, n in sorted(avant.items())
+            if n and apres.get(f, 0) < n * (1 - tolerance)]
+
+
+def lire_publie(nom):
+    chemin = os.path.join(RACINE, nom)
+    if not os.path.exists(chemin):
+        return {}
+    with open(chemin) as f:
+        return json.load(f).get('societes', {})
+
+
 def main():
     base = [(r['symbole'], r['nom'], r['pays']) for r in csv.DictReader(open(os.path.join(ICI, 'societes-europe.csv')), delimiter=';')]
     lei = liste_rapports()
@@ -475,83 +573,72 @@ def main():
     print(f'{len(ajoutees)} sociétés à rapports ESEF hors de la base livrée', flush=True)
     noms.update({s: x['nom'] for s, x in ajoutees.items()})
     tous = dict(liens, **{s: x['lei'] for s, x in ajoutees.items()})
-    sortie = {}
 
     def choisis(ident, gardees=GARDEES):
         # un rapport par exercice : le moins d'erreurs, puis le plus récent traité
         par_fin = {}
-        for r in lei[ident]['rapports']:
+        for r in lei.get(ident, {}).get('rapports', []):
             if not r.get('fin'):
                 continue
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef5-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-gardees:]]
+        return [(fin, par_fin[fin]['json']) for fin in sorted(par_fin)[-gardees:]]
+
+    societes = [(s, ident, noms[s], s in ajoutees) for s, ident in sorted(tous.items()) if not essai or s in essai]
+    rapports = {ident: choisis(ident, GARDEES_AJOUTEES if ajoutee else GARDEES) for _, ident, _, ajoutee in societes}
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
-    # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.
-    # d'abord la base livrée, puis les sociétés ajoutées (moins de rapports chacune)
-    a_lire = [(r['json'], nom) for symbole, ident in sorted(liens.items()) if not essai or symbole in essai for _, r, nom in choisis(ident)]
-    a_lire += [(r['json'], nom) for symbole, ident in sorted(ajoutees.items()) for _, r, nom in choisis(ident['lei'], GARDEES_AJOUTEES)]
-    print(f'{len(a_lire)} rapports à lire, {sum(os.path.exists(os.path.join(CACHE, n)) for _, n in a_lire)} déjà en cache', flush=True)
+    # d'abord ceux qui ne sont pas du tout en cache, puis ceux qui ne le sont que sous l'ancienne forme réduite.
+    # Ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre).
+    adresses = sorted({adresse for liste in rapports.values() for _, adresse in liste})
+    absents = [a for a in adresses if not any(os.path.exists(c) for c in chemins_cache(a))]
+    anciens = [a for a in adresses if not os.path.exists(chemins_cache(a)[0]) and os.path.exists(chemins_cache(a)[1])]
+    print(f'{len(adresses)} rapports : {len(adresses) - len(absents) - len(anciens)} en cache, {len(absents)} à lire, '
+          f'{len(anciens)} à relire en entier (en cache sous l\'ancienne forme réduite)', flush=True)
     debut = time.time()
     limite = float(os.environ.get('ESEF_MINUTES', '300')) * 60
 
-    def tache(x):
+    def tache(adresse):
         if time.time() - debut < limite:
-            extraire(*x)
+            extraire(adresse)
 
     with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
-        list(ex.map(tache, a_lire))
-    manques = {}
+        list(ex.map(tache, absents + anciens))
     colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
-    for symbole, ident in sorted(tous.items()):
-        if essai and symbole not in essai:
-            continue
-        ajoutee = symbole in ajoutees
-        lus, devise = [], None
-        for fin, r, nom in choisis(ident, GARDEES_AJOUTEES if ajoutee else GARDEES):
-            faits = extraire(r['json'], nom, lire_si_absent=False)
-            lus.append((fin, grandeurs(faits, date.fromisoformat(fin))))
-            devise = faits.get('_devise') or devise
-        lignes = lignes_societe(lus)
-        if lignes:
-            sortie[symbole] = {'nom': noms[symbole], 'lei': ident, 'devise': devise, 'exercices': lignes}
-            if ajoutee:
-                continue  # les manques ne sont recensés que pour la base livrée
-            if manques_ligne(colonnes, lignes[-1]):
-                manques[symbole] = {'nom': noms[symbole], 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
-        elif not essai and not ajoutee:
-            manques[symbole] = {'nom': noms[symbole], 'raison': 'illisible' if lus else 'sans_rapport'}
-    if not essai:
-        for symbole, nom, _ in base:
-            if symbole not in liens:
-                manques[symbole] = {'nom': nom, 'raison': 'non_relie'}  # l'identifiant (LEI) de la société n'a pas été trouvé
-        ecrire_manques(os.path.join(RACINE, 'manques-europe.json'), 'Rapports ESEF (filings.xbrl.org)', manques)
-        print(f'{len(manques)} sociétés avec des manques (manques-europe.json)', flush=True)
-    resultat = {
-        'source': 'Rapports annuels ESEF publics (IFRS), recueillis par filings.xbrl.org',
-        'prepare_le': date.today().isoformat(),
-        'colonnes': colonnes,
-        'societes': sortie,
-    }
-    chemin = os.path.join(RACINE, 'comptes-europe-essai.json' if essai else 'comptes-europe.json')
-    if not essai and os.path.exists(chemin):
-        avant = len(json.load(open(chemin)).get('societes', {}))
-        if len(sortie) < 0.9 * avant:
-            # un passage interrompu avant d'avoir tout relu : l'ancien fichier reste, le suivant reprendra les rapports déjà lus
-            print(f'{len(sortie)} sociétés seulement (contre {avant}) : fichier gardé tel quel', flush=True)
-            return
+    precedent = {} if essai else lire_publie('comptes-europe.json')
+    sortie, manques = assembler(societes, rapports.get, lambda a: extraire(a, lire_si_absent=False), precedent, colonnes)
+    non_relus = sorted(s for s, x in sortie.items() if x.get('non_relu'))
+    if non_relus:
+        print(f'{len(non_relus)} sociétés gardent leurs comptes publiés, un rapport n\'ayant pas pu être lu : {", ".join(non_relus[:20])}', flush=True)
+    if essai:
+        with open(os.path.join(RACINE, 'comptes-europe-essai.json'), 'w') as f:
+            json.dump({'prepare_le': date.today().isoformat(), 'colonnes': colonnes, 'societes': sortie}, f, ensure_ascii=False, separators=(',', ':'))
+        return
+    for symbole, nom, _ in base:
+        if symbole not in liens:
+            manques[symbole] = {'nom': nom, 'raison': 'non_relie'}  # l'identifiant (LEI) de la société n'a pas été trouvé
+    # la base européenne agrandie : les sociétés ajoutées qui ont des comptes
+    liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
+    # Rien n'est publié si un fichier perd des sociétés au-delà de la tolérance : les trois fichiers publiés restent, le
+    # robot échoue (le contrôle de la semaine le signale) ; il suffit de le relancer, les rapports lus restent en cache.
+    problemes = controle_publication({'comptes-europe.json': len(precedent), 'societes-europe.json': len(lire_publie('societes-europe.json'))},
+                                     {'comptes-europe.json': len(sortie), 'societes-europe.json': len(liste)})
+    if problemes:
+        for p in problemes:
+            print(f'::error::{p} : rien n\'est publié (fichiers précédents gardés)', flush=True)
+        sys.exit(1)
+    ecrire_manques(os.path.join(RACINE, 'manques-europe.json'), 'Rapports ESEF (filings.xbrl.org)', manques)
+    print(f'{len(manques)} sociétés avec des manques (manques-europe.json)', flush=True)
+    chemin = os.path.join(RACINE, 'comptes-europe.json')
     with open(chemin, 'w') as f:
-        json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'source': 'Rapports annuels ESEF publics (IFRS), recueillis par filings.xbrl.org', 'prepare_le': date.today().isoformat(),
+                   'colonnes': colonnes, 'societes': sortie}, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés avec des comptes, {os.path.getsize(chemin) / 1e6:.1f} Mo', flush=True)
-    if not essai:
-        # la base européenne agrandie : les sociétés ajoutées qui ont des comptes lus
-        liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
-        with open(os.path.join(RACINE, 'societes-europe.json'), 'w') as f:
-            json.dump({'source': 'Sociétés cotées publiant leurs comptes au format ESEF (filings.xbrl.org), symboles par Wikidata (CC0)',
-                       'prepare_le': date.today().isoformat(), 'societes': liste}, f, ensure_ascii=False, separators=(',', ':'))
-        print(f'{len(liste)} sociétés ajoutées à la base (societes-europe.json)', flush=True)
+    with open(os.path.join(RACINE, 'societes-europe.json'), 'w') as f:
+        json.dump({'source': 'Sociétés cotées publiant leurs comptes au format ESEF (filings.xbrl.org), symboles par Wikidata (CC0)',
+                   'prepare_le': date.today().isoformat(), 'societes': liste}, f, ensure_ascii=False, separators=(',', ':'))
+    print(f'{len(liste)} sociétés ajoutées à la base (societes-europe.json)', flush=True)
 
 
 if __name__ == '__main__':
