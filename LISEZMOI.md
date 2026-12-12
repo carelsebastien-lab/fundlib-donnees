@@ -49,8 +49,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   signale `sans_ligne` comme un problème de rapport ou de règle de lecture. Une entrée gardée est remise dans l'ordre des
   colonnes actuelles, par nom ; une colonne ajoutée depuis y reste vide. Jamais un exercice plus ancien présenté comme le
   dernier.
-- Fin d'exercice (12/12/2026) : prise dans les faits du rapport (la dernière fin des périodes d'un an) quand la liste
-  de filings.xbrl.org date le rapport autrement, par exemple du jour de sa publication (Unilever). Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
+- Fin d'exercice (12/12/2026) : prise dans les faits du rapport (la dernière fin des périodes d'un an) quand aucune
+  période du rapport ne finit à la date que lui donne la liste de filings.xbrl.org, par exemple le jour de sa
+  publication (Unilever). Un rapport ainsi daté ne remplace jamais le rapport annuel du même exercice. Un rapport
+  intermédiaire (semestre, trimestre, exercice de transition : des périodes finissent à sa date, aucune d'un an) ne
+  donne pas de ligne et n'est pas signalé. Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
   n'est publié (les trois fichiers restent) et le robot échoue.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
