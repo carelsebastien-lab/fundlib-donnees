@@ -1,0 +1,1195 @@
+{
+"_note": "Extraits des frames XBRL d'EDGAR (data.sec.gov/api/xbrl/frames, lus le 8/12/2026) : YETI (exercice clos le 3/1/2026, bilan balisé au 2/1 et au 3/1), Hillman (exercice 2020 de l'entité reprise ; au 31/12/2020, le bilan de la société d'acquisition Landcadia), Alliance Resource Partners (société en commandite : capital des associés, pas de StockholdersEquity).",
+"societes": [
+[
+1670592,
+"YETI Holdings, Inc.",
+"YETI",
+"Nasdaq"
+],
+[
+1822492,
+"Hillman Solutions Corp.",
+"HLMN",
+"Nasdaq"
+],
+[
+1086600,
+"ALLIANCE RESOURCE PARTNERS LP",
+"ARLP",
+"Nasdaq"
+]
+],
+"frames": {
+"AssetsCurrent-USD-CY2020Q4I": [
+{
+"accn": "0001104659-21-097614",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-31",
+"val": 1123244
+}
+],
+"AssetsCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 513230000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 826766000
+}
+],
+"AssetsCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 430054000
+},
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 660326000
+}
+],
+"CashAndCashEquivalentsAtCarryingValue-USD-CY2020Q4I": [
+{
+"accn": "0001104659-21-097614",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-31",
+"val": 1017406
+}
+],
+"CashAndCashEquivalentsAtCarryingValue-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 136962000
+}
+],
+"CashAndCashEquivalentsAtCarryingValue-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 71212000
+}
+],
+"CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents-USD-CY2020Q4I": [
+{
+"accn": "0001822492-24-000023",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 21520000
+}
+],
+"CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 136962000
+},
+{
+"accn": "0001670592-26-000044",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 358795000
+}
+],
+"CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 71212000
+},
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 188342000
+}
+],
+"CostOfRevenue-USD-CY2024": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 766589000
+}
+],
+"CostOfRevenue-USD-CY2025": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 795810000
+}
+],
+"Depreciation-USD-CY2019": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2018-12-30",
+"end": "2019-12-28",
+"val": 65658000
+}
+],
+"Depreciation-USD-CY2020": [
+{
+"accn": "0001822492-23-000025",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-12-29",
+"end": "2020-12-26",
+"val": 67423000
+}
+],
+"Depreciation-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 287100000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 42800000
+}
+],
+"Depreciation-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 306500000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 44500000
+}
+],
+"DepreciationDepletionAndAmortization-USD-CY2019": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2018-12-30",
+"end": "2019-12-28",
+"val": 124568000
+}
+],
+"DepreciationDepletionAndAmortization-USD-CY2020": [
+{
+"accn": "0001822492-23-000025",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-12-29",
+"end": "2020-12-26",
+"val": 126915000
+}
+],
+"DepreciationDepletionAndAmortization-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 285446000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 48132000
+}
+],
+"DepreciationDepletionAndAmortization-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 299436000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 54232000
+}
+],
+"FinanceLeaseLiability-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 2044000
+}
+],
+"FinanceLeaseLiability-USD-CY2024Q4I": [
+{
+"accn": "0001558370-25-001805",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 386000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 3446000
+}
+],
+"FinanceLeaseLiability-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 262000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 1190000
+}
+],
+"FinanceLeaseLiabilityCurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 872000
+}
+],
+"FinanceLeaseLiabilityCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 2256000
+}
+],
+"FinanceLeaseLiabilityCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 953000
+}
+],
+"FinanceLeaseLiabilityNoncurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 1172000
+}
+],
+"FinanceLeaseLiabilityNoncurrent-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 1190000
+}
+],
+"FinanceLeaseLiabilityNoncurrent-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 237000
+}
+],
+"GrossProfit-USD-CY2024": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 1063284000
+}
+],
+"GrossProfit-USD-CY2025": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 1072684000
+}
+],
+"IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest-USD-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 0
+}
+],
+"IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest-USD-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": -28890395
+}
+],
+"IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 381494000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 232848000
+}
+],
+"IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 336015000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 220281000
+}
+],
+"IncomeTaxExpenseBenefit-USD-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 0
+}
+],
+"IncomeTaxExpenseBenefit-USD-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": 0
+}
+],
+"IncomeTaxExpenseBenefit-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 15937000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 57159000
+}
+],
+"IncomeTaxExpenseBenefit-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 18765000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 54894000
+}
+],
+"LiabilitiesCurrent-USD-CY2020Q4I": [
+{
+"accn": "0001104659-21-097614",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-31",
+"val": 127450
+}
+],
+"LiabilitiesCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 233142000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 379504000
+}
+],
+"LiabilitiesCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 204426000
+},
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 334339000
+}
+],
+"LongTermDebt-USD-CY2020Q4I": [
+{
+"accn": "0001822492-21-000023",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 1535508000
+}
+],
+"LongTermDebt-USD-CY2024Q4I": [
+{
+"accn": "0001670592-25-000008",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 78047000
+}
+],
+"LongTermDebt-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 73828000
+}
+],
+"LongTermDebtAndCapitalLeaseObligations-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 1535508000
+}
+],
+"LongTermDebtAndCapitalLeaseObligations-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 72821000
+}
+],
+"LongTermDebtAndCapitalLeaseObligations-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 68301000
+}
+],
+"LongTermDebtAndCapitalLeaseObligationsCurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 11481000
+}
+],
+"LongTermDebtAndCapitalLeaseObligationsCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 6475000
+}
+],
+"LongTermDebtAndCapitalLeaseObligationsCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 5172000
+}
+],
+"LongTermDebtCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 22275000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 4219000
+}
+],
+"LongTermDebtCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 23646000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 4219000
+}
+],
+"LongTermDebtNoncurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 1535508000
+}
+],
+"LongTermDebtNoncurrent-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 450885000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 72821000
+}
+],
+"LongTermDebtNoncurrent-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 427137000
+},
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 68301000
+}
+],
+"NetCashProvidedByUsedInOperatingActivities-USD-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 0
+}
+],
+"NetCashProvidedByUsedInOperatingActivities-USD-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": -1257407
+}
+],
+"NetCashProvidedByUsedInOperatingActivities-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 803131000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 261386000
+}
+],
+"NetCashProvidedByUsedInOperatingActivities-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 651136000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 254737000
+}
+],
+"NetIncomeLoss-USD-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 0
+}
+],
+"NetIncomeLoss-USD-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": -28890395
+}
+],
+"NetIncomeLoss-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 360855000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 175689000
+}
+],
+"NetIncomeLoss-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 311163000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 165387000
+}
+],
+"OperatingIncomeLoss-USD-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 0
+}
+],
+"OperatingIncomeLoss-USD-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": -1279019
+}
+],
+"OperatingIncomeLoss-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 394129000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 245376000
+}
+],
+"OperatingIncomeLoss-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 385303000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 213557000
+}
+],
+"OperatingLeaseLiability-USD-CY2024Q4I": [
+{
+"accn": "0001558370-25-001805",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 15858000
+},
+{
+"accn": "0001670592-25-000008",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 93207000
+}
+],
+"OperatingLeaseLiability-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 17318000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-03",
+"val": 154989000
+}
+],
+"OperatingLeaseLiabilityCurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 12168000
+}
+],
+"OperatingLeaseLiabilityCurrent-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 19621000
+}
+],
+"OperatingLeaseLiabilityCurrent-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 15044000
+}
+],
+"OperatingLeaseLiabilityNoncurrent-USD-CY2020Q4I": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-26",
+"val": 68934000
+}
+],
+"OperatingLeaseLiabilityNoncurrent-USD-CY2024Q4I": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2024-12-31",
+"val": 13638000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 73586000
+}
+],
+"OperatingLeaseLiabilityNoncurrent-USD-CY2025Q4I": [
+{
+"accn": "0001104659-26-123864",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"end": "2025-12-31",
+"val": 14591000
+},
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 139945000
+}
+],
+"PaymentsToAcquireProductiveAssets-USD-CY2019": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2018-12-30",
+"end": "2019-12-28",
+"val": 57753000
+}
+],
+"PaymentsToAcquireProductiveAssets-USD-CY2020": [
+{
+"accn": "0001822492-23-000025",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-12-29",
+"end": "2020-12-26",
+"val": 45274000
+}
+],
+"PaymentsToAcquirePropertyPlantAndEquipment-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 428741000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 41832000
+}
+],
+"PaymentsToAcquirePropertyPlantAndEquipment-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 263280000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 42667000
+}
+],
+"ProfitLoss-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 365557000
+}
+],
+"ProfitLoss-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 317250000
+}
+],
+"RevenueFromContractWithCustomerExcludingAssessedTax-USD-CY2019": [
+{
+"accn": "0001822492-22-000036",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2018-12-30",
+"end": "2019-12-28",
+"val": 1214362000
+}
+],
+"RevenueFromContractWithCustomerExcludingAssessedTax-USD-CY2020": [
+{
+"accn": "0001822492-23-000025",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-12-29",
+"end": "2020-12-26",
+"val": 1368295000
+}
+],
+"RevenueFromContractWithCustomerExcludingAssessedTax-USD-CY2024": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2024-01-01",
+"end": "2024-12-31",
+"val": 2448708000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 1829873000
+}
+],
+"RevenueFromContractWithCustomerExcludingAssessedTax-USD-CY2025": [
+{
+"accn": "0001104659-26-020468",
+"cik": 1086600,
+"entityName": "ALLIANCE RESOURCE PARTNERS LP",
+"start": "2025-01-01",
+"end": "2025-12-31",
+"val": 2194811000
+},
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 1868494000
+}
+],
+"StockholdersEquity-USD-CY2020Q4I": [
+{
+"accn": "0001104659-21-097614",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"end": "2020-12-31",
+"val": 5000010
+}
+],
+"StockholdersEquity-USD-CY2024Q4I": [
+{
+"accn": "0001670592-26-000044",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2024-12-28",
+"val": 740107000
+}
+],
+"StockholdersEquity-USD-CY2025Q4I": [
+{
+"accn": "0001670592-26-000028",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"end": "2026-01-02",
+"val": 650276000
+}
+],
+"WeightedAverageNumberOfDilutedSharesOutstanding-shares-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 6037500
+}
+],
+"WeightedAverageNumberOfDilutedSharesOutstanding-shares-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": 9654569
+}
+],
+"WeightedAverageNumberOfDilutedSharesOutstanding-shares-CY2024": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 85755000
+}
+],
+"WeightedAverageNumberOfDilutedSharesOutstanding-shares-CY2025": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 81595000
+}
+],
+"WeightedAverageNumberOfSharesOutstandingBasic-shares-CY2019": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2019-01-01",
+"end": "2019-12-31",
+"val": 6037500
+}
+],
+"WeightedAverageNumberOfSharesOutstandingBasic-shares-CY2020": [
+{
+"accn": "0001104659-21-060348",
+"cik": 1822492,
+"entityName": "Hillman Solutions Corp.",
+"start": "2020-01-01",
+"end": "2020-12-31",
+"val": 9654569
+}
+],
+"WeightedAverageNumberOfSharesOutstandingBasic-shares-CY2024": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2023-12-31",
+"end": "2024-12-28",
+"val": 84935000
+}
+],
+"WeightedAverageNumberOfSharesOutstandingBasic-shares-CY2025": [
+{
+"accn": "0001670592-26-000013",
+"cik": 1670592,
+"entityName": "YETI Holdings, Inc.",
+"start": "2024-12-29",
+"end": "2026-01-03",
+"val": 80558000
+}
+]
+}
+}

@@ -93,6 +93,53 @@ CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 
 TELECHARGES = [0]
 
 
+# Les postes du bilan qui se combinent dans un même calcul (dette, loyers, trésorerie…) : ils sont toujours pris ensemble,
+# à une même date, comme dans le bilan publié.
+GROUPES_BILAN = [
+    ('dette_lt', 'dette_ct', 'dette_totale'),
+    ('emprunts_ct', 'papier_commercial', 'autres_emprunts_ct'),
+    ('loyers', 'loyers_lt', 'loyers_ct'),
+    ('credit_bail', 'credit_bail_lt', 'credit_bail_ct'),
+    ('tresorerie', 'placements', 'treso_et_placements'),
+    ('goodwill', 'incorporels', 'incorporels_fini', 'incorporels_indefini', 'incorporels_et_ecart', 'incorporels_marques',
+     'incorporels_franchises', 'incorporels_licences', 'incorporels_autres'),
+    ('dettes_totales', 'passif_total', 'capitaux_totaux'),
+]
+TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 'actif_total', 'dettes_totales', 'passif_total'}
+
+
+def bilan_a_la_cloture(dates, fin):
+    """Le bilan de la clôture `fin` : dates = {date: {grandeur: (valeur, étiquette)}} d'une société.
+
+    Comme avant le 12/12/2026 : les postes de la date de clôture, sinon de la date la plus proche à 10 jours près. Un
+    même bilan est parfois balisé à deux jours voisins selon les postes, surtout pour les exercices de 52 ou 53 semaines
+    (YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1, actif courant et capitaux propres du 2/1) : quand la
+    première date ne porte aucun des totaux du bilan (TOTAUX_BILAN), les postes manquants sont pris à une date voisine,
+    seulement si les deux dates ont au moins un poste en commun, non nul et de même valeur au dollar près (la preuve que
+    c'est le même bilan : autour d'une fusion, le bilan voisin peut être celui d'une autre entité, comme une société
+    d'acquisition avant son rapprochement). Les postes qui se combinent (GROUPES_BILAN) viennent d'une même date."""
+    f = date.fromisoformat(fin)
+    proches = sorted((d for d in dates if abs((date.fromisoformat(d) - f).days) <= 10),
+                     key=lambda d: (abs((date.fromisoformat(d) - f).days), d))
+    if not proches:
+        return {}
+    res = dict(dates[proches[0]])
+    groupe = {g: set(gr) for gr in GROUPES_BILAN for g in gr}
+    for d in proches[1:]:
+        if TOTAUX_BILAN & set(res):
+            break
+        autre = dates[d]
+        if not any(g in autre and x[0] == autre[g][0] and x[0] != 0 for g, x in res.items()):
+            continue  # rien ne prouve que c'est le même bilan
+        pris = set().union(*(groupe.get(g, {g}) for g in res))
+        for g in autre:
+            if g not in pris:
+                membres = groupe.get(g, {g})
+                res.update({m: autre[m] for m in membres if m in autre})
+                pris |= membres
+    return res
+
+
 def lire(url, nom):
     chemin = os.path.join(CACHE, nom)
     if not os.path.exists(chemin):
@@ -190,12 +237,7 @@ def main():
                             bilans.setdefault(f['cik'], {}).setdefault(f['end'], {})[g] = (f['val'], e)
 
     def bilan_a(cik, fin):
-        dates = bilans.get(cik, {})
-        if fin in dates:
-            return dates[fin]
-        f = date.fromisoformat(fin)
-        proches = [d for d in dates if abs((date.fromisoformat(d) - f).days) <= 10]
-        return dates[min(proches, key=lambda d: abs((date.fromisoformat(d) - f).days))] if proches else {}
+        return bilan_a_la_cloture(bilans.get(cik, {}), fin)
 
     sortie, manques = {}, {}
     colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
@@ -224,6 +266,8 @@ def main():
             taux = v('impot') / v('avant_impot') if v('impot') is not None and v('avant_impot') else None
             taux = min(max(taux, 0), 0.5) if taux is not None else 0.21
             capital = (cp or 0) + longue + courte - (v('tresorerie') or 0)  # sans les loyers
+            if cp is None:
+                capital = 0  # capitaux propres non lus : pas de capital investi, pas de ROIC (rien n'est deviné ; avant le 12/12/2026, compté pour zéro)
             # bilan : actif net tangible, net-net, trésorerie nette (les cours sont dans l'appli)
             goodwill, inc = v('goodwill'), v('incorporels')
             if inc is None:
