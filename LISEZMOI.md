@@ -42,11 +42,15 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   (`edgar/construire_comptes_etrangers.py` reprend le lecteur européen).
 - Publication (12/12/2026) : les rapports lus sont gardés en entier dans le cache du robot (faits numériques sans
   dimension, « esefb- ») ; une nouvelle règle de lecture ne demande donc pas de tout relire. Une société dont un rapport
-  n'a pas pu être lu garde ses comptes déjà publiés, marqués `non_relu` (les exercices non lus ; raison
-  `rapport_non_lu` dans `manques-europe.json`), remis dans l'ordre des colonnes actuelles (s'il lui en manque une, rien
-  n'est publié et le robot échoue), et le contrôle du lundi le signale ; jamais un exercice plus ancien présenté comme
-  le dernier. Une réponse vide ou illisible n'est pas gardée en cache et compte comme non lue, comme un dernier rapport
-  sans chiffre d'affaires ni bénéfice. Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
+  n'a pas pu être lu garde ses comptes déjà publiés, marqués `non_relu` (raison `rapport_non_lu` dans
+  `manques-europe.json` ; une réponse vide ou illisible n'est pas gardée en cache et compte aussi comme non lue) ; une
+  société dont le dernier rapport, lu, ne donne aucune ligne (ni chiffre d'affaires ni bénéfice) les garde aussi, marqués
+  `sans_ligne` (raison `rapport_sans_ligne`). Le contrôle du lundi demande une relance du robot pour `non_relu`, et
+  signale `sans_ligne` comme un problème de rapport ou de règle de lecture. Une entrée gardée est remise dans l'ordre des
+  colonnes actuelles, par nom ; une colonne ajoutée depuis y reste vide. Jamais un exercice plus ancien présenté comme le
+  dernier.
+- Fin d'exercice (12/12/2026) : prise dans les faits du rapport (la dernière fin des périodes d'un an) quand la liste
+  de filings.xbrl.org date le rapport autrement, par exemple du jour de sa publication (Unilever). Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
   n'est publié (les trois fichiers restent) et le robot échoue.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
