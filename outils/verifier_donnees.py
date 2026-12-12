@@ -33,13 +33,26 @@ def taille(d):
 
 
 def points_rapports_non_lus(fichier, d):
-    """Les sociétés publiées avec leurs comptes précédents, leur dernier rapport n'ayant pas pu être lu (champ « non_relu »)."""
-    gardees = sorted(s for s, x in (d.get('societes') or {}).items() if isinstance(x, dict) and x.get('non_relu'))
-    if not gardees:
-        return []
-    n = len(gardees)
-    return [f'`{fichier}` : {n} société{"s" if n > 1 else ""} publiée{"s" if n > 1 else ""} avec les comptes précédents, un rapport '
-            f'n\'ayant pas pu être lu ({", ".join(gardees[:10])}{"…" if n > 10 else ""}) : relancer le robot']
+    """Les sociétés publiées avec leurs comptes précédents, en deux listes : « non_relu » (un rapport n'a pas pu être lu,
+    souvent le réseau : relancer le robot) et « sans_ligne » (le dernier rapport est lu mais ne donne aucune ligne : la
+    cause est dans le rapport ou dans les règles du lecteur, relancer ne change rien)."""
+    def liste(marque):
+        return sorted(s for s, x in (d.get('societes') or {}).items() if isinstance(x, dict) and x.get(marque))
+
+    def noms(s):
+        return f'{", ".join(s[:10])}{"…" if len(s) > 10 else ""}'
+
+    def compte(n):
+        return f'{n} société{"s" if n > 1 else ""} publiée{"s" if n > 1 else ""} avec les comptes précédents'
+
+    points = []
+    non_relus, sans_ligne = liste('non_relu'), liste('sans_ligne')
+    if non_relus:
+        points.append(f'`{fichier}` : {compte(len(non_relus))}, un rapport n\'ayant pas pu être lu ({noms(non_relus)}) : relancer le robot')
+    if sans_ligne:
+        points.append(f'`{fichier}` : {compte(len(sans_ligne))}, leur dernier rapport ne donnant aucune ligne ({noms(sans_ligne)}) : '
+                      f'à regarder dans le rapport ou les règles de lecture (une relance n\'y change rien)')
+    return points
 
 
 def main():

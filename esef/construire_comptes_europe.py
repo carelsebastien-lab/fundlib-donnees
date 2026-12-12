@@ -519,18 +519,43 @@ TOLERANCE_PUBLICATION = 0.02  # au-delà de 2 % de sociétés en moins qu'au fic
 
 
 class ColonnesIncompatibles(Exception):
-    """Une entrée publiée à garder n'a pas toutes les colonnes actuelles : la publier la décalerait."""
+    """Une entrée publiée à garder ne peut pas être relue colonne par colonne : la publier décalerait ses chiffres."""
 
 
 def dans_l_ordre(entree, colonnes_avant, colonnes):
-    """L'entrée publiée, ses lignes remises dans l'ordre des colonnes actuelles, par nom de colonne."""
+    """L'entrée publiée, ses lignes remises dans l'ordre des colonnes actuelles, par nom de colonne ; une colonne ajoutée
+    depuis reste vide (une case vide n'est jamais un chiffre faux). ColonnesIncompatibles seulement si l'entrée ne se lit
+    pas colonne par colonne : une ligne qui n'a pas autant de cases que de colonnes, ou pas de colonne « fin_exercice »."""
+    if 'fin_exercice' not in colonnes_avant or any(len(ligne) != len(colonnes_avant) for ligne in entree['exercices']):
+        raise ColonnesIncompatibles(f'lignes publiées illisibles colonne par colonne ({len(colonnes_avant)} colonnes publiées)')
     if colonnes_avant == colonnes:
         return entree
-    absentes = [c for c in colonnes if c not in colonnes_avant]
-    if absentes:
-        raise ColonnesIncompatibles(f'colonnes absentes du fichier publié : {", ".join(absentes)}')
-    rang = [colonnes_avant.index(c) for c in colonnes]
-    return dict(entree, exercices=[[ligne[i] for i in rang] for ligne in entree['exercices']])
+    rang = [colonnes_avant.index(c) if c in colonnes_avant else None for c in colonnes]
+    return dict(entree, exercices=[[None if i is None else ligne[i] for i in rang] for ligne in entree['exercices']])
+
+
+def fin_exercice(faits, fin_liste):
+    """La fin de l'exercice d'un rapport, d'après ses propres faits : la dernière fin des périodes d'environ un an qui
+    portent au moins la moitié des faits annuels de la fin la plus fournie. filings.xbrl.org date parfois un rapport du
+    jour de sa publication (Unilever : rapport 2025 classé au 12/02/2026). La fin de la liste reste si les faits n'en
+    donnent pas, si elle est déjà à 3 jours près, ou si la fin trouvée n'est pas dans l'année qui précède."""
+    comptes = {}
+    for c, periodes in faits.items():
+        if c.startswith('_'):
+            continue
+        for periode in periodes:
+            if '/' in periode:
+                debut, fin_p = periode.split('/')
+                if 350 <= (jour(fin_p) - jour(debut)).days <= 380:
+                    comptes[fin_p] = comptes.get(fin_p, 0) + 1
+    if not comptes:
+        return fin_liste
+    plus = max(comptes.values())
+    trouvee = jour(max(f for f, n in comptes.items() if 2 * n >= plus)) - timedelta(days=1)  # périodes à fin exclue
+    liste = date.fromisoformat(fin_liste[:10])
+    if abs((trouvee - liste).days) <= 3 or not 0 < (liste - trouvee).days <= 366:
+        return fin_liste
+    return trouvee.isoformat()
 
 
 def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None):
@@ -539,43 +564,47 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
     societes : [(symbole, LEI, nom, ajoutée)] ; rapports_de(LEI) : [(fin, adresse)] du plus ancien au plus récent ;
     lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié,
     dont les colonnes sont colonnes_precedentes (les colonnes actuelles si None).
-    Une société dont un rapport n'a pas pu être lu garde son entrée publiée, remise dans l'ordre des colonnes actuelles et
-    marquée « non_relu » (les exercices non lus) ; s'il lui manque une colonne actuelle, ColonnesIncompatibles. Le dernier
-    rapport compte comme non lu quand il ne donne aucune ligne (ni chiffre d'affaires ni bénéfice). Sans entrée publiée,
-    une société n'est publiée que si son dernier rapport est lu : jamais un exercice dépassé présenté comme le dernier.
-    Les manques ne sont recensés que pour la base livrée."""
+    La fin d'exercice d'un rapport lu vient de ses faits (fin_exercice). Deux marques, deux causes :
+    - « non_relu » : un rapport n'a pas pu être lu (réseau, réponse vide) ; relancer le robot peut suffire ;
+    - « sans_ligne » : le dernier rapport est lu mais ne donne aucune ligne (ni chiffre d'affaires ni bénéfice) ; la cause
+      est dans le rapport ou dans les règles du lecteur, relancer ne change rien.
+    Dans les deux cas, la société garde son entrée publiée, remise dans l'ordre des colonnes actuelles (dans_l_ordre) et
+    marquée ; sans entrée publiée, elle n'est publiée que si son dernier rapport donne une ligne : jamais un exercice
+    dépassé présenté comme le dernier. Les manques ne sont recensés que pour la base livrée."""
     colonnes_precedentes = colonnes_precedentes or colonnes
     sortie, manques = {}, {}
     for symbole, ident, nom, ajoutee in societes:
-        lus, non_lus, devise = [], [], None
+        lus, non_lus, sans_ligne, devise = {}, [], [], None
         liste = rapports_de(ident) or []
-        for fin, adresse in liste:
+        for fin_liste, adresse in liste:
             faits = lire(adresse)
             if faits is None:
-                non_lus.append(fin)
+                non_lus.append(fin_liste)
                 continue
+            fin = fin_exercice(faits, fin_liste)
             g = grandeurs(faits, date.fromisoformat(fin))
-            if fin == liste[-1][0] and 'ca' not in g['N'] and 'net' not in g['N']:
-                non_lus.append(fin)  # le dernier rapport sans chiffre d'affaires ni bénéfice : pas une ligne, non lu
+            if fin_liste == liste[-1][0] and 'ca' not in g['N'] and 'net' not in g['N']:
+                sans_ligne.append(fin_liste)  # le dernier rapport, lu, sans chiffre d'affaires ni bénéfice
                 continue
-            lus.append((fin, g))
+            lus[fin] = g  # deux rapports du même exercice : le plus récent de la liste
             devise = faits.get('_devise') or devise
-        if non_lus:
+        lus = sorted(lus.items())
+        marques = {k: x for k, x in (('non_relu', non_lus), ('sans_ligne', sans_ligne)) if x}
+        if marques:
             if not ajoutee:
-                manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu', 'rapports_non_lus': non_lus}
+                manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu' if non_lus else 'rapport_sans_ligne',
+                                    **{('rapports_non_lus' if k == 'non_relu' else 'rapports_sans_ligne'): x for k, x in marques.items()}}
             if symbole in precedent:
-                sortie[symbole] = dict(dans_l_ordre(precedent[symbole], colonnes_precedentes, colonnes), non_relu=non_lus)
+                sortie[symbole] = dict(dans_l_ordre(precedent[symbole], colonnes_precedentes, colonnes), **marques)
                 continue
-            if max(non_lus) > max((fin for fin, _ in lus), default=''):
-                continue  # le dernier rapport n'est pas lu : rien plutôt qu'un exercice dépassé
+            if max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default=''):
+                continue  # le dernier rapport n'est pas lu ou ne donne rien : rien plutôt qu'un exercice dépassé
         lignes = lignes_societe(lus)
         if lignes:
-            sortie[symbole] = {'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}
-            if non_lus:
-                sortie[symbole]['non_relu'] = non_lus
-            if not ajoutee and not non_lus and manques_ligne(colonnes, lignes[-1]):
+            sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
+            if not ajoutee and not marques and manques_ligne(colonnes, lignes[-1]):
                 manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
-        elif not ajoutee and not non_lus:
+        elif not ajoutee and not marques:
             manques[symbole] = {'nom': nom, 'raison': 'illisible' if lus else 'sans_rapport'}
     return sortie, manques
 
@@ -650,6 +679,10 @@ def main():
     non_relus = sorted(s for s, x in sortie.items() if x.get('non_relu'))
     if non_relus:
         print(f'{len(non_relus)} sociétés gardent leurs comptes publiés, un rapport n\'ayant pas pu être lu : {", ".join(non_relus[:20])}', flush=True)
+    sans_ligne = sorted(s for s, x in sortie.items() if x.get('sans_ligne'))
+    if sans_ligne:
+        print(f'{len(sans_ligne)} sociétés dont le dernier rapport, lu, ne donne aucune ligne (rapport ou règles de lecture) : '
+              f'{", ".join(sans_ligne[:20])}', flush=True)
     if essai:
         with open(os.path.join(RACINE, 'comptes-europe-essai.json'), 'w') as f:
             json.dump({'prepare_le': date.today().isoformat(), 'colonnes': colonnes, 'societes': sortie}, f, ensure_ascii=False, separators=(',', ':'))

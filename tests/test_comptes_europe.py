@@ -275,26 +275,44 @@ def test_entree_gardee_remise_dans_l_ordre_des_colonnes():
     assert sortie['ATCO-A.ST']['non_relu'] == ['2025-12-31']
 
 
-def test_entree_gardee_sans_une_colonne_actuelle_arrete_le_passage():
+def test_entree_gardee_sans_une_colonne_ajoutee_depuis_la_laisse_vide():
     lei = '213800T8PC8Q4FYJZR07'
     avant = [c for c in colonnes() if c != 'net_m']
-    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[None] * len(avant)]}}
+    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[f'v_{c}' for c in avant]]}}
+    sortie, _ = eu.assembler([('ATCO-A.ST', lei, 'Atlas Copco', False)], {lei: [('2025-12-31', 'u2025')]}.get, {}.get,
+                             precedent, colonnes(), avant)
+    # une case vide n'est jamais un chiffre faux ; les autres colonnes suivent leur nom
+    assert sortie['ATCO-A.ST']['exercices'] == [[None if c == 'net_m' else f'v_{c}' for c in colonnes()]]
+
+
+def test_entree_gardee_impossible_a_remettre_en_ordre_arrete_le_passage():
+    lei = '213800T8PC8Q4FYJZR07'
+    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[None] * 30]}}
+    lire = {}.get
+    # une ligne qui n'a pas autant de cases que le fichier publié a de colonnes : on ne sait pas lire ses chiffres
     with pytest.raises(eu.ColonnesIncompatibles):
-        eu.assembler([('ATCO-A.ST', lei, 'Atlas Copco', False)], {lei: [('2025-12-31', 'u2025')]}.get, {}.get, precedent, colonnes(), avant)
+        eu.assembler([('ATCO-A.ST', lei, 'Atlas Copco', False)], {lei: [('2025-12-31', 'u2025')]}.get, lire, precedent, colonnes(), colonnes())
+    # un fichier publié sans colonne « fin_exercice » : on ne sait pas dater ses lignes
+    precedent['ATCO-A.ST']['exercices'] = [[None] * (len(colonnes()) - 1)]
+    with pytest.raises(eu.ColonnesIncompatibles):
+        eu.assembler([('ATCO-A.ST', lei, 'Atlas Copco', False)], {lei: [('2025-12-31', 'u2025')]}.get, lire, precedent, colonnes(), colonnes()[1:])
 
 
-def test_colonnes_changees_et_rapport_non_lu_rien_n_est_publie(tmp_path, monkeypatch):
+def fichiers_publies(tmp_path, colonnes_publiees, ligne):
     lei = '213800T8PC8Q4FYJZR07'
-    avant = [c for c in colonnes() if c != 'net_m']
     fichiers = {
-        'comptes-europe.json': {'prepare_le': '2026-12-11', 'colonnes': avant,
-                                'societes': {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[None] * len(avant)]}}},
+        'comptes-europe.json': {'prepare_le': '2026-12-11', 'colonnes': colonnes_publiees,
+                                'societes': {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [ligne]}}},
         'societes-europe.json': {'prepare_le': '2026-12-11', 'societes': {}},
         'manques-europe.json': {'prepare_le': '2026-12-11', 'societes': {}},
     }
     for nom, d in fichiers.items():
         (tmp_path / nom).write_text(json.dumps(d))
-    avant_octets = {nom: (tmp_path / nom).read_bytes() for nom in fichiers}
+    return {nom: (tmp_path / nom).read_bytes() for nom in fichiers}
+
+
+def passage_sans_reseau(tmp_path, monkeypatch):
+    lei = '213800T8PC8Q4FYJZR07'
     monkeypatch.setattr(eu, 'RACINE', str(tmp_path))
     monkeypatch.setattr(eu, 'CACHE', str(tmp_path / 'cache'))
     monkeypatch.setattr(eu, 'liste_rapports', lambda: {lei: {'nom': 'ATLAS COPCO AKTIEBOLAG', 'pays': {'SE'}, 'rapports': [
@@ -302,10 +320,27 @@ def test_colonnes_changees_et_rapport_non_lu_rien_n_est_publie(tmp_path, monkeyp
     monkeypatch.setattr(eu, 'wikidata_tickers', lambda: {('ATCO', 'SE'): {lei}})
     monkeypatch.setattr(eu, 'telecharger', lambda *a, **k: (_ for _ in ()).throw(OSError('429')))
     monkeypatch.delenv('ESSAI', raising=False)
+
+
+def test_colonne_ajoutee_et_rapport_non_lu_le_passage_publie(tmp_path, monkeypatch):
+    avant = [c for c in colonnes() if c != 'net_m']
+    fichiers_publies(tmp_path, avant, ['2024-12-31'] + [1] * (len(avant) - 1))
+    passage_sans_reseau(tmp_path, monkeypatch)
+    eu.main()
+    comptes = json.loads((tmp_path / 'comptes-europe.json').read_text())
+    entree = comptes['societes']['ATCO-A.ST']
+    ligne = dict(zip(comptes['colonnes'], entree['exercices'][-1]))
+    assert ligne['fin_exercice'] == '2024-12-31' and ligne['net_m'] is None and ligne['roic'] == 1
+    assert entree['non_relu'] == ['2025-12-31']
+
+
+def test_entree_illisible_et_rapport_non_lu_rien_n_est_publie(tmp_path, monkeypatch):
+    avant_octets = fichiers_publies(tmp_path, colonnes(), [None] * 30)
+    passage_sans_reseau(tmp_path, monkeypatch)
     with pytest.raises(SystemExit) as fin:
         eu.main()
     assert fin.value.code
-    assert {nom: (tmp_path / nom).read_bytes() for nom in fichiers} == avant_octets
+    assert {nom: (tmp_path / nom).read_bytes() for nom in avant_octets} == avant_octets
 
 
 # --- Relecture N-2 : une réponse vide ou un dernier rapport sans ligne compte comme non lu ------------------------
@@ -327,7 +362,7 @@ def test_ancien_cache_vide_compte_comme_non_lu(tmp_path, monkeypatch):
     assert eu.extraire(URL, lire_si_absent=False) is None
 
 
-def test_dernier_rapport_sans_ligne_compte_comme_non_lu():
+def test_dernier_rapport_sans_ligne_marque_a_part():
     faits_2025 = charger('esef_atco_2025.json')['faits']
     lei = '213800T8PC8Q4FYJZR07'
     rapports = {lei: [('2025-12-31', 'u2025'), ('2026-12-31', 'u2026')]}
@@ -335,6 +370,39 @@ def test_dernier_rapport_sans_ligne_compte_comme_non_lu():
     lus = {'u2025': faits_2025, 'u2026': {'_devise': 'SEK'}}.get  # 2026 lu mais sans chiffre d'affaires ni bénéfice
     precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [['2025-12-31'] + [None] * 34]}}
     sortie, manques = eu.assembler(societes, rapports.get, lus, precedent, colonnes())
-    assert sortie['ATCO-A.ST']['non_relu'] == ['2026-12-31'] and manques['ATCO-A.ST']['raison'] == 'rapport_non_lu'
+    # lu mais sans ligne : marque et raison distinctes du réseau (relancer ne sert à rien)
+    assert sortie['ATCO-A.ST']['sans_ligne'] == ['2026-12-31'] and 'non_relu' not in sortie['ATCO-A.ST']
+    assert manques['ATCO-A.ST']['raison'] == 'rapport_sans_ligne' and manques['ATCO-A.ST']['rapports_sans_ligne'] == ['2026-12-31']
     sortie, manques = eu.assembler(societes, rapports.get, lus, {}, colonnes())
-    assert 'ATCO-A.ST' not in sortie and manques['ATCO-A.ST']['raison'] == 'rapport_non_lu'
+    assert 'ATCO-A.ST' not in sortie and manques['ATCO-A.ST']['raison'] == 'rapport_sans_ligne'
+
+
+# --- Relecture N-4 : la fin d'exercice prise dans les faits du rapport ---------------------------------------------
+
+def test_fin_d_exercice_prise_dans_les_faits_du_rapport():
+    # Unilever : la liste classe le rapport 2025 au jour de sa publication (12/02/2026)
+    u = charger('esef_ulvr_2025.json')
+    assert eu.fin_exercice(u['faits'], u['fin_dans_la_liste']) == '2025-12-31'
+    # Atlas Copco : la liste donne déjà la bonne fin, rien ne change
+    assert eu.fin_exercice(charger('esef_atco_2025.json')['faits'], '2025-12-31') == '2025-12-31'
+    # pas d'exercice annuel dans les faits : la fin de la liste reste (et le rapport ne donnera pas de ligne)
+    assert eu.fin_exercice({'_devise': 'EUR'}, '2026-02-12') == '2026-02-12'
+    # une fin trouvée après la date de la liste, ou plus d'un an avant : la date de la liste reste
+    assert eu.fin_exercice(u['faits'], '2025-06-30') == '2025-06-30'
+    assert eu.fin_exercice(u['faits'], '2027-06-30') == '2027-06-30'
+
+
+def test_unilever_retrouve_son_exercice_2025():
+    u = charger('esef_ulvr_2025.json')
+    lei = '549300MKFYEKVRWML317'
+    rapports = {lei: [('2021-12-31', 'u2021'), (u['fin_dans_la_liste'], 'u2025')]}
+    sortie, manques = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'u2021': {}, 'u2025': u['faits']}.get, {}, colonnes())
+    entree = sortie['ULVR.L']
+    ligne = dict(zip(colonnes(), entree['exercices'][-1]))
+    assert ligne['fin_exercice'] == '2025-12-31' and 'sans_ligne' not in entree and entree['devise'] == 'EUR'
+    assert ligne['net_m'] == 9469.0 and ligne['marge'] == round(9469 / 50503, 4) and ligne['dettes_m'] == 52884.0
+    assert ligne['croissance'] == round(50503 / 52479 - 1, 4)  # l'exercice précédent, d'après le même rapport
+    # le même exercice sous deux dates de la liste (cas construit) : une seule ligne 2025
+    rapports = {lei: [('2025-12-31', 'a'), (u['fin_dans_la_liste'], 'b')]}
+    sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'a': u['faits'], 'b': u['faits']}.get, {}, colonnes())
+    assert [l[0] for l in sortie['ULVR.L']['exercices']] == ['2025-12-31']
