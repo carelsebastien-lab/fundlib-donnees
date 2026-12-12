@@ -1,0 +1,19 @@
+{
+ "_note": "Extrait réduit : liste des rapports de filings.xbrl.org (LEI, nom, pays, fins d'exercice) et symboles Wikidata (symbole sans séparateur, pays de la bourse) -> LEI. Les LEI et symboles sont ceux des sociétés réelles citées.",
+ "lei": {
+  "635400BE9SBAG61DJ963": {"nom": "GRAFTON GROUP PUBLIC LIMITED COMPANY", "pays": ["GB"], "fins": ["2023-12-31", "2024-12-31", "2025-12-31"]},
+  "213800T8PC8Q4FYJZR07": {"nom": "ATLAS COPCO AKTIEBOLAG", "pays": ["SE"], "fins": ["2024-12-31", "2025-12-31"]},
+  "95980020140005757903": {"nom": "FERROVIAL SA", "pays": ["ES"], "fins": ["2021-12-31", "2022-12-31"]},
+  "213800EC7997ZBLZJH69": {"nom": "ROLLS-ROYCE HOLDINGS PLC", "pays": ["GB"], "fins": ["2024-12-31", "2025-12-31"]},
+  "X57JK1U580XATGR67572": {"nom": "ROLLS-ROYCE PLC", "pays": ["GB"], "fins": ["2024-12-31", "2025-12-31"]},
+  "2138007LH7OP4V112978": {"nom": "P/F BAKKAFROST", "pays": ["NO"], "fins": ["2025-12-31"]}
+ },
+ "tickers": [
+  ["GFTU", "GB", "635400BE9SBAG61DJ963"],
+  ["ATCO", "SE", "213800T8PC8Q4FYJZR07"],
+  ["FER", "ES", "95980020140005757903"],
+  ["RR", "GB", "213800EC7997ZBLZJH69"],
+  ["RR", "GB", "X57JK1U580XATGR67572"],
+  ["BAKKA", "DK", "2138007LH7OP4V112978"]
+ ]
+}

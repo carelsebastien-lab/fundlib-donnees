@@ -3,7 +3,8 @@
 
 1. La liste des rapports (filings.xbrl.org) : société (identifiant LEI), pays, fin d'exercice, adresse du fichier.
 2. Chaque société de la base (esef/societes-europe.csv) est reliée à son LEI : par son symbole boursier (Wikidata),
-   sinon par son nom (même nom officiel, une seule correspondance), jamais au hasard.
+   sinon par son nom (même nom officiel, une seule correspondance), sinon par son symbole sur la bourse de son suffixe
+   ou sans sa lettre de catégorie d'actions (lien_par_bourse), jamais au hasard.
 3. Pour chaque société reliée, les derniers rapports annuels : on n'en garde que les grandeurs utiles.
 
 Sortie : comptes-europe.json, même forme que comptes-us.json (ROIC, ROE, marges, croissance, dette, liquidité,
@@ -163,7 +164,7 @@ def relier(base, lei):
     par_nom = {}
     for ident, x in lei.items():
         par_nom.setdefault(nom_court(x['nom']), set()).add(ident)
-    liens, comment = {}, {'symbole': 0, 'nom': 0}
+    liens, comment = {}, {'symbole': 0, 'nom': 0, 'bourse': 0, 'categorie': 0}
     for symbole, nom, pays in base:
         racine = re.sub(r'[\s.\-_]', '', symbole.rsplit('.', 1)[0].upper())
         code = PAYS.get(pays)
@@ -176,8 +177,51 @@ def relier(base, lei):
         if len(candidats) == 1:
             liens[symbole] = next(iter(candidats))
             comment['nom'] += 1
-    print(f'{len(liens)} sociétés reliées sur {len(base)} (par symbole : {comment["symbole"]}, par nom : {comment["nom"]})', flush=True)
+            continue
+        ident, par = lien_par_bourse(symbole, tickers, lei)
+        if ident:
+            liens[symbole] = ident
+            comment[par] += 1
+    print(f'{len(liens)} sociétés reliées sur {len(base)} (par symbole : {comment["symbole"]}, par nom : {comment["nom"]}, '
+          f'par la bourse du suffixe : {comment["bourse"]}, sans la lettre de catégorie : {comment["categorie"]})', flush=True)
     return liens
+
+
+# Le pays de la bourse d'après le suffixe du symbole (.L : Londres, .ST : Stockholm…) ; les bourses nordiques notent la
+# catégorie d'actions d'une lettre après le symbole (ATCO-A, HEXA-B), que Wikidata omet souvent (ATCO).
+PAYS_SUFFIXE = {s: p for p, s in SUFFIXE_PAYS.items()}
+NORDIQUES = {'ST', 'CO', 'HE', 'OL'}
+
+
+def lien_par_bourse(symbole, tickers, lei, an=None):
+    """(LEI, 'bourse' ou 'categorie') ou (None, None), quand le symbole ne se relie ni dans le pays de la société ni par le nom.
+
+    1. le symbole sur une bourse du pays de son suffixe (une société immatriculée ailleurs que là où elle est cotée :
+       Grafton, irlandaise, cotée à Londres ; Bakkafrost, féroïenne, cotée à Oslo) ;
+    2. sur une bourse nordique, le symbole sans sa lettre de catégorie d'actions (ATCO-A : ATCO).
+    La preuve reste la même qu'au symbole : le symbole et le LEI d'une même fiche Wikidata, un seul LEI possible ; avec deux
+    sûretés de plus : la société dépose ses rapports dans le pays de cette bourse, et son dernier rapport a moins de deux
+    ans (un LEI d'avant une fusion, comme Ferrovial SA devenue Ferrovial SE, n'est pas pris)."""
+    an = an or date.today().year
+    if '.' not in symbole:
+        return None, None
+    racine, suffixe = symbole.rsplit('.', 1)
+    pays = PAYS_SUFFIXE.get(suffixe)
+    if not pays:
+        return None, None
+    essais = [(re.sub(r'[\s.\-_]', '', racine.upper()), 'bourse')]
+    categorie = re.fullmatch(r'(.+?)[\-\s]([A-D])', racine.upper())
+    if categorie and suffixe in NORDIQUES:
+        essais.append((re.sub(r'[\s.\-_]', '', categorie.group(1)), 'categorie'))
+    for cle, par in essais:
+        trouves = {x for x in tickers.get((cle, pays), set()) if x in lei}
+        if len(trouves) != 1:
+            continue
+        ident = next(iter(trouves))
+        fins = [r['fin'] for r in lei[ident]['rapports'] if r.get('fin')]
+        if pays in lei[ident]['pays'] and fins and int(max(fins)[:4]) >= an - 2:
+            return ident, par
+    return None, None
 
 
 # --- 3. les grandeurs d'un rapport --------------------------------------------------------------------------------
@@ -326,7 +370,7 @@ def ratios(n, p):
     loyers = v('loyers') if v('loyers') is not None else (v('loyers_lt') or 0) + (v('loyers_ct') or 0)
     taux = abs(v('impot')) / v('avant_impot') if v('impot') is not None and v('avant_impot') else None
     taux = min(max(taux, 0), 0.5) if taux is not None else 0.25
-    capital = (cp or 0) + dette - (v('tresorerie') or 0)  # sans les loyers, comme pour les sociétés américaines
+    capital = (cp or 0) + dette - (v('tresorerie') or 0) if cp is not None else 0  # sans les loyers, comme pour les sociétés américaines ; capitaux propres non lus : pas de ROIC
     invest = None
     if v('invest_corporels') is not None or v('invest_incorporels') is not None:
         invest = abs(v('invest_corporels') or 0) + abs(v('invest_incorporels') or 0)
