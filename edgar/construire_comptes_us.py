@@ -112,12 +112,17 @@ FUSIONS = []  # les bilans réunis sur deux dates voisines, pour le journal du r
 
 
 def preuve_meme_bilan(res, autre):
-    """La preuve que deux dates voisines portent le même bilan, ou None : deux postes communs non nuls de même valeur,
+    """La preuve que deux dates voisines portent le même bilan, ou None : deux postes communs non nuls, égaux d'une date
+    à l'autre, pris dans deux groupes différents (GROUPES_BILAN) et de valeurs différentes (deux étiquettes d'un même
+    groupe portent souvent un seul montant : dette à long terme et dette totale, trésorerie avec ou sans placements) ;
     ou un seul s'il n'est pas un compte rond (pas un multiple de 1 000 000) et pèse au moins 1 % de l'actif courant (à
     défaut du total du bilan, des capitaux propres) de la date voisine. Une seule valeur ronde peut coïncider par hasard."""
     egaux = sorted((g, x[0]) for g, x in res.items() if g in autre and x[0] == autre[g][0] and x[0] != 0)
-    if len(egaux) >= 2:
-        return egaux
+    groupe = {g: gr for gr in GROUPES_BILAN for g in gr}
+    for i, (g1, v1) in enumerate(egaux):
+        for g2, v2 in egaux[i + 1:]:
+            if groupe.get(g1, (g1,)) != groupe.get(g2, (g2,)) and v1 != v2:
+                return [(g1, v1), (g2, v2)]
     reference = next((abs(autre[g][0]) for g in ('actif_ct', 'actif_total', 'capitaux_propres') if g in autre and autre[g][0]), None)
     for g, valeur in egaux:
         if valeur % 1000000 != 0 and reference and abs(valeur) >= 0.01 * reference:

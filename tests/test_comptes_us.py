@@ -148,3 +148,39 @@ def test_comptes_us_sans_capitaux_propres_pas_de_roic(tmp_path, monkeypatch):
     # Hillman 2020 : le bilan voisin d'une autre entité n'est pas pris
     hl = c['HLMN']['2020-12-26']
     assert hl['actif_ct_m'] is None and hl['cp_m'] is None and hl['roic'] is None
+
+
+# Relecture N-3 : deux postes égaux ne prouvent rien s'ils sont du même groupe (un seul montant sous deux étiquettes) ou
+# de même valeur (cas construits).
+
+def test_deux_etiquettes_d_un_meme_montant_ne_prouvent_rien():
+    # une obligation de 500 000 000 portée en dette à long terme et en dette totale aux deux dates ; à la date voisine,
+    # les capitaux propres d'une autre entité (5 000 010, une société d'acquisition)
+    dates = {'2024-09-28': {'dette_lt': (500000000, 'LongTermDebtNoncurrent'), 'dette_totale': (500000000, 'LongTermDebt')},
+             '2024-09-30': {'capitaux_propres': (5000010, 'StockholdersEquity'), 'actif_ct': (1123244, 'AssetsCurrent'),
+                            'dette_lt': (500000000, 'LongTermDebtNoncurrent'), 'dette_totale': (500000000, 'LongTermDebt')}}
+    assert 'capitaux_propres' not in us.bilan_a_la_cloture(dates, '2024-09-28')
+
+
+def test_tresorerie_et_tresorerie_avec_placements_ne_prouvent_rien():
+    # le cas Magnera, avec en plus la trésorerie et placements égale à la trésorerie (230 000 000) aux deux dates
+    dates = {'2024-09-28': {'tresorerie': (230000000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'),
+                            'treso_et_placements': (230000000, 'CashCashEquivalentsAndShortTermInvestments')},
+             '2024-09-30': {'actif_ct': (586063000, 'AssetsCurrent'), 'tresorerie': (230000000, 'CashAndCashEquivalentsAtCarryingValue'),
+                            'treso_et_placements': (230000000, 'CashCashEquivalentsAndShortTermInvestments')}}
+    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2024-09-28')
+
+
+def test_deux_postes_de_meme_valeur_ne_prouvent_rien():
+    dates = {'2025-12-28': {'dette_totale': (5000000, 'LongTermDebt'), 'loyers': (5000000, 'OperatingLeaseLiability')},
+             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'dette_totale': (5000000, 'LongTermDebt'),
+                            'loyers': (5000000, 'OperatingLeaseLiability')}}
+    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2025-12-28')
+
+
+def test_deux_postes_d_un_meme_groupe_ne_prouvent_rien():
+    # dette à long terme et sa part à court terme, égales aux deux dates : un seul groupe (la dette), donc une seule preuve
+    dates = {'2024-09-28': {'dette_lt': (400000000, 'LongTermDebtNoncurrent'), 'dette_ct': (100000000, 'LongTermDebtCurrent')},
+             '2024-09-30': {'capitaux_propres': (5000010, 'StockholdersEquity'), 'actif_ct': (1123244, 'AssetsCurrent'),
+                            'dette_lt': (400000000, 'LongTermDebtNoncurrent'), 'dette_ct': (100000000, 'LongTermDebtCurrent')}}
+    assert 'capitaux_propres' not in us.bilan_a_la_cloture(dates, '2024-09-28')
