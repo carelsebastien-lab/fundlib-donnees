@@ -265,7 +265,10 @@ INSTANT = {
     'incorporels': ['ifrs-full:IntangibleAssetsOtherThanGoodwill'],
     'incorporels_et_ecart': ['ifrs-full:IntangibleAssetsAndGoodwill'],
     'dettes_totales': ['ifrs-full:Liabilities'],
-    'actif_total': ['ifrs-full:Assets'],
+    # sans total des dettes : dettes non courantes + courantes (bilans britanniques « actif net »), ou total du passif et
+    # des capitaux propres − capitaux propres (12/12/2026) ; ce sont les totaux du bilan publié, rien n'est estimé
+    'passif_nct': ['ifrs-full:NoncurrentLiabilities'],
+    'actif_total': ['ifrs-full:Assets', 'ifrs-full:EquityAndLiabilities'],
     'capitaux_totaux': ['ifrs-full:Equity'],
     'placements': ['ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents'],
     # méthodes publiées (Altman, Greenblatt) : résultats non distribués, immobilisations corporelles (essai 111)
@@ -401,6 +404,8 @@ def bilan_ifrs(n):
     dettes = v('dettes_totales')
     if dettes is None and v('actif_total') is not None and v('capitaux_totaux') is not None:
         dettes = v('actif_total') - v('capitaux_totaux')
+    if dettes is None and v('passif_ct') is not None and v('passif_nct') is not None:
+        dettes = v('passif_ct') + v('passif_nct')
     if v('emprunts') is not None:
         dette = v('emprunts')
     else:
@@ -481,7 +486,7 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin], 'esef4-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-gardees:]]
+        return [(fin, par_fin[fin], 'esef5-' + re.sub(r'[^A-Za-z0-9]+', '_', par_fin[fin]['json'])[-120:] + '.json') for fin in sorted(par_fin)[-gardees:]]
 
     # Les rapports se lisent à plusieurs en même temps (ESEF_FILS, 4 par défaut), et pas au-delà d'ESEF_MINUTES (300) :
     # ce qui n'est pas lu le sera au passage suivant (le cache est gardé d'un passage à l'autre), le fichier sort quand même.

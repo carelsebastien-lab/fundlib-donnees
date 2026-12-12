@@ -1,0 +1,10 @@
+{
+ "_note": "Extrait du rapport annuel ESEF de BT Group plc, exercice clos le 31/03/2026 (filings.xbrl.org, LEI 213800LRO7NS5CYQMN21), au format de construire_comptes_europe.extraire : le bilan ne balise ni le total des dettes ni le total de l'actif ; dettes courantes et non courantes, oui. Capitaux propres + dettes non courantes = actif moins dettes courantes (41 567 M£).",
+ "faits": {
+  "ifrs-full:CurrentLiabilities": {"2026-04-01T00:00:00": 8409000000.0},
+  "ifrs-full:NoncurrentLiabilities": {"2026-04-01T00:00:00": 29003000000.0},
+  "ifrs-full:Equity": {"2026-04-01T00:00:00": 12564000000.0},
+  "ifrs-full:BasicEarningsLossPerShare": {"2025-04-01T00:00:00/2026-04-01T00:00:00": 0.110},
+  "_devise": "GBP"
+ }
+}

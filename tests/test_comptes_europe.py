@@ -6,6 +6,7 @@ Chaque correspondance ajoutée a son cas, et au moins un cas où le chiffre doit
 jamais deviné.
 """
 import json, os, sys
+from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -61,3 +62,28 @@ def test_ifrs_sans_capitaux_propres_pas_de_roic():
     n['capitaux_propres'] = 400.0
     r = dict(zip([c for c, _, _ in eu.CODES], eu.ratios(n, {})))
     assert r['roic'] == round(80 * 0.75 / (400 + 200 - 30), 4)
+
+
+def test_total_des_dettes_par_les_dettes_courantes_et_non_courantes():
+    # BT Group, exercice clos le 31/03/2026 : ni Liabilities ni Assets balisés ; dettes courantes + non courantes
+    d = charger('esef_bt_2026.json')['faits']
+    g = eu.grandeurs(d, date(2026, 3, 31))['N']
+    _, montants = eu.bilan_ifrs(g)
+    m = dict(zip(eu.MONTANTS, montants))
+    assert m['dettes_m'] == round((8409000000 + 29003000000) / 1e6, 3)
+    # le nombre d'actions reste vide : BPA balisé, mais pas le résultat part du groupe (rien n'est deviné)
+    assert m['actions_m'] is None
+
+
+def test_total_des_dettes_par_le_total_du_passif():
+    n = {'capitaux_totaux': 400.0, 'actif_total': 1000.0}
+    assert dict(zip(eu.MONTANTS, eu.bilan_ifrs(n)[1]))['dettes_m'] == round(600 / 1e6, 3)
+    # sans aucun total : vide
+    assert dict(zip(eu.MONTANTS, eu.bilan_ifrs({'passif_ct': 300.0, 'capitaux_totaux': 400.0})[1]))['dettes_m'] is None
+
+
+def test_total_du_bilan_par_le_total_du_passif_et_des_capitaux_propres():
+    faits = {'ifrs-full:EquityAndLiabilities': {'2026-01-01T00:00:00': 1000.0}, 'ifrs-full:Equity': {'2026-01-01T00:00:00': 400.0}}
+    g = eu.grandeurs(faits, date(2025, 12, 31))['N']
+    assert g['actif_total'] == 1000.0
+    assert dict(zip(eu.MONTANTS, eu.bilan_ifrs(g)[1]))['dettes_m'] == round(600 / 1e6, 3)
