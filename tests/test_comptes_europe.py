@@ -406,3 +406,73 @@ def test_unilever_retrouve_son_exercice_2025():
     rapports = {lei: [('2025-12-31', 'a'), (u['fin_dans_la_liste'], 'b')]}
     sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'a': u['faits'], 'b': u['faits']}.get, {}, colonnes())
     assert [l[0] for l in sortie['ULVR.L']['exercices']] == ['2025-12-31']
+
+
+# --- Relecture N-5 : un rapport intermédiaire ne prend jamais la place du rapport annuel ----------------------------
+# Rapports intermédiaires construits à partir des faits réels d'Unilever 2025 (filings.xbrl.org refusait les demandes
+# au moment de ces tests) : ce ne sont pas des rapports publiés.
+
+def semestriel_construit():
+    """Un rapport semestriel classé au 30/06/2026 : le premier semestre 2026, les bilans au 30/06 et au 31/12/2025, et la
+    colonne « exercice 2025 » reprise en comparaison (pratique courante)."""
+    u = charger('esef_ulvr_2025.json')['faits']
+    an_2025 = '2025-01-01T00:00:00/2026-01-01T00:00:00'
+    s1 = '2026-01-01T00:00:00/2026-07-01T00:00:00'
+    return {
+        'ifrs-full:Revenue': {s1: 24800000000.0, an_2025: u['ifrs-full:Revenue'][an_2025]},
+        'ifrs-full:ProfitLossAttributableToOwnersOfParent': {s1: 3100000000.0, an_2025: u['ifrs-full:ProfitLossAttributableToOwnersOfParent'][an_2025]},
+        'ifrs-full:ProfitLossFromOperatingActivities': {s1: 4500000000.0, an_2025: u['ifrs-full:ProfitLossFromOperatingActivities'][an_2025]},
+        'ifrs-full:Equity': {'2026-07-01T00:00:00': 18000000000.0, '2026-01-01T00:00:00': u['ifrs-full:Equity']['2026-01-01T00:00:00']},
+        'ifrs-full:CashAndCashEquivalents': {'2026-07-01T00:00:00': 3500000000.0, '2026-01-01T00:00:00': u['ifrs-full:CashAndCashEquivalents']['2026-01-01T00:00:00']},
+        '_devise': 'EUR',
+    }
+
+
+def test_rapport_intermediaire_garde_sa_date():
+    # une période du rapport finit à la date de la liste : la date n'est pas changée (Unilever, lui, n'en a aucune au 12/02)
+    assert eu.fin_exercice(semestriel_construit(), '2026-06-30') == '2026-06-30'
+    u = charger('esef_ulvr_2025.json')
+    assert eu.fin_exercice(u['faits'], u['fin_dans_la_liste']) == '2025-12-31'
+
+
+def test_rapport_intermediaire_ne_remplace_pas_la_ligne_annuelle_et_n_est_pas_signale():
+    u = charger('esef_ulvr_2025.json')['faits']
+    lei = '549300MKFYEKVRWML317'
+    societe = [('ULVR.L', lei, 'Unilever PLC', False)]
+    annuel_seul, _ = eu.assembler(societe, {lei: [('2025-12-31', 'a')]}.get, {'a': u}.get, {}, colonnes())
+    rapports = {lei: [('2025-12-31', 'a'), ('2026-06-30', 's')]}
+    sortie, manques = eu.assembler(societe, rapports.get, {'a': u, 's': semestriel_construit()}.get, {}, colonnes())
+    # la ligne 2025 reste celle du rapport annuel ; le semestriel, dernier de la liste, n'est ni une ligne ni « sans_ligne »
+    assert sortie['ULVR.L'] == annuel_seul['ULVR.L']
+    assert 'ULVR.L' not in manques or manques['ULVR.L']['raison'] == 'incomplet'
+
+
+def test_un_rapport_date_d_apres_ses_faits_ne_remplace_jamais_le_rapport_annuel():
+    # même exercice 2025 : le rapport annuel classé au 31/12/2025 et un rapport classé au 12/02/2026 (daté d'après ses
+    # faits) aux chiffres différents (cas construit) : le rapport annuel reste, même s'il vient avant dans la liste
+    u = charger('esef_ulvr_2025.json')['faits']
+    autre = dict(u, **{'ifrs-full:Revenue': {k: v + 1000000000.0 for k, v in u['ifrs-full:Revenue'].items()}})
+    lei = '549300MKFYEKVRWML317'
+    rapports = {lei: [('2025-12-31', 'annuel'), ('2026-02-12', 'publie_le_12_02')]}
+    sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'annuel': u, 'publie_le_12_02': autre}.get, {}, colonnes())
+    ligne = dict(zip(colonnes(), sortie['ULVR.L']['exercices'][-1]))
+    assert ligne['fin_exercice'] == '2025-12-31' and ligne['marge'] == round(9469 / 50503, 4)
+
+
+def test_fin_d_exercice_par_la_majorite_des_faits():
+    # un seul fait annuel égaré finissant le 31/01/2026 ne fait pas la fin d'exercice (cas construit sur Unilever)
+    u = charger('esef_ulvr_2025.json')
+    faits = dict(u['faits'], **{'ifrs-full:DividendsPaidClassifiedAsFinancingActivities': {'2025-02-01T00:00:00/2026-02-01T00:00:00': 1.0}})
+    assert eu.fin_exercice(faits, u['fin_dans_la_liste']) == '2025-12-31'
+
+
+def test_deux_rapports_dates_d_apres_leurs_faits_le_plus_recent_l_emporte():
+    # même exercice 2025, deux rapports classés à leur date de publication (cas construit : un rapport puis sa
+    # correction) : le plus récent de la liste donne la ligne
+    u = charger('esef_ulvr_2025.json')['faits']
+    corrige = dict(u, **{'ifrs-full:Revenue': {k: v + 1000000000.0 for k, v in u['ifrs-full:Revenue'].items()}})
+    lei = '549300MKFYEKVRWML317'
+    rapports = {lei: [('2026-02-10', 'premier'), ('2026-02-12', 'corrige')]}
+    sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'premier': u, 'corrige': corrige}.get, {}, colonnes())
+    ligne = dict(zip(colonnes(), sortie['ULVR.L']['exercices'][-1]))
+    assert ligne['fin_exercice'] == '2025-12-31' and ligne['marge'] == round(9469 / 51503, 4)

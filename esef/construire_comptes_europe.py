@@ -534,28 +534,49 @@ def dans_l_ordre(entree, colonnes_avant, colonnes):
     return dict(entree, exercices=[[None if i is None else ligne[i] for i in rang] for ligne in entree['exercices']])
 
 
-def fin_exercice(faits, fin_liste):
-    """La fin de l'exercice d'un rapport, d'après ses propres faits : la dernière fin des périodes d'environ un an qui
-    portent au moins la moitié des faits annuels de la fin la plus fournie. filings.xbrl.org date parfois un rapport du
-    jour de sa publication (Unilever : rapport 2025 classé au 12/02/2026). La fin de la liste reste si les faits n'en
-    donnent pas, si elle est déjà à 3 jours près, ou si la fin trouvée n'est pas dans l'année qui précède."""
-    comptes = {}
+def fins_des_periodes(faits):
+    """{fin de période (date) : (nombre de faits, dont d'environ un an)} ; durées et dates de bilan (fins exclues dans
+    les rapports : le jour d'avant)."""
+    fins = {}
     for c, periodes in faits.items():
         if c.startswith('_'):
             continue
         for periode in periodes:
-            if '/' in periode:
-                debut, fin_p = periode.split('/')
-                if 350 <= (jour(fin_p) - jour(debut)).days <= 380:
-                    comptes[fin_p] = comptes.get(fin_p, 0) + 1
-    if not comptes:
-        return fin_liste
-    plus = max(comptes.values())
-    trouvee = jour(max(f for f, n in comptes.items() if 2 * n >= plus)) - timedelta(days=1)  # périodes à fin exclue
+            debut, _, fin_p = periode.rpartition('/')
+            f = jour(fin_p) - timedelta(days=1)
+            n, annuels = fins.get(f, (0, 0))
+            fins[f] = (n + 1, annuels + (1 if debut and 350 <= (jour(fin_p) - jour(debut)).days <= 380 else 0))
+    return fins
+
+
+def a_la_date(fins, jour_liste):
+    return [f for f in fins if abs((f - jour_liste).days) <= 3]
+
+
+def fin_exercice(faits, fin_liste):
+    """La fin de l'exercice d'un rapport. filings.xbrl.org date parfois un rapport du jour de sa publication (Unilever :
+    rapport 2025 classé au 12/02/2026). La date de la liste n'est changée que si **aucune** période du rapport (durée ou
+    date de bilan) ne finit à cette date, à 3 jours près : un rapport semestriel ou de transition garde la sienne. Elle
+    devient alors la dernière fin des périodes d'environ un an qui portent au moins la moitié des faits annuels de la fin
+    la plus fournie, si elle tombe dans l'année qui précède la date de la liste."""
+    fins = fins_des_periodes(faits)
     liste = date.fromisoformat(fin_liste[:10])
-    if abs((trouvee - liste).days) <= 3 or not 0 < (liste - trouvee).days <= 366:
+    annuelles = {f: annuels for f, (_, annuels) in fins.items() if annuels}
+    if a_la_date(fins, liste) or not annuelles:
+        return fin_liste
+    plus = max(annuelles.values())
+    trouvee = max(f for f, n in annuelles.items() if 2 * n >= plus)
+    if not 0 < (liste - trouvee).days <= 366:
         return fin_liste
     return trouvee.isoformat()
+
+
+def est_intermediaire(faits, fin_liste):
+    """Un rapport intermédiaire (semestre, trimestre, exercice de transition) : des périodes finissent à sa date, mais
+    aucune d'environ un an. Ce n'est pas un rapport annuel : il ne donne pas de ligne, et ce n'est pas une anomalie."""
+    fins = fins_des_periodes(faits)
+    proches = a_la_date(fins, date.fromisoformat(fin_liste[:10]))
+    return bool(proches) and not any(fins[f][1] for f in proches)
 
 
 def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None):
@@ -564,7 +585,8 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
     societes : [(symbole, LEI, nom, ajoutée)] ; rapports_de(LEI) : [(fin, adresse)] du plus ancien au plus récent ;
     lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié,
     dont les colonnes sont colonnes_precedentes (les colonnes actuelles si None).
-    La fin d'exercice d'un rapport lu vient de ses faits (fin_exercice). Deux marques, deux causes :
+    La fin d'exercice d'un rapport lu vient de ses faits quand la liste le date autrement (fin_exercice) ; un tel rapport
+    ne remplace jamais le rapport annuel du même exercice ; un rapport intermédiaire est passé. Deux marques, deux causes :
     - « non_relu » : un rapport n'a pas pu être lu (réseau, réponse vide) ; relancer le robot peut suffire ;
     - « sans_ligne » : le dernier rapport est lu mais ne donne aucune ligne (ni chiffre d'affaires ni bénéfice) ; la cause
       est dans le rapport ou dans les règles du lecteur, relancer ne change rien.
@@ -581,14 +603,19 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             if faits is None:
                 non_lus.append(fin_liste)
                 continue
+            if est_intermediaire(faits, fin_liste):
+                continue  # un rapport semestriel ou trimestriel : pas un exercice annuel, rien à signaler
             fin = fin_exercice(faits, fin_liste)
             g = grandeurs(faits, date.fromisoformat(fin))
             if fin_liste == liste[-1][0] and 'ca' not in g['N'] and 'net' not in g['N']:
                 sans_ligne.append(fin_liste)  # le dernier rapport, lu, sans chiffre d'affaires ni bénéfice
                 continue
-            lus[fin] = g  # deux rapports du même exercice : le plus récent de la liste
+            annuel = fin == fin_liste  # la liste le date de la fin de son exercice : le rapport annuel
+            if fin in lus and lus[fin][1] and not annuel:
+                continue  # un rapport daté d'après ses faits ne remplace jamais le rapport annuel du même exercice
+            lus[fin] = (g, annuel)  # sinon, deux rapports du même exercice : le plus récent de la liste
             devise = faits.get('_devise') or devise
-        lus = sorted(lus.items())
+        lus = sorted((fin, g) for fin, (g, _) in lus.items())
         marques = {k: x for k, x in (('non_relu', non_lus), ('sans_ligne', sans_ligne)) if x}
         if marques:
             if not ajoutee:
