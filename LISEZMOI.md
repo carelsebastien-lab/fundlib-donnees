@@ -14,7 +14,8 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
 - Le bilan est lu à la date de clôture de l'exercice. Quand cette date ne porte aucun total du bilan (exercices de 52 ou
   53 semaines, balisés parfois à un jour voisin), les postes d'**une** date voisine (10 jours au plus) sont repris
-  seulement si les deux dates ont deux postes communs non nuls de même valeur, ou un seul qui n'est pas un compte rond
+  seulement si les deux dates ont deux postes communs non nuls de même valeur, pris dans deux groupes différents (la
+  dette, les loyers, la trésorerie…) et de valeurs différentes, ou un seul qui n'est pas un compte rond
   (multiple d'un million) et pèse au moins 1 % de l'actif courant : la preuve que c'est le même bilan (12/12/2026).
   Chaque bilan ainsi réuni est écrit dans le journal du robot (« bilan réuni »).
 - Pas de ROIC quand les capitaux propres ne sont pas lus (aux États-Unis comme en Europe) : ils comptaient pour zéro
@@ -42,8 +43,10 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - Publication (12/12/2026) : les rapports lus sont gardés en entier dans le cache du robot (faits numériques sans
   dimension, « esefb- ») ; une nouvelle règle de lecture ne demande donc pas de tout relire. Une société dont un rapport
   n'a pas pu être lu garde ses comptes déjà publiés, marqués `non_relu` (les exercices non lus ; raison
-  `rapport_non_lu` dans `manques-europe.json`), et le contrôle du lundi le signale ; jamais un exercice plus ancien
-  présenté comme le dernier. Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
+  `rapport_non_lu` dans `manques-europe.json`), remis dans l'ordre des colonnes actuelles (s'il lui en manque une, rien
+  n'est publié et le robot échoue), et le contrôle du lundi le signale ; jamais un exercice plus ancien présenté comme
+  le dernier. Une réponse vide ou illisible n'est pas gardée en cache et compte comme non lue, comme un dernier rapport
+  sans chiffre d'affaires ni bénéfice. Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
   n'est publié (les trois fichiers restent) et le robot échoue.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
