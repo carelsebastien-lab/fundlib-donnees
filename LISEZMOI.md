@@ -12,6 +12,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - `fiches-us.json` : fiche d'identité de chaque société (présentation en français, création, siège, salariés, secteur, site).
   Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
+- Le bilan est lu à la date de clôture de l'exercice. Quand cette date ne porte aucun total du bilan (exercices de 52 ou
+  53 semaines, balisés parfois à un jour voisin), les postes d'une date voisine (10 jours au plus) sont repris seulement
+  si un poste commun a la même valeur aux deux dates : la preuve que c'est le même bilan (12/12/2026).
+- Pas de ROIC quand les capitaux propres ne sont pas lus (aux États-Unis comme en Europe) : ils comptaient pour zéro
+  avant le 12/12/2026.
 - Sociétés étrangères cotées à New York (11/12/2026) : celles qui déposent un rapport 20-F ou 40-F (ASML, TSMC, Novo
   Nordisk, SAP, Toyota…) sont ajoutées par `edgar/construire_comptes_etrangers.py`, dans leur devise (`devise`,
   `normes`, `etranger`) ; leur nombre d'actions (`actions_m`) est laissé vide, car une action cotée à New York représente
@@ -21,6 +26,14 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes
   colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,
   Pologne, Royaume-Uni ; Allemagne, Irlande et Suisse n'y publient pas.
+- Une société de la base est reliée à ses rapports par son identifiant LEI : son symbole boursier sur une bourse de son
+  pays (Wikidata), sinon son nom officiel (une seule correspondance), sinon (12/12/2026) son symbole sur la bourse de son
+  suffixe (Grafton, irlandaise, cotée à Londres) ou, sur les bourses nordiques, son symbole sans la lettre de catégorie
+  d'actions (ATCO-A : ATCO), à condition qu'un seul LEI corresponde, que la société dépose ses rapports dans le pays de
+  cette bourse et que son dernier rapport ait moins de deux ans. Jamais sur un nom seulement ressemblant.
+- Total des dettes (`dettes_m`) : le total balisé ; sinon total de l'actif (ou du passif et des capitaux propres) moins
+  les capitaux propres ; sinon (12/12/2026) dettes courantes + dettes non courantes, comme dans les bilans britanniques
+  présentés en « actif net ». Ce sont toujours des totaux publiés dans le bilan.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
 
@@ -41,6 +54,11 @@ sont laissés de côté. Sert à remplir l'onglet `Appli_base` d'une feuille Goo
 
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
 Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que deviné.
+
+## Tests des lecteurs
+
+`python3 -m pytest tests/` : les règles de lecture des comptes (EDGAR, ESEF) sur de petits extraits réels des sources
+(`tests/donnees/`), dont des cas où le chiffre doit rester vide.
 
 ## Contrôle de la semaine
 
