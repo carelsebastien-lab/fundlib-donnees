@@ -37,10 +37,10 @@ def bilans_de(frames, cik):
     return dates
 
 
-def test_bilan_balise_a_deux_jours_voisins_est_reuni():
+def test_bilan_balise_a_deux_jours_voisins_est_reuni(capsys):
     # YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1, actif courant et capitaux propres du 2/1 ;
-    # la dette à long terme (68 301 000 $) est la même aux deux dates : c'est le même bilan.
-    b = us.bilan_a_la_cloture(bilans_de(charger('edgar_frames.json')['frames'], 1670592), '2026-01-03')
+    # la dette à long terme (68 301 000 $, pas un compte rond, plus de 1 % de l'actif courant) est la même aux deux dates
+    b = us.bilan_a_la_cloture(bilans_de(charger('edgar_frames.json')['frames'], 1670592), '2026-01-03', cik=1670592)
     assert b['actif_ct'] == (660326000, 'AssetsCurrent')
     assert b['passif_ct'] == (334339000, 'LiabilitiesCurrent')
     assert b['capitaux_propres'] == (650276000, 'StockholdersEquity')
@@ -49,6 +49,9 @@ def test_bilan_balise_a_deux_jours_voisins_est_reuni():
     assert b['dette_ct'] == (4219000, 'LongTermDebtCurrent')
     assert b['loyers'] == (154989000, 'OperatingLeaseLiability')
     assert 'loyers_lt' not in b  # le groupe des loyers vient tout entier du 3/1
+    # chaque fusion est écrite dans le journal du robot : CIK, clôture, date voisine, preuve
+    journal = capsys.readouterr().out
+    assert 'bilan réuni' in journal and '1670592' in journal and '2026-01-02' in journal and '68301000' in journal
 
 
 def test_bilan_voisin_d_une_autre_entite_reste_vide():
@@ -67,6 +70,42 @@ def test_bilan_de_la_date_exacte_avec_ses_totaux_inchange():
     # sans date exacte : la plus proche, comme avant
     assert us.bilan_a_la_cloture(dates, '2024-09-27') == dates['2024-09-28']
     assert us.bilan_a_la_cloture(dates, '2024-08-01') == {}
+
+
+# Cas construits (valeurs inventées, sauf le premier, tiré de Magnera : entité reprise au 28/9/2024, Glatfelter au 30/9/2024)
+
+def test_deux_bilans_differents_avec_la_meme_tresorerie_ronde_ne_sont_pas_reunis():
+    # sans total au 28/9, la seule trésorerie égale (230 000 000, un compte rond) ne prouve pas que c'est le même bilan
+    dates = {'2024-09-28': {'tresorerie': (230000000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'),
+                            'loyers_ct': (11000000, 'OperatingLeaseLiabilityCurrent')},
+             '2024-09-30': {'actif_ct': (586063000, 'AssetsCurrent'), 'capitaux_propres': (206700000, 'StockholdersEquity'),
+                            'tresorerie': (230000000, 'CashAndCashEquivalentsAtCarryingValue')}}
+    assert us.bilan_a_la_cloture(dates, '2024-09-28') == dates['2024-09-28']
+
+
+def test_preuve_trop_petite_pas_de_fusion():
+    # une valeur égale mais négligeable (moins de 1 % de l'actif courant repris) ne prouve rien
+    dates = {'2025-12-28': {'credit_bail': (1234567, 'FinanceLeaseLiability')},
+             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'credit_bail': (1234567, 'FinanceLeaseLiability')}}
+    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2025-12-28')
+
+
+def test_deux_postes_egaux_suffisent_meme_ronds():
+    dates = {'2025-12-28': {'dette_totale': (5000000, 'LongTermDebt'), 'loyers': (3000000, 'OperatingLeaseLiability')},
+             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'dette_totale': (5000000, 'LongTermDebt'),
+                            'loyers': (3000000, 'OperatingLeaseLiability')}}
+    assert us.bilan_a_la_cloture(dates, '2025-12-28')['actif_ct'] == (900000000, 'AssetsCurrent')
+
+
+def test_une_seule_date_voisine():
+    # la première date voisine qui prouve le même bilan est reprise (ici deux postes égaux) ; une deuxième ne l'est jamais
+    dates = {'2025-12-28': {'dette_totale': (7654321, 'LongTermDebt'), 'loyers': (2345678, 'OperatingLeaseLiability')},
+             '2025-12-30': {'credit_bail': (111111, 'FinanceLeaseLiability'), 'dette_totale': (7654321, 'LongTermDebt'),
+                            'loyers': (2345678, 'OperatingLeaseLiability')},
+             '2026-01-02': {'actif_ct': (90000000, 'AssetsCurrent'), 'dette_totale': (7654321, 'LongTermDebt'),
+                            'loyers': (2345678, 'OperatingLeaseLiability')}}
+    b = us.bilan_a_la_cloture(dates, '2025-12-28')
+    assert 'credit_bail' in b and 'actif_ct' not in b
 
 
 def comptes_us(tmp_path, monkeypatch):

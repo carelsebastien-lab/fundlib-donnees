@@ -108,35 +108,59 @@ GROUPES_BILAN = [
 TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 'actif_total', 'dettes_totales', 'passif_total'}
 
 
-def bilan_a_la_cloture(dates, fin):
+FUSIONS = []  # les bilans réunis sur deux dates voisines, pour le journal du robot
+
+
+def preuve_meme_bilan(res, autre):
+    """La preuve que deux dates voisines portent le même bilan, ou None : deux postes communs non nuls de même valeur,
+    ou un seul s'il n'est pas un compte rond (pas un multiple de 1 000 000) et pèse au moins 1 % de l'actif courant (à
+    défaut du total du bilan, des capitaux propres) de la date voisine. Une seule valeur ronde peut coïncider par hasard."""
+    egaux = sorted((g, x[0]) for g, x in res.items() if g in autre and x[0] == autre[g][0] and x[0] != 0)
+    if len(egaux) >= 2:
+        return egaux
+    reference = next((abs(autre[g][0]) for g in ('actif_ct', 'actif_total', 'capitaux_propres') if g in autre and autre[g][0]), None)
+    for g, valeur in egaux:
+        if valeur % 1000000 != 0 and reference and abs(valeur) >= 0.01 * reference:
+            return [(g, valeur)]
+    return None
+
+
+def bilan_a_la_cloture(dates, fin, cik=None):
     """Le bilan de la clôture `fin` : dates = {date: {grandeur: (valeur, étiquette)}} d'une société.
 
-    Comme avant le 12/12/2026 : les postes de la date de clôture, sinon de la date la plus proche à 10 jours près. Un
-    même bilan est parfois balisé à deux jours voisins selon les postes, surtout pour les exercices de 52 ou 53 semaines
-    (YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1, actif courant et capitaux propres du 2/1) : quand la
-    première date ne porte aucun des totaux du bilan (TOTAUX_BILAN), les postes manquants sont pris à une date voisine,
-    seulement si les deux dates ont au moins un poste en commun, non nul et de même valeur au dollar près (la preuve que
-    c'est le même bilan : autour d'une fusion, le bilan voisin peut être celui d'une autre entité, comme une société
-    d'acquisition avant son rapprochement). Les postes qui se combinent (GROUPES_BILAN) viennent d'une même date."""
+    Comme avant le 12/12/2026 : les postes de la date de clôture, sinon de la date la plus proche à 10 jours près (à
+    égale distance, la date la plus ancienne). Un même bilan est parfois balisé à deux jours voisins selon les postes,
+    surtout pour les exercices de 52 ou 53 semaines (YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1,
+    actif courant et capitaux propres du 2/1) : quand la première date ne porte aucun des totaux du bilan (TOTAUX_BILAN),
+    les postes manquants sont pris à **une seule** date voisine, celle, la plus proche, que preuve_meme_bilan() relie à
+    la première (autour d'une fusion, le bilan voisin peut être celui d'une autre entité). Les postes qui se combinent
+    (GROUPES_BILAN) viennent d'une même date. Chaque fusion est écrite dans le journal du robot."""
     f = date.fromisoformat(fin)
     proches = sorted((d for d in dates if abs((date.fromisoformat(d) - f).days) <= 10),
                      key=lambda d: (abs((date.fromisoformat(d) - f).days), d))
     if not proches:
         return {}
     res = dict(dates[proches[0]])
+    if TOTAUX_BILAN & set(res):
+        return res
     groupe = {g: set(gr) for gr in GROUPES_BILAN for g in gr}
     for d in proches[1:]:
-        if TOTAUX_BILAN & set(res):
-            break
         autre = dates[d]
-        if not any(g in autre and x[0] == autre[g][0] and x[0] != 0 for g, x in res.items()):
+        preuve = preuve_meme_bilan(res, autre)
+        if not preuve:
             continue  # rien ne prouve que c'est le même bilan
         pris = set().union(*(groupe.get(g, {g}) for g in res))
+        repris = []
         for g in autre:
             if g not in pris:
                 membres = groupe.get(g, {g})
                 res.update({m: autre[m] for m in membres if m in autre})
+                repris += sorted(m for m in membres if m in autre)
                 pris |= membres
+        FUSIONS.append((cik, fin, d))
+        print(f'bilan réuni : CIK {cik}, clôture {fin} ({proches[0]}), postes repris du {d} : {", ".join(repris) or "aucun"} ; '
+              f'preuve : {", ".join(f"{g} = {v:.0f}" for g, v in preuve)}', flush=True)
+        break  # une seule date voisine
     return res
 
 
@@ -237,7 +261,7 @@ def main():
                             bilans.setdefault(f['cik'], {}).setdefault(f['end'], {})[g] = (f['val'], e)
 
     def bilan_a(cik, fin):
-        return bilan_a_la_cloture(bilans.get(cik, {}), fin)
+        return bilan_a_la_cloture(bilans.get(cik, {}), fin, cik)
 
     sortie, manques = {}, {}
     colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
@@ -343,7 +367,8 @@ def main():
     chemin = os.path.join(RACINE, 'comptes-us.json')
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
-    print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {len(remplacement)} anciens numéros repris')
+    print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {len(remplacement)} anciens numéros repris, '
+          f'{len(FUSIONS)} bilans réunis sur deux dates voisines (détail plus haut, « bilan réuni »)')
     ecrire_manques(os.path.join(RACINE, 'manques-us.json'), 'SEC EDGAR (frames XBRL)', manques)
     print(f'{len(manques)} sociétés avec des manques (manques-us.json)')
 
