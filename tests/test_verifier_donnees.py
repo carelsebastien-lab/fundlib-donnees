@@ -10,3 +10,12 @@ def test_societes_gardees_signalees():
     points = v.points_rapports_non_lus('comptes-europe.json', d)
     assert len(points) == 1 and 'TSCO.L' in points[0] and '1 société' in points[0]
     assert v.points_rapports_non_lus('comptes-europe.json', {'societes': {'WPP.L': {'exercices': []}}}) == []
+
+
+def test_controle_du_lundi_branche_sur_non_relu(tmp_path, monkeypatch):
+    (tmp_path / 'comptes-europe.json').write_text(
+        '{"prepare_le": "2026-12-12", "colonnes": [], "societes": {"TSCO.L": {"non_relu": ["2026-02-28"], "exercices": []}}}')
+    monkeypatch.setattr(v, 'RACINE', str(tmp_path))
+    monkeypatch.setattr(v.subprocess, 'run', lambda *a, **k: type('R', (), {'stdout': '[]'})())
+    v.main()
+    assert 'TSCO.L' in (tmp_path / 'controle.md').read_text()

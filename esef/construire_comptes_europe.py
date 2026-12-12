@@ -346,7 +346,9 @@ def extraire(url_json, lire_si_absent=True):
     if not lire_si_absent:
         if os.path.exists(chemin_ancien):
             with open(chemin_ancien) as f:
-                return json.load(f)
+                ancien = json.load(f)
+            # l'ancien lecteur gardait {} pour une réponse vide (404) ou illisible : ce n'est pas un rapport lu
+            return ancien if any(not k.startswith('_') for k in ancien) else None
         return None
     try:
         # un nom de fichier peut contenir une espace : l'adresse est encodée
@@ -359,7 +361,12 @@ def extraire(url_json, lire_si_absent=True):
     if TELECHARGES[0] % 50 == 0:
         print(f'{TELECHARGES[0]} rapports lus ({time.strftime("%H:%M:%S")})', flush=True)
     time.sleep(0.3)
-    resume = resume_du_rapport(brut)  # une réponse vide (404) ou illisible : un rapport lu, sans faits
+    resume = resume_du_rapport(brut)
+    if not resume:
+        # une réponse vide (404), une page qui n'est pas du xBRL-JSON, un rapport sans aucun fait : non lu, et rien n'est
+        # mis en cache (le cache est gardé d'un passage à l'autre : il serait pris pour un rapport lu, à jamais)
+        print(f'rapport vide ou illisible, passé : {url_json[-60:]}', flush=True)
+        return None
     provisoire = f'{chemin_brut}.{os.getpid()}.{time.monotonic_ns()}'
     os.makedirs(CACHE, exist_ok=True)
     with gzip.open(provisoire, 'wt') as f:
@@ -511,29 +518,53 @@ def lignes_societe(lus):
 TOLERANCE_PUBLICATION = 0.02  # au-delà de 2 % de sociétés en moins qu'au fichier publié, rien n'est publié
 
 
-def assembler(societes, rapports_de, lire, precedent, colonnes):
+class ColonnesIncompatibles(Exception):
+    """Une entrée publiée à garder n'a pas toutes les colonnes actuelles : la publier la décalerait."""
+
+
+def dans_l_ordre(entree, colonnes_avant, colonnes):
+    """L'entrée publiée, ses lignes remises dans l'ordre des colonnes actuelles, par nom de colonne."""
+    if colonnes_avant == colonnes:
+        return entree
+    absentes = [c for c in colonnes if c not in colonnes_avant]
+    if absentes:
+        raise ColonnesIncompatibles(f'colonnes absentes du fichier publié : {", ".join(absentes)}')
+    rang = [colonnes_avant.index(c) for c in colonnes]
+    return dict(entree, exercices=[[ligne[i] for i in rang] for ligne in entree['exercices']])
+
+
+def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None):
     """Les comptes et les manques, société par société.
 
     societes : [(symbole, LEI, nom, ajoutée)] ; rapports_de(LEI) : [(fin, adresse)] du plus ancien au plus récent ;
-    lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié.
-    Une société dont un rapport n'a pas pu être lu garde son entrée publiée, marquée « non_relu » (les exercices non lus) ;
-    sans entrée publiée, elle n'est publiée que si son dernier rapport est lu : jamais un exercice dépassé présenté comme
-    le dernier. Les manques ne sont recensés que pour la base livrée."""
+    lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié,
+    dont les colonnes sont colonnes_precedentes (les colonnes actuelles si None).
+    Une société dont un rapport n'a pas pu être lu garde son entrée publiée, remise dans l'ordre des colonnes actuelles et
+    marquée « non_relu » (les exercices non lus) ; s'il lui manque une colonne actuelle, ColonnesIncompatibles. Le dernier
+    rapport compte comme non lu quand il ne donne aucune ligne (ni chiffre d'affaires ni bénéfice). Sans entrée publiée,
+    une société n'est publiée que si son dernier rapport est lu : jamais un exercice dépassé présenté comme le dernier.
+    Les manques ne sont recensés que pour la base livrée."""
+    colonnes_precedentes = colonnes_precedentes or colonnes
     sortie, manques = {}, {}
     for symbole, ident, nom, ajoutee in societes:
         lus, non_lus, devise = [], [], None
-        for fin, adresse in rapports_de(ident) or []:
+        liste = rapports_de(ident) or []
+        for fin, adresse in liste:
             faits = lire(adresse)
             if faits is None:
                 non_lus.append(fin)
                 continue
-            lus.append((fin, grandeurs(faits, date.fromisoformat(fin))))
+            g = grandeurs(faits, date.fromisoformat(fin))
+            if fin == liste[-1][0] and 'ca' not in g['N'] and 'net' not in g['N']:
+                non_lus.append(fin)  # le dernier rapport sans chiffre d'affaires ni bénéfice : pas une ligne, non lu
+                continue
+            lus.append((fin, g))
             devise = faits.get('_devise') or devise
         if non_lus:
             if not ajoutee:
                 manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu', 'rapports_non_lus': non_lus}
             if symbole in precedent:
-                sortie[symbole] = dict(precedent[symbole], non_relu=non_lus)
+                sortie[symbole] = dict(dans_l_ordre(precedent[symbole], colonnes_precedentes, colonnes), non_relu=non_lus)
                 continue
             if max(non_lus) > max((fin for fin, _ in lus), default=''):
                 continue  # le dernier rapport n'est pas lu : rien plutôt qu'un exercice dépassé
@@ -556,11 +587,12 @@ def controle_publication(avant, apres, tolerance=TOLERANCE_PUBLICATION):
 
 
 def lire_publie(nom):
+    """Le fichier publié ({'societes': …, 'colonnes': …}), vide s'il n'existe pas."""
     chemin = os.path.join(RACINE, nom)
     if not os.path.exists(chemin):
         return {}
     with open(chemin) as f:
-        return json.load(f).get('societes', {})
+        return json.load(f)
 
 
 def main():
@@ -606,8 +638,15 @@ def main():
     with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
         list(ex.map(tache, absents + anciens))
     colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
-    precedent = {} if essai else lire_publie('comptes-europe.json')
-    sortie, manques = assembler(societes, rapports.get, lambda a: extraire(a, lire_si_absent=False), precedent, colonnes)
+    publie = {} if essai else lire_publie('comptes-europe.json')
+    precedent = publie.get('societes', {})
+    try:
+        sortie, manques = assembler(societes, rapports.get, lambda a: extraire(a, lire_si_absent=False), precedent, colonnes,
+                                    publie.get('colonnes') or colonnes)
+    except ColonnesIncompatibles as e:
+        # une entrée à garder ne peut pas être remise dans l'ordre actuel : rien n'est publié, le robot échoue
+        print(f'::error::{e} : rien n\'est publié (fichiers précédents gardés)', flush=True)
+        sys.exit(1)
     non_relus = sorted(s for s, x in sortie.items() if x.get('non_relu'))
     if non_relus:
         print(f'{len(non_relus)} sociétés gardent leurs comptes publiés, un rapport n\'ayant pas pu être lu : {", ".join(non_relus[:20])}', flush=True)
@@ -622,7 +661,7 @@ def main():
     liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
     # Rien n'est publié si un fichier perd des sociétés au-delà de la tolérance : les trois fichiers publiés restent, le
     # robot échoue (le contrôle de la semaine le signale) ; il suffit de le relancer, les rapports lus restent en cache.
-    problemes = controle_publication({'comptes-europe.json': len(precedent), 'societes-europe.json': len(lire_publie('societes-europe.json'))},
+    problemes = controle_publication({'comptes-europe.json': len(precedent), 'societes-europe.json': len(lire_publie('societes-europe.json').get('societes', {}))},
                                      {'comptes-europe.json': len(sortie), 'societes-europe.json': len(liste)})
     if problemes:
         for p in problemes:

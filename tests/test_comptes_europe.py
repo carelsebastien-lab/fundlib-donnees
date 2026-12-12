@@ -259,3 +259,82 @@ def test_passage_complet_publie_les_trois_fichiers(tmp_path, monkeypatch):
     assert 'ATCO-A.ST' not in manques or manques['ATCO-A.ST']['raison'] == 'incomplet'
     assert manques['AI.PA']['raison'] == 'non_relie'  # le reste de la base, sans rapport dans cette liste réduite
     assert (tmp_path / 'societes-europe.json').exists()
+
+
+# --- Relecture N-1 : une entrée gardée suit l'ordre actuel des colonnes -------------------------------------------
+
+def test_entree_gardee_remise_dans_l_ordre_des_colonnes():
+    lei = '213800T8PC8Q4FYJZR07'
+    actuelles = colonnes()
+    # fichier publié avec un autre ordre et une colonne de plus (cas construit : chaque case porte le nom de sa colonne)
+    avant = [actuelles[0]] + list(reversed(actuelles[1:])) + ['colonne_retiree']
+    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[f'v_{c}' for c in avant]]}}
+    societes = [('ATCO-A.ST', lei, 'Atlas Copco', False)]
+    sortie, _ = eu.assembler(societes, {lei: [('2025-12-31', 'u2025')]}.get, {}.get, precedent, actuelles, avant)
+    assert sortie['ATCO-A.ST']['exercices'] == [[f'v_{c}' for c in actuelles]]
+    assert sortie['ATCO-A.ST']['non_relu'] == ['2025-12-31']
+
+
+def test_entree_gardee_sans_une_colonne_actuelle_arrete_le_passage():
+    lei = '213800T8PC8Q4FYJZR07'
+    avant = [c for c in colonnes() if c != 'net_m']
+    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[None] * len(avant)]}}
+    with pytest.raises(eu.ColonnesIncompatibles):
+        eu.assembler([('ATCO-A.ST', lei, 'Atlas Copco', False)], {lei: [('2025-12-31', 'u2025')]}.get, {}.get, precedent, colonnes(), avant)
+
+
+def test_colonnes_changees_et_rapport_non_lu_rien_n_est_publie(tmp_path, monkeypatch):
+    lei = '213800T8PC8Q4FYJZR07'
+    avant = [c for c in colonnes() if c != 'net_m']
+    fichiers = {
+        'comptes-europe.json': {'prepare_le': '2026-12-11', 'colonnes': avant,
+                                'societes': {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [[None] * len(avant)]}}},
+        'societes-europe.json': {'prepare_le': '2026-12-11', 'societes': {}},
+        'manques-europe.json': {'prepare_le': '2026-12-11', 'societes': {}},
+    }
+    for nom, d in fichiers.items():
+        (tmp_path / nom).write_text(json.dumps(d))
+    avant_octets = {nom: (tmp_path / nom).read_bytes() for nom in fichiers}
+    monkeypatch.setattr(eu, 'RACINE', str(tmp_path))
+    monkeypatch.setattr(eu, 'CACHE', str(tmp_path / 'cache'))
+    monkeypatch.setattr(eu, 'liste_rapports', lambda: {lei: {'nom': 'ATLAS COPCO AKTIEBOLAG', 'pays': {'SE'}, 'rapports': [
+        {'entite': '1', 'pays': 'SE', 'fin': '2025-12-31', 'json': '/x/atla-2025.json', 'traite': '2026-03-01', 'erreurs': 0, 'lei': lei}]}})
+    monkeypatch.setattr(eu, 'wikidata_tickers', lambda: {('ATCO', 'SE'): {lei}})
+    monkeypatch.setattr(eu, 'telecharger', lambda *a, **k: (_ for _ in ()).throw(OSError('429')))
+    monkeypatch.delenv('ESSAI', raising=False)
+    with pytest.raises(SystemExit) as fin:
+        eu.main()
+    assert fin.value.code
+    assert {nom: (tmp_path / nom).read_bytes() for nom in fichiers} == avant_octets
+
+
+# --- Relecture N-2 : une réponse vide ou un dernier rapport sans ligne compte comme non lu ------------------------
+
+def test_reponse_vide_ou_illisible_ni_gardee_ni_lue(tmp_path, monkeypatch):
+    monkeypatch.setattr(eu, 'CACHE', str(tmp_path))
+    monkeypatch.setattr(eu.time, 'sleep', lambda s: None)
+    for reponse in (None, b'<html>trop de demandes</html>', b'{"facts": {}}', b'{}'):
+        monkeypatch.setattr(eu, 'telecharger', lambda *a, r=reponse, **k: r)
+        assert eu.extraire(URL) is None
+        assert not os.path.exists(tmp_path) or os.listdir(tmp_path) == []
+
+
+def test_ancien_cache_vide_compte_comme_non_lu(tmp_path, monkeypatch):
+    # l'ancien lecteur gardait {} pour une réponse vide (404) : ce n'est pas un rapport lu
+    monkeypatch.setattr(eu, 'CACHE', str(tmp_path))
+    with open(eu.chemins_cache(URL)[1], 'w') as f:
+        json.dump({}, f)
+    assert eu.extraire(URL, lire_si_absent=False) is None
+
+
+def test_dernier_rapport_sans_ligne_compte_comme_non_lu():
+    faits_2025 = charger('esef_atco_2025.json')['faits']
+    lei = '213800T8PC8Q4FYJZR07'
+    rapports = {lei: [('2025-12-31', 'u2025'), ('2026-12-31', 'u2026')]}
+    societes = [('ATCO-A.ST', lei, 'Atlas Copco', False)]
+    lus = {'u2025': faits_2025, 'u2026': {'_devise': 'SEK'}}.get  # 2026 lu mais sans chiffre d'affaires ni bénéfice
+    precedent = {'ATCO-A.ST': {'nom': 'Atlas Copco', 'lei': lei, 'devise': 'SEK', 'exercices': [['2025-12-31'] + [None] * 34]}}
+    sortie, manques = eu.assembler(societes, rapports.get, lus, precedent, colonnes())
+    assert sortie['ATCO-A.ST']['non_relu'] == ['2026-12-31'] and manques['ATCO-A.ST']['raison'] == 'rapport_non_lu'
+    sortie, manques = eu.assembler(societes, rapports.get, lus, {}, colonnes())
+    assert 'ATCO-A.ST' not in sortie and manques['ATCO-A.ST']['raison'] == 'rapport_non_lu'
