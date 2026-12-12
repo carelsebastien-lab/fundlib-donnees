@@ -13,8 +13,10 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
 - Le bilan est lu à la date de clôture de l'exercice. Quand cette date ne porte aucun total du bilan (exercices de 52 ou
-  53 semaines, balisés parfois à un jour voisin), les postes d'une date voisine (10 jours au plus) sont repris seulement
-  si un poste commun a la même valeur aux deux dates : la preuve que c'est le même bilan (12/12/2026).
+  53 semaines, balisés parfois à un jour voisin), les postes d'**une** date voisine (10 jours au plus) sont repris
+  seulement si les deux dates ont deux postes communs non nuls de même valeur, ou un seul qui n'est pas un compte rond
+  (multiple d'un million) et pèse au moins 1 % de l'actif courant : la preuve que c'est le même bilan (12/12/2026).
+  Chaque bilan ainsi réuni est écrit dans le journal du robot (« bilan réuni »).
 - Pas de ROIC quand les capitaux propres ne sont pas lus (aux États-Unis comme en Europe) : ils comptaient pour zéro
   avant le 12/12/2026.
 - Sociétés étrangères cotées à New York (11/12/2026) : celles qui déposent un rapport 20-F ou 40-F (ASML, TSMC, Novo
@@ -30,10 +32,19 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   pays (Wikidata), sinon son nom officiel (une seule correspondance), sinon (12/12/2026) son symbole sur la bourse de son
   suffixe (Grafton, irlandaise, cotée à Londres) ou, sur les bourses nordiques, son symbole sans la lettre de catégorie
   d'actions (ATCO-A : ATCO), à condition qu'un seul LEI corresponde, que la société dépose ses rapports dans le pays de
-  cette bourse et que son dernier rapport ait moins de deux ans. Jamais sur un nom seulement ressemblant.
-- Total des dettes (`dettes_m`) : le total balisé ; sinon total de l'actif (ou du passif et des capitaux propres) moins
-  les capitaux propres ; sinon (12/12/2026) dettes courantes + dettes non courantes, comme dans les bilans britanniques
-  présentés en « actif net ». Ce sont toujours des totaux publiés dans le bilan.
+  cette bourse et que son dernier exercice publié soit clos depuis moins de 30 mois. Jamais sur un nom seulement
+  ressemblant.
+- Total des dettes (`dettes_m`) : le total balisé ; sinon total de l'actif moins les capitaux propres ; sinon
+  (12/12/2026) dettes courantes + dettes non courantes, comme dans les bilans britanniques présentés en « actif net ».
+  Ce sont toujours des totaux publiés dans le bilan.
+- Ces règles de lecture IFRS servent aussi aux sociétés étrangères de `comptes-us.json` qui publient en IFRS
+  (`edgar/construire_comptes_etrangers.py` reprend le lecteur européen).
+- Publication (12/12/2026) : les rapports lus sont gardés en entier dans le cache du robot (faits numériques sans
+  dimension, « esefb- ») ; une nouvelle règle de lecture ne demande donc pas de tout relire. Une société dont un rapport
+  n'a pas pu être lu garde ses comptes déjà publiés, marqués `non_relu` (les exercices non lus ; raison
+  `rapport_non_lu` dans `manques-europe.json`), et le contrôle du lundi le signale ; jamais un exercice plus ancien
+  présenté comme le dernier. Si `comptes-europe.json` ou `societes-europe.json` perdait plus de 2 % de ses sociétés, rien
+  n'est publié (les trois fichiers restent) et le robot échoue.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
 
@@ -57,7 +68,7 @@ Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que de
 
 ## Tests des lecteurs
 
-`python3 -m pytest tests/` : les règles de lecture des comptes (EDGAR, ESEF) sur de petits extraits réels des sources
+`python3 -m pytest tests indice` : les règles de lecture des comptes (EDGAR, ESEF) sur de petits extraits réels des sources
 (`tests/donnees/`), dont des cas où le chiffre doit rester vide.
 
 ## Contrôle de la semaine
