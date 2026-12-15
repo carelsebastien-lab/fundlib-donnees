@@ -142,6 +142,17 @@ jobs:
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          # A15 : pendant le passage, Claude a pu réécrire .git/config, si l'action ne l'a pas remis (coupée par la
+          # limite de temps, par exemple). Ici git, et le garde qui le lance, ignorent fsmonitor et les crochets, et
+          # n'ouvrent aucun dépôt par file://. Les réglages GIT_CONFIG_* passent avant ceux des fichiers, et vont aussi
+          # aux git que git lance.
+          GIT_CONFIG_COUNT: '3'
+          GIT_CONFIG_KEY_0: core.fsmonitor
+          GIT_CONFIG_VALUE_0: ''
+          GIT_CONFIG_KEY_1: core.hooksPath
+          GIT_CONFIG_VALUE_1: /dev/null
+          GIT_CONFIG_KEY_2: protocol.file.allow
+          GIT_CONFIG_VALUE_2: never
         run: |
           prepare="$RUNNER_TEMP/prepare"
           depot="$RUNNER_TEMP/depot"
@@ -221,6 +232,15 @@ jobs:
         id: garde
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          # A15 : le changement de l'ouvrier est appliqué ici ; git, et le garde qui le lance, n'y lancent ni
+          # fsmonitor ni crochet, et n'ouvrent aucun dépôt par file://
+          GIT_CONFIG_COUNT: '3'
+          GIT_CONFIG_KEY_0: core.fsmonitor
+          GIT_CONFIG_VALUE_0: ''
+          GIT_CONFIG_KEY_1: core.hooksPath
+          GIT_CONFIG_VALUE_1: /dev/null
+          GIT_CONFIG_KEY_2: protocol.file.allow
+          GIT_CONFIG_VALUE_2: never
           CLAUDE: ${{ needs.travail.outputs.claude }}
         run: |
           patch="$RUNNER_TEMP/travail/changement.patch"
@@ -344,6 +364,16 @@ jobs:
       contents: write
       issues: write
       actions: write
+    env:
+      # A15 : le changement de l'ouvrier est appliqué ici ; git n'y lance ni fsmonitor ni crochet (commit, rebase,
+      # push). Pas de protocol.file.allow ici : aucun appel ne suit un sous-module (aucun n'est initialisé dans cette
+      # copie), et git refuse déjà file:// aux sous-modules par défaut. Les étapes qui envoient ajoutent leur jeton à
+      # ces réglages, sans les effacer.
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.fsmonitor
+      GIT_CONFIG_VALUE_0: ''
+      GIT_CONFIG_KEY_1: core.hooksPath
+      GIT_CONFIG_VALUE_1: /dev/null
     steps:
       - uses: actions/checkout@v5
         with:
@@ -394,8 +424,9 @@ jobs:
           # le jeton ne sert qu'à cette étape, par un en-tête qui n'est écrit dans aucun fichier
           basic=$(printf 'x-access-token:%s' "$JETON" | base64 -w0)
           echo "::add-mask::$basic"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          n=${GIT_CONFIG_COUNT:-0}
+          export "GIT_CONFIG_KEY_$n=http.$GITHUB_SERVER_URL/.extraheader" \
+            "GIT_CONFIG_VALUE_$n=AUTHORIZATION: basic $basic" GIT_CONFIG_COUNT=$((n + 1))
           avant=$(git rev-parse HEAD)
           # jamais de push forcé : si main a bougé et que le changement ne s'y pose pas, il part en attente
           if git pull -q --rebase origin main && git push -q origin HEAD:main; then
@@ -440,8 +471,9 @@ jobs:
           else
             basic=$(printf 'x-access-token:%s' "$JETON" | base64 -w0)
             echo "::add-mask::$basic"
-            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
-              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+            n=${GIT_CONFIG_COUNT:-0}
+            export "GIT_CONFIG_KEY_$n=http.$GITHUB_SERVER_URL/.extraheader" \
+              "GIT_CONFIG_VALUE_$n=AUTHORIZATION: basic $basic" GIT_CONFIG_COUNT=$((n + 1))
             branche="ouvrier/manques-$JOUR"
             if git ls-remote --exit-code origin "refs/heads/$branche" > /dev/null; then
               branche="$branche-$GITHUB_RUN_NUMBER"
