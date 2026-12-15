@@ -170,3 +170,16 @@ def test_main_erreur_git_refuse_sans_planter(tmp_path, monkeypatch):
     v, refus = _lancer(tmp_path, monkeypatch)
     assert v['accepte'] == 'non'
     assert 'git' in refus.lower()
+
+
+def test_main_renommage_depuis_hors_permis_vers_permis(tmp_path, monkeypatch):
+    """Sans --no-renames, git ne listerait que le nouveau chemin (permis) : l'ancien doit compter aussi."""
+    d = _depot(tmp_path)
+    (d / 'outils').mkdir()
+    (d / 'outils' / 'a.py').write_text('y = 2\n' * 20)
+    _git(d, 'add', '-A')
+    _git(d, 'commit', '-q', '-m', 'outil')
+    _git(d, 'mv', '-f', 'outils/a.py', 'esef/c.py')
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'non'
+    assert 'outils/a.py' in refus
