@@ -54,6 +54,11 @@ def test_adresse_de_edgar_ua_est_un_secret_a_elle_seule():
         r = g.analyser(['tests/donnees/a.txt'], _diff('tests/donnees/a.txt', ['de garde.essai@exemple.invalid']), [ua])
         assert r['accepte'] is False and not any('exemple.invalid' in m for m in r['refus']), r
         assert g.lieux_des_secrets([], '', 'Titre\nécrire à garde.essai@exemple.invalid\n', [ua]) == ['le compte rendu']
+    # N3 : une ponctuation autour de l'adresse dans la valeur (« contact@….invalid. ») n'empêche pas de la voir seule
+    for ua in ('Essai garde.essai@exemple.invalid.', 'Essai «garde.essai@exemple.invalid»!',
+               'Essai garde.essai@exemple.invalid…'):
+        assert g.secrets_dans_le_diff('+écrire à garde.essai@exemple.invalid sans point\n', [ua]), ua
+        assert g.lieux_des_secrets([], '', 'contact : garde.essai@exemple.invalid\n', [ua]) == ['le compte rendu'], ua
     # sans adresse : la valeur aux blancs réduits, comme les robots l'envoient (' '.join(ua.split()))
     assert g.secrets_dans_le_diff('+Essai Fundlib Jeton\n', ['Essai  Fundlib\tJeton'])
 

@@ -100,10 +100,18 @@ jobs:
             exit 1
           fi
           echo "Bac à sable prêt : $(bwrap --version), socat $(command -v socat)."
-      - name: Garder la configuration git d'avant le passage
+      - name: Garder la configuration git et le garde de main d'avant le passage
         id: config
-        # A16 : copiée hors de la copie de travail, elle est remise octet pour octet juste après le passage
-        run: cp .git/config "$RUNNER_TEMP/git-config-avant"
+        # copiés hors de la copie de travail, avant que Claude puisse toucher au dépôt. A16 : la configuration est
+        # remise octet pour octet juste après le passage. A17 : « Préparer » lance cette copie du garde, jamais un
+        # fichier relu dans le dépôt où Claude a travaillé (un « git replace » y changerait le garde de main). Le garde
+        # n'importe que la bibliothèque de Python : il n'a besoin d'aucun autre fichier du dépôt.
+        env:
+          GIT_NO_REPLACE_OBJECTS: '1'
+        run: |
+          cp .git/config "$RUNNER_TEMP/git-config-avant"
+          mkdir -p "$RUNNER_TEMP/garde-de-main"
+          git show "$GITHUB_SHA:outils/garde_ouvrier.py" > "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py"
       - name: L'ouvrier travaille (Claude)
         id: claude
         # un passage interrompu (erreur, limite de tours ou de temps) est quand même jugé, mais n'entre jamais seul :
@@ -125,7 +133,9 @@ jobs:
             --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch(domain:data.sec.gov),WebFetch(domain:www.sec.gov),WebFetch(domain:filings.xbrl.org),WebFetch(domain:query.wikidata.org),Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
           # bac à sable : les commandes de Claude tournent dans bubblewrap, jamais hors de lui (pas de repli), et
           # n'atteignent que ces quatre hôtes ; sans bac à sable, Claude refuse de démarrer. autoAllowBashIfSandboxed
-          # reste faux : le bac à sable n'ouvre aucune commande que --allowedTools ne permet pas
+          # reste faux : le bac à sable n'ouvre aucune commande que --allowedTools ne permet pas. A17 : .git est en
+          # lecture seule pour ces commandes (chemin absolu : dans les réglages de l'utilisateur, « ./ » serait
+          # ~/.claude) ; git log, git diff, git show et git status s'y lisent toujours
           settings: |
             {
               "sandbox": {
@@ -133,6 +143,9 @@ jobs:
                 "failIfUnavailable": true,
                 "allowUnsandboxedCommands": false,
                 "autoAllowBashIfSandboxed": false,
+                "filesystem": {
+                  "denyWrite": ["${{ github.workspace }}/.git"]
+                },
                 "network": {
                   "allowedDomains": ["data.sec.gov", "www.sec.gov", "filings.xbrl.org", "query.wikidata.org"],
                   "strictAllowlist": true
@@ -172,6 +185,9 @@ jobs:
           GIT_CONFIG_VALUE_2: never
           GIT_CONFIG_KEY_3: core.attributesFile
           GIT_CONFIG_VALUE_3: /dev/null
+          # A17 : git ne suit aucun « git replace » posé pendant le passage (le changement, la base et le garde restent
+          # ceux de main et de l'index)
+          GIT_NO_REPLACE_OBJECTS: '1'
         run: |
           prepare="$RUNNER_TEMP/prepare"
           depot="$RUNNER_TEMP/depot"
@@ -199,9 +215,10 @@ jobs:
             head -c 60000 .ouvrier/compte-rendu.md > "$prepare/compte-rendu.md"
           fi
           echo "Fichiers changés : $(grep -c '^diff --git ' "$prepare/changement.patch" || true)"
-          # un dépôt est public : le garde de main cherche d'abord les secrets, et s'il en trouve, seul un marqueur part
-          git show "$GITHUB_SHA:outils/garde_ouvrier.py" > "$prepare/garde_ouvrier.py"
-          lieux=$(python3 -I -S "$prepare/garde_ouvrier.py" --secrets "$GITHUB_SHA" "$prepare/compte-rendu.md")
+          # un dépôt est public : le garde de main (copié avant le passage) cherche d'abord les secrets, et s'il en
+          # trouve, seul un marqueur part
+          lieux=$(python3 -I -S "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py" --secrets "$GITHUB_SHA" \
+            "$prepare/compte-rendu.md")
           if [ -n "$lieux" ]; then
             printf '%s\n' "$lieux" > "$depot/secret"
             echo "::warning::Secret trouvé dans $(printf '%s' "$lieux" | paste -sd '+') : rien de ce que Claude a écrit n'est déposé."

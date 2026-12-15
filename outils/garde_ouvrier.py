@@ -36,6 +36,8 @@ ROBOTS_PAR_FICHIER = {
 MOTIF_CLE_ANTHROPIC = 'sk-ant-'
 # une adresse électronique dans un secret (EDGAR_UA) : seule, elle est déjà une donnée personnelle
 ADRESSE_ELECTRONIQUE = re.compile(r'[^\s<>()\[\]{}"\',;:]+@[^\s<>()\[\]{}"\',;:]+')
+# la ponctuation qui l'entoure dans la valeur (« contact@exemple.invalid. », « «…» ») n'en fait pas partie
+BORDS_D_ADRESSE = re.compile(r'^\W+|\W+$')
 
 LIGNES_DE_CODE_MAX = 80
 IMPORTATION = re.compile(r'(?:^|[;:])\s*(?:import\s|from\s+\S+\s+import\b)')
@@ -94,7 +96,7 @@ def _valeurs_secretes(secrets: list[str] | None) -> list[tuple[int, str]]:
     for i, s in enumerate(secrets or [], 1):
         s = s or ''
         candidats = [ligne.strip() for ligne in s.splitlines()] + [' '.join(s.split())]
-        candidats += ADRESSE_ELECTRONIQUE.findall(s)
+        candidats += [BORDS_D_ADRESSE.sub('', a) for a in ADRESSE_ELECTRONIQUE.findall(s)]
         for morceau in candidats:
             morceau = morceau.lower()
             if morceau and (i, morceau) not in morceaux:
