@@ -106,7 +106,9 @@ jobs:
         # remise octet pour octet juste après le passage. A17 : « Préparer » lance cette copie du garde, jamais un
         # fichier relu dans le dépôt où Claude a travaillé (un « git replace » y changerait le garde de main). Le garde
         # n'importe que la bibliothèque de Python : il n'a besoin d'aucun autre fichier du dépôt. A18 : leurs empreintes
-        # (sha256), gardées par le runner comme sorties de l'étape, sont vérifiées avant tout usage des copies.
+        # (sha256), gardées par le runner comme sorties de l'étape, sont vérifiées avant tout usage des copies. A20 : la
+        # liste des entrées du haut de la copie et de .git (lieu, type, nom ; séparées par NUL), pour reconnaître après
+        # le passage ce que le bac à sable a laissé.
         env:
           GIT_NO_REPLACE_OBJECTS: '1'
         run: |
@@ -114,8 +116,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/garde-de-main"
           git show "$GITHUB_SHA:outils/garde_ouvrier.py" > "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py"
           {
+            find -P .git -mindepth 1 -maxdepth 1 -printf 'git\t%y\t%P\0'
+            find -P . -mindepth 1 -maxdepth 1 ! -name .git -printf 'copie\t%y\t%P\0'
+          } > "$RUNNER_TEMP/entrees-avant"
+          {
             echo "garde=$(sha256sum < "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py" | cut -d ' ' -f 1)"
             echo "config=$(sha256sum < "$RUNNER_TEMP/git-config-avant" | cut -d ' ' -f 1)"
+            echo "entrees=$(sha256sum < "$RUNNER_TEMP/entrees-avant" | cut -d ' ' -f 1)"
           } >> "$GITHUB_OUTPUT"
       - name: L'ouvrier travaille (Claude)
         id: claude
@@ -188,15 +195,22 @@ jobs:
             echo "Pas de sortie de Claude à lire."
           fi
       - name: Remettre la configuration git d'avant le passage
+        id: remettre
         # A16 : avant tout git sur cette machine, même si Claude a échoué ou a été coupé. Ce que Claude a pu y écrire
         # (filtres, textconv, diff externe, fsmonitor, core.worktree, include…) disparaît. Un dossier .git remplacé
         # (lien, commondir, qui ferait lire une autre configuration) arrête le passage : rien n'est préparé ni déposé.
         # A18 : la copie n'est remise que si elle a encore son empreinte d'avant le passage. A19 : bash sans profil, et
-        # seulement les programmes du système (à root) : sha256sum, cut, rm, cp et cmp sont dans /usr/bin.
+        # seulement les programmes du système (à root) : sha256sum, cut, rm, rmdir, cp, cmp, find, stat et head sont dans
+        # /usr/bin. A20 : le bac à sable de Claude Code laisse des points de montage vides (dans .git, un commondir d'un
+        # octet et des dossiers vides ; en haut de la copie, .env, package.json… vides). Seules comptent les entrées
+        # absentes de la liste d'avant le passage : dans .git, un dossier vide ou un fichier d'un octet au plus est ôté,
+        # et toute autre nouveauté (dossier non vide, fichier plus long, lien, type changé) arrête le passage ; en haut
+        # de la copie, un fichier ordinaire vide est ôté. Aucun lien n'est suivi.
         if: always() && steps.config.outcome == 'success'
         shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         env:
           EMPREINTE_CONFIG: ${{ steps.config.outputs.config }}
+          EMPREINTE_ENTREES: ${{ steps.config.outputs.entrees }}
         run: |
           export PATH=/usr/bin:/bin
           copie="$RUNNER_TEMP/git-config-avant"
@@ -204,6 +218,39 @@ jobs:
             echo "::error::La configuration git gardée avant le passage a changé : rien n'est préparé ni déposé."
             exit 1
           fi
+          liste="$RUNNER_TEMP/entrees-avant"
+          if [ -z "$EMPREINTE_ENTREES" ] || [ "$(sha256sum < "$liste" | cut -d ' ' -f 1)" != "$EMPREINTE_ENTREES" ]; then
+            echo "::error::La liste des entrées d'avant le passage a changé : rien n'est préparé ni déposé."
+            exit 1
+          fi
+          declare -A avant=()
+          while IFS=$'\t' read -r -d '' lieu type nom; do
+            avant["$lieu/$nom"]=$type
+          done < "$liste"
+          otes=()
+          while IFS=$'\t' read -r -d '' lieu type taille nom; do
+            if [ "$lieu" = git ]; then chemin=".git/$nom"; else chemin="./$nom"; fi
+            if [[ -v avant["$lieu/$nom"] ]]; then
+              if [ "$lieu" = git ] && [ "${avant["$lieu/$nom"]}" != "$type" ]; then
+                echo "::error::Une entrée de .git a changé de type pendant le passage ($(printf '%q' "$nom")) : rien n'est préparé ni déposé."
+                exit 1
+              fi
+              continue
+            fi
+            if [ "$lieu" = copie ]; then
+              # en haut de la copie : seul un fichier ordinaire vide est un point de montage ; le reste est jugé par le garde
+              if [ "$type" = f ] && [ "$taille" = 0 ]; then rm -f -- "$chemin"; otes+=("$(printf '%q' "$nom")"); fi
+            elif [ "$type" = d ] && [ -z "$(find -P "$chemin" -mindepth 1 -maxdepth 1 -print -quit)" ]; then
+              rmdir -- "$chemin"; otes+=("$(printf '%q' ".git/$nom/")")
+            elif [ "$type" = f ] && [ "$taille" -le 1 ]; then
+              rm -f -- "$chemin"; otes+=("$(printf '%q' ".git/$nom")")
+            else
+              echo "::error::Nouvelle entrée dans .git pendant le passage ($(printf '%q' "$nom"), type $type, $taille octets) : rien n'est préparé ni déposé."
+              exit 1
+            fi
+          done < <(find -P .git -mindepth 1 -maxdepth 1 -printf 'git\t%y\t%s\t%P\0'
+                   find -P . -mindepth 1 -maxdepth 1 ! -name .git -printf 'copie\t%y\t%s\t%P\0')
+          echo "Points de montage vides du bac à sable ôtés : ${otes[*]:-aucun}"
           if [ ! -d .git ] || [ -L .git ] || [ -e .git/commondir ]; then
             echo "::error::Le dossier .git a été remplacé pendant le passage : rien n'est préparé ni déposé."
             # diagnostic (lecture seule) : ce qui a changé dans .git et les fichiers vides apparus pendant le passage
@@ -217,6 +264,8 @@ jobs:
           cp "$RUNNER_TEMP/git-config-avant" .git/config
           cmp "$RUNNER_TEMP/git-config-avant" .git/config
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
+        # A20 : seulement après une remise réussie, donc sur une copie d'où les points de montage vides sont ôtés
+        if: steps.remettre.outcome == 'success'
         # A19 : bash sans profil, et seulement les programmes du système (à root) : sha256sum, cut, mkdir, find, xargs,
         # cat, grep, sed, sort, head, mv, rm, paste et git sont dans /usr/bin, le garde tourne avec /usr/bin/python3.
         # Rien de ce qui précède /usr/bin dans le PATH du job (le python de setup-python, au runner) n'y est lancé.

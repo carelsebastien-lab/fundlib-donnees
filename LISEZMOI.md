@@ -141,9 +141,14 @@ workflow ») plutôt que d'attendre le lundi, puis vérifier, dans le journal du
    dans la source. S'il conclut « rien trouvé » parce que la source est inaccessible (refus du proxy, `403`, erreur
    `urlopen`), `python3` n'atteint pas `data.sec.gov` : comparer l'hôte refusé à la liste `allowedDomains` du workflow,
    et vérifier que `EDGAR_UA` est bien rangé dans les secrets du dépôt.
-3. **Aucun fichier parasite.** La ligne « Fichiers changés : N » de l'étape « Préparer le dépôt du changement » donne
-   un nombre plausible, et le commit ou la branche ne contient aucun fichier vide ou inattendu : ni `.env…`, ni
-   `package.json`, ni `.gitmodules`, ni autre nom qui commence par un point.
+3. **Points de montage du bac à sable ôtés.** Le bac à sable de Claude Code laisse des entrées vides : dans `.git`
+   (`commondir` d'un octet, dossiers `worktrees`, `lfs`, `modules`…), et en haut de la copie (`.env…`,
+   `package.json`, `.gitmodules`…). L'étape « Remettre la configuration git… » les ôte et les nomme sur la ligne
+   « Points de montage vides du bac à sable ôtés : … » : la lire. Elle s'arrête si `.git` reçoit autre chose (dossier
+   non vide, fichier de plus d'un octet, lien, type changé) et nomme l'entrée ; si c'est un nouveau point de montage
+   du bac à sable, il faut l'ajouter à la règle, jamais retirer la vérification. Ensuite, la ligne « Fichiers changés :
+   N » de « Préparer le dépôt du changement » donne un nombre plausible, et le commit ou la branche ne contient aucun
+   de ces fichiers vides ni autre nom inattendu.
 4. **Allé au bout.** Le compte rendu est écrit et l'étape de Claude est verte ; le nombre de tours utilisés reste sous
    60. Sa section « Vérifié » dit que `python3 -m pytest -q` passe : des tests qui n'échouent que chez Claude (écriture
    refusée dans un dossier temporaire, par exemple) viennent d'un réglage du bac à sable, à corriger sans le retirer.
