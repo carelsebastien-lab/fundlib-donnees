@@ -172,6 +172,21 @@ jobs:
                 "blockWritesOutsideWorkingDirectories": true
               }
             }
+      - name: Dire pourquoi Claude s'est arrêté
+        # diagnostic seulement : la fin du dernier message de Claude, sans adresse e-mail ni commande de workflow
+        if: always() && steps.claude.outcome == 'failure'
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
+        env:
+          SORTIE: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          export PATH=/usr/bin:/bin
+          f="${SORTIE:-$RUNNER_TEMP/claude-execution-output.json}"
+          if [ -f "$f" ] && [ ! -L "$f" ]; then
+            jq -r '[.[]? | select(.type? == "result")] | last | "type=\(.subtype) erreur=\(.is_error) tours=\(.num_turns) message=\((.result // "") | tostring | .[0:400])"' "$f" \
+              | sed -E 's/[[:alnum:]._%+-]+@[[:alnum:].-]+/<adresse>/g; s/::/: :/g' | head -n 20 || true
+          else
+            echo "Pas de sortie de Claude à lire."
+          fi
       - name: Remettre la configuration git d'avant le passage
         # A16 : avant tout git sur cette machine, même si Claude a échoué ou a été coupé. Ce que Claude a pu y écrire
         # (filtres, textconv, diff externe, fsmonitor, core.worktree, include…) disparaît. Un dossier .git remplacé
@@ -191,6 +206,11 @@ jobs:
           fi
           if [ ! -d .git ] || [ -L .git ] || [ -e .git/commondir ]; then
             echo "::error::Le dossier .git a été remplacé pendant le passage : rien n'est préparé ni déposé."
+            # diagnostic (lecture seule) : ce qui a changé dans .git et les fichiers vides apparus pendant le passage
+            stat -c '.git : %F' .git || true
+            [ -e .git/commondir ] && stat -c '.git/commondir : %F, %s octets' .git/commondir || true
+            find .git -maxdepth 1 -newer "$copie" -printf 'nouveau dans .git : %y %s %f\n' | head -n 20 || true
+            find . -path ./.git -prune -o -type f -empty -newer "$copie" -printf 'fichier vide apparu : %p\n' | head -n 20 || true
             exit 1
           fi
           rm -rf .git/config .git/config.worktree
