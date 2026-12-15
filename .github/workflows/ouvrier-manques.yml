@@ -135,7 +135,9 @@ jobs:
           # n'atteignent que ces quatre hôtes ; sans bac à sable, Claude refuse de démarrer. autoAllowBashIfSandboxed
           # reste faux : le bac à sable n'ouvre aucune commande que --allowedTools ne permet pas. A17 : .git est en
           # lecture seule pour ces commandes (chemin absolu : dans les réglages de l'utilisateur, « ./ » serait
-          # ~/.claude) ; git log, git diff, git show et git status s'y lisent toujours
+          # ~/.claude) ; git log, git diff, git show et git status s'y lisent toujours. Les outils de fichiers de Claude
+          # (Edit, Write, NotebookEdit) n'y écrivent pas non plus : une règle Edit les couvre tous, et « // » marque un
+          # chemin absolu (vérifié avec le CLI 2.1.347, qui refuse Write(…) et NotebookEdit(…) comme règles de chemin)
           settings: |
             {
               "sandbox": {
@@ -153,7 +155,8 @@ jobs:
               },
               "permissions": {
                 "allow": ["WebFetch(domain:data.sec.gov)", "WebFetch(domain:www.sec.gov)",
-                          "WebFetch(domain:filings.xbrl.org)", "WebFetch(domain:query.wikidata.org)"]
+                          "WebFetch(domain:filings.xbrl.org)", "WebFetch(domain:query.wikidata.org)"],
+                "deny": ["Edit(/${{ github.workspace }}/.git/**)"]
               }
             }
       - name: Remettre la configuration git d'avant le passage
