@@ -133,8 +133,13 @@ jobs:
           # acceptEdits : la liste --allowedTools est la limite ; un outil qui n'y est pas est refusé, jamais soumis à
           # l'examen automatique du mode « auto » (le mode par défaut de l'action). WebFetch n'atteint que les sources
           # des robots (les seules adresses de edgar/, esef/ et monde/), comme le bac à sable ci-dessous.
+          # A19 : les outils de fichiers (Read, Grep, Glob…) ne lisent rien hors de la copie de travail. La clé
+          # blockFileToolReadsOutsideWorkingDirectories ne se lit que dans --settings (le CLI l'ignore dans les réglages
+          # de l'utilisateur, où l'action écrit « settings ») ; blockReadsOutsideWorkingDirectories, elle, « couvre aussi
+          # les commandes » selon le CLI et refuserait python3 -c, que la consigne demande.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 60 --permission-mode acceptEdits
+            --settings '{"permissions":{"blockFileToolReadsOutsideWorkingDirectories":true}}'
             --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch(domain:data.sec.gov),WebFetch(domain:www.sec.gov),WebFetch(domain:filings.xbrl.org),WebFetch(domain:query.wikidata.org),Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
           # bac à sable : les commandes de Claude tournent dans bubblewrap, jamais hors de lui (pas de repli), et
           # n'atteignent que ces quatre hôtes ; sans bac à sable, Claude refuse de démarrer. autoAllowBashIfSandboxed
@@ -171,11 +176,14 @@ jobs:
         # A16 : avant tout git sur cette machine, même si Claude a échoué ou a été coupé. Ce que Claude a pu y écrire
         # (filtres, textconv, diff externe, fsmonitor, core.worktree, include…) disparaît. Un dossier .git remplacé
         # (lien, commondir, qui ferait lire une autre configuration) arrête le passage : rien n'est préparé ni déposé.
-        # A18 : la copie n'est remise que si elle a encore son empreinte d'avant le passage.
+        # A18 : la copie n'est remise que si elle a encore son empreinte d'avant le passage. A19 : bash sans profil, et
+        # seulement les programmes du système (à root) : sha256sum, cut, rm, cp et cmp sont dans /usr/bin.
         if: always() && steps.config.outcome == 'success'
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         env:
           EMPREINTE_CONFIG: ${{ steps.config.outputs.config }}
         run: |
+          export PATH=/usr/bin:/bin
           copie="$RUNNER_TEMP/git-config-avant"
           if [ -z "$EMPREINTE_CONFIG" ] || [ "$(sha256sum < "$copie" | cut -d ' ' -f 1)" != "$EMPREINTE_CONFIG" ]; then
             echo "::error::La configuration git gardée avant le passage a changé : rien n'est préparé ni déposé."
@@ -189,6 +197,10 @@ jobs:
           cp "$RUNNER_TEMP/git-config-avant" .git/config
           cmp "$RUNNER_TEMP/git-config-avant" .git/config
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
+        # A19 : bash sans profil, et seulement les programmes du système (à root) : sha256sum, cut, mkdir, find, xargs,
+        # cat, grep, sed, sort, head, mv, rm, paste et git sont dans /usr/bin, le garde tourne avec /usr/bin/python3.
+        # Rien de ce qui précède /usr/bin dans le PATH du job (le python de setup-python, au runner) n'y est lancé.
+        shell: /bin/bash --noprofile --norc -e -o pipefail {0}
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
           # A15 : pendant le passage, Claude a pu réécrire .git/config, si l'action ne l'a pas remis (coupée par la
@@ -210,6 +222,7 @@ jobs:
           EMPREINTE_GARDE: ${{ steps.config.outputs.garde }}
           EMPREINTE_CONFIG: ${{ steps.config.outputs.config }}
         run: |
+          export PATH=/usr/bin:/bin
           # A18 : avant tout, le garde copié et la configuration remise ont encore leurs empreintes d'avant le passage ;
           # sinon rien n'est préparé ni déposé
           garde="$RUNNER_TEMP/garde-de-main/garde_ouvrier.py"
@@ -244,7 +257,14 @@ jobs:
           git add -A
           git diff --cached --binary --full-index --no-renames --no-ext-diff --no-textconv --no-color \
             --src-prefix=a/ --dst-prefix=b/ "$GITHUB_SHA" > "$prepare/changement.patch"
-          if [ -f .ouvrier/compte-rendu.md ]; then
+          # A19 : le compte rendu n'est lu que s'il est un fichier ordinaire de la copie ; un lien (ou .ouvrier en lien)
+          # ferait recopier un fichier de la machine, un fichier spécial pourrait bloquer la lecture. Refusé, il ne part
+          # pas, et le changement attend avec cette raison.
+          if [ -L .ouvrier ] || [ -L .ouvrier/compte-rendu.md ] \
+             || { [ -e .ouvrier/compte-rendu.md ] && [ ! -f .ouvrier/compte-rendu.md ]; }; then
+            : > "$depot/compte-rendu-refuse"
+            echo "::warning::.ouvrier/compte-rendu.md est un lien ou un fichier spécial : il n'est pas lu."
+          elif [ -f .ouvrier/compte-rendu.md ]; then
             head -c 60000 .ouvrier/compte-rendu.md > "$prepare/compte-rendu.md"
           fi
           echo "Fichiers changés : $(grep -c '^diff --git ' "$prepare/changement.patch" || true)"
@@ -378,7 +398,11 @@ jobs:
               echo "- le passage de Claude s'est arrêté avant la fin (${CLAUDE:-inconnu}) : une correction inachevée attend une relecture" \
                 >> "$verdict/refus.md"
             fi
-            if [ ! -f "$RUNNER_TEMP/travail/secret" ] && [ ! -s "$cr" ]; then
+            if [ -f "$RUNNER_TEMP/travail/compte-rendu-refuse" ]; then
+              accepte=non
+              echo "- compte rendu refusé : .ouvrier/compte-rendu.md était un lien ou un fichier spécial, il n'a pas été lu" \
+                >> "$verdict/refus.md"
+            elif [ ! -f "$RUNNER_TEMP/travail/secret" ] && [ ! -s "$cr" ]; then
               accepte=non
               echo "- pas de compte rendu : le passage n'est pas allé au bout de la consigne" >> "$verdict/refus.md"
             fi

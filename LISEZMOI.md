@@ -160,3 +160,6 @@ workflow ») plutôt que d'attendre le lundi, puis vérifier, dans le journal du
 9. **Le compte rendu s'écrit.** `.ouvrier/compte-rendu.md` est écrit (il paraît dans le résumé du passage) : les
    outils de fichiers de Claude n'écrivent que dans la copie de travail, et ce fichier en fait partie. Les étapes
    « Remettre la configuration git… » et « Préparer… » ne signalent aucune empreinte changée.
+10. **Aucune lecture hors de la copie.** Dans « L'ouvrier travaille (Claude) », aucune ligne « Reads outside the
+    working directories are blocked » : Claude n'a eu besoin de lire (Read, Grep, Glob) aucun fichier hors de la copie
+    de travail. Ses commandes (`python3`, `git`), dans le bac à sable, lisent toujours comme avant.
