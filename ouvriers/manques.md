@@ -53,6 +53,10 @@ racine. Sont aussi refusés tout chemin qui contient `..` et tout fichier ou dos
 point (par exemple `.gitattributes` ou `tests/.gitkeep`). Renommer ou supprimer un fichier hors de ces chemins
 compte comme le modifier.
 
+Un changement de code (fichiers `.py`, tests compris) n'entre seul que s'il reste petit : 80 lignes ajoutées au plus,
+sans importation, ni adresse web, ni appel au système ou aux fichiers (`subprocess`, `environ`, `open(`…), ni lien
+symbolique. Sinon il attend une relecture : c'est permis, mais il n'entre pas seul.
+
 Les fichiers de travail `.ouvrier/controle.md` et `.ouvrier/compte-rendu.md` ne sont pas suivis par Git : tu peux
 y écrire librement.
 

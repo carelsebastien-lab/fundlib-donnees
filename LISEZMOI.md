@@ -97,6 +97,8 @@ aucun droit d'écriture : c'est le workflow qui décide ensuite, sans rien exéc
 - Ce qui entre seul sur `main` : un changement limité à `edgar/`, `esef/`, `monde/`, `tests/`, `comptes_communs.py` et
   au journal, sans secret recopié (vérifié par `outils/garde_ouvrier.py`), et dont tous les tests passent. Le robot qui
   reconstruit les fichiers touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
+- Un changement de code (`.py`, tests compris) n'entre seul que s'il est petit (80 lignes ajoutées au plus) et n'ajoute
+  ni importation, ni adresse web, ni appel au système ou aux fichiers ; sinon il attend une relecture.
 - Sinon, le changement attend sur une branche `ouvrier/manques-AAAA-MM-JJ`, et le ticket « Ouvrier manques : correction
   en attente » s'ouvre (ou reçoit un commentaire) avec le compte rendu de Claude, les motifs du refus et le lien pour
   comparer la branche avec `main`. Un changement qui contient un secret n'est jamais poussé : le ticket le dit.

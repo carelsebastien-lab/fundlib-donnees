@@ -2,8 +2,15 @@
 
 Lit l'index Git (l'appelant a fait `git add -A`), écrit `rien`, `accepte` et `robots` dans $GITHUB_OUTPUT
 et les motifs de refus dans .ouvrier/refus.md. Rend toujours le code 0 : c'est le workflow qui décide.
+
+Le code ajouté tournera ensuite dans les robots, qui ont un jeton d'écriture et le secret EDGAR_UA : un changement de
+code (.py, tests compris) n'entre seul que s'il est petit et n'ajoute ni importation, ni adresse web, ni appel au
+système ou aux fichiers. Sinon il attend une relecture. Les tables, les extraits de test et le journal ne sont pas
+concernés.
 """
+import ast
 import os
+import re
 import subprocess
 
 PREFIXES_PERMIS = ('edgar/', 'esef/', 'monde/', 'tests/')
@@ -19,6 +26,15 @@ ROBOTS_PAR_FICHIER = {
 }
 
 MOTIF_CLE_ANTHROPIC = 'sk-ant-'
+
+LIGNES_DE_CODE_MAX = 80
+IMPORTATION = re.compile(r'(?:^|[;:])\s*(?:import\s|from\s+\S+\s+import\b)')
+ADRESSE_WEB = re.compile(r'https?://', re.IGNORECASE)
+MOTS_DE_CODE_A_RELIRE = ('subprocess', 'os.system', 'environ', 'getenv', 'eval(', 'exec(', '__import__', 'socket',
+                         'base64', 'pickle', 'marshal', 'ctypes', 'open(', '.git')
+# fichiers que Python charge sans source lisible : ils passeraient à côté des règles ci-dessus
+SUFFIXES_COMPILES = ('.pyc', '.pyo', '.pyd', '.so', '.pth')
+MODES_LIEN = ('120000', '160000')  # lien symbolique, sous-module
 
 
 def chemin_permis(chemin: str) -> bool:
@@ -87,6 +103,66 @@ def _nettoyer(chemin: str, longueur: int = 100) -> str:
     return propre if len(propre) <= longueur else propre[:longueur] + '...'
 
 
+def _chemin_d_entete(ligne: str) -> str:
+    """Chemin d'une ligne « +++ b/x » : git met entre guillemets un nom à caractères spéciaux et ajoute une tabulation
+    après un nom qui contient une espace."""
+    c = ligne[4:].rstrip('\t')
+    if len(c) > 1 and c.startswith('"') and c.endswith('"'):
+        try:
+            c = ast.literal_eval('b' + c).decode('utf-8', 'replace')
+        except (ValueError, SyntaxError):
+            c = c[1:-1]
+    return c[2:] if c.startswith('b/') else c
+
+
+def ajouts_par_fichier(diff: str) -> list[dict]:
+    """Pour chaque fichier créé ou modifié du diff : son chemin, ses lignes ajoutées, et s'il est un lien."""
+    fichiers, courant, entete = [], None, False
+    for l in diff.split('\n'):
+        if l.startswith('diff --git '):
+            courant, entete = {'chemin': None, 'lignes': [], 'lien': False}, True
+            fichiers.append(courant)
+        elif courant is None:
+            continue
+        elif l.startswith('@@'):
+            entete = False
+        elif entete:
+            if l.startswith('+++ ') and l != '+++ /dev/null':
+                courant['chemin'] = _chemin_d_entete(l)
+            elif l.split(' ')[:2] in (['new', 'mode'], ['new', 'file']) and l.split(' ')[-1] in MODES_LIEN:
+                courant['lien'] = True
+        elif l.startswith('+'):
+            courant['lignes'].append(l[1:])
+    return [f for f in fichiers if f['chemin'] is not None]
+
+
+def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer) -> list[str]:
+    """Motifs « changement de code à relire » : jamais la ligne en cause, seulement le fichier et la règle."""
+    motifs, total = [], 0
+    debut = 'changement de code à relire : '
+    for c in chemins:
+        if c.endswith(SUFFIXES_COMPILES):
+            motifs.append(f'{debut}{nommer(c)} (fichier compilé)')
+    for f in ajouts_par_fichier(diff):
+        nom = nommer(f['chemin'])
+        if f['lien']:
+            motifs.append(f'{debut}{nom} (lien symbolique ou sous-module)')
+            continue
+        if not f['chemin'].endswith('.py'):
+            continue
+        total += len(f['lignes'])
+        regles = []
+        for l in f['lignes']:
+            trouvees = (['une importation'] if IMPORTATION.search(l) else []) + \
+                       (['une adresse web'] if ADRESSE_WEB.search(l) else []) + \
+                       [f'« {m} »' for m in MOTS_DE_CODE_A_RELIRE if m in l]
+            regles += [r for r in trouvees if r not in regles]
+        motifs += [f'{debut}{nom} ajoute {r}' for r in regles]
+    if total > LIGNES_DE_CODE_MAX:
+        motifs.append(f'{debut}{total} lignes de code ajoutées ({LIGNES_DE_CODE_MAX} au plus)')
+    return motifs
+
+
 def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = None) -> dict:
     refus = []
     for n, c in enumerate(chemins, 1):
@@ -95,6 +171,8 @@ def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = Non
         elif not chemin_permis(c):
             refus.append(f'chemin non permis : {_nettoyer(c)}')
     refus += secrets_dans_le_diff(diff, secrets or [])
+    nommer = lambda c: 'un fichier au nom masqué' if _motifs_dans([c], secrets, '') else _nettoyer(c)
+    refus += regles_de_code(chemins, diff, nommer)
     return {
         'rien': not chemins,
         'accepte': bool(chemins) and not refus,

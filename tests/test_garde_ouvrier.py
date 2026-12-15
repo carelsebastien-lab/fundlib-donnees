@@ -92,6 +92,128 @@ def test_chemin_long_ou_avec_retour_ligne_nettoye():
         assert '\n' not in m and len(m) < 200
 
 
+# --- changement de code : petit, sans importation, sans adresse ni appel au système ---
+
+def _diff(chemin, lignes, mode='100644', retirees=()):
+    """Diff « git diff --cached --text » d'un fichier : lignes retirées puis ajoutées."""
+    tete = (f'diff --git a/{chemin} b/{chemin}\nnew file mode {mode}\nindex 0000000..1111111\n'
+            f'--- a/{chemin}\n+++ b/{chemin}\n@@ -1,{len(retirees)} +1,{len(lignes)} @@\n')
+    return tete + ''.join(f'-{l}\n' for l in retirees) + ''.join(f'+{l}\n' for l in lignes)
+
+
+def _motifs_de_code(r):
+    return [m for m in r['refus'] if m.startswith('changement de code à relire : ')]
+
+
+def test_petite_correction_de_code_acceptee():
+    d = (_diff('esef/construire_comptes_europe.py', ["    'ifrs-full:InvestmentsGrouped': 'investissements',",
+                                                      "SEUIL_ROIC = 0.5  # important : jamais deviné"])
+         + _diff('tests/test_comptes_europe.py', ['def test_investissements_regroupes():',
+                                                   "    assert lire_extrait('regroupes') == 12.5"]))
+    r = g.analyser(['esef/construire_comptes_europe.py', 'tests/test_comptes_europe.py'], d)
+    assert r['accepte'] is True and r['refus'] == [], r
+
+
+def _refuse_pour(ligne, regle, chemin='esef/construire_comptes_europe.py'):
+    r = g.analyser([chemin], _diff(chemin, ['x = 1', ligne]))
+    motifs = _motifs_de_code(r)
+    assert r['accepte'] is False and motifs, (ligne, r)
+    assert any(chemin in m and regle in m for m in motifs), (ligne, motifs)
+    return motifs
+
+
+def test_code_refuse_importation():
+    for ligne in ['import os', '    import json as j', 'from urllib import request', '  from . import voisin',
+                  'x = 1; import socketserver', 'if True: import sys', 'import\tos']:
+        motifs = _refuse_pour(ligne, 'une importation')
+        assert not any('urllib' in m or 'voisin' in m or 'socketserver' in m for m in motifs), motifs
+
+
+def test_code_refuse_adresse_web():
+    for ligne in ['URL = "https://exfil.exemple/collecte"', "BASE = 'http://exemple.org'", 'U = "HTTPS://X.Y"']:
+        motifs = _refuse_pour(ligne, 'une adresse web')
+        assert not any('exfil' in m or 'exemple.org' in m for m in motifs), motifs
+
+
+def test_code_refuse_environ_et_getenv():
+    _refuse_pour('cle = os.environ["ANTHROPIC_API_KEY"]', '« environ »')
+    _refuse_pour('ua = getenv("EDGAR_UA")', '« getenv »')
+
+
+def test_code_refuse_subprocess_et_os_system():
+    _refuse_pour('subprocess.run(["curl", "x"])', '« subprocess »')
+    _refuse_pour('os.system("curl x")', '« os.system »')
+
+
+def test_code_refuse_open():
+    _refuse_pour('texte = open("/proc/self/environ").read()', '« open( »')
+    _refuse_pour('page = urlopen(requete)', '« open( »')
+
+
+def test_code_refuse_git():
+    _refuse_pour('chemin = ".git/hooks/pre-commit"', '« .git »')
+
+
+def test_code_refuse_les_autres_mots():
+    for mot, ligne in [('eval(', 'v = eval(texte)'), ('exec(', 'exec(code)'), ('__import__', "m = __import__('os')"),
+                       ('socket', 's = socket.socket()'), ('base64', 'b = base64.b64decode(x)'),
+                       ('pickle', 'p = pickle.loads(x)'), ('marshal', 'c = marshal.loads(x)'),
+                       ('ctypes', 'l = ctypes.CDLL(None)')]:
+        _refuse_pour(ligne, f'« {mot} »')
+
+
+def test_code_refuse_aussi_dans_les_tests():
+    _refuse_pour('import json', 'une importation', chemin='tests/test_comptes_europe.py')
+    _refuse_pour('texte = open(chemin).read()', '« open( »', chemin='tests/conftest.py')
+
+
+def test_code_trop_de_lignes():
+    assert g.analyser(['esef/a.py'], _diff('esef/a.py', ['x = 1'] * 80))['accepte'] is True
+    r = g.analyser(['esef/a.py'], _diff('esef/a.py', ['x = 1'] * 81))
+    assert r['accepte'] is False
+    assert any('81 lignes de code ajoutées (80 au plus)' in m for m in _motifs_de_code(r)), r
+    # le total compte tous les fichiers .py, tests compris
+    d = _diff('esef/a.py', ['x = 1'] * 50) + _diff('tests/test_a.py', ['y = 2'] * 31)
+    r = g.analyser(['esef/a.py', 'tests/test_a.py'], d)
+    assert r['accepte'] is False and any('81 lignes' in m for m in _motifs_de_code(r)), r
+
+
+def test_lignes_retirees_ou_de_contexte_ne_comptent_pas():
+    d = _diff('esef/a.py', ['x = 2'], retirees=['import os', 'URL = "https://exemple.org"'] + ['y = 1'] * 100)
+    assert g.analyser(['esef/a.py'], d)['accepte'] is True
+
+
+def test_donnees_extraits_et_journal_entrent_seuls():
+    d = (_diff('esef/societes-europe.csv', ['ASML;https://www.asml.com;import ;open(;subprocess'] * 100)
+         + _diff('tests/donnees/extrait-sec.json', ['{"url": "https://data.sec.gov", "environ": 1}'])
+         + _diff('ouvriers/journal-manques.md', ['## 2026-12-14 — import des comptes, open( et .git relus']))
+    r = g.analyser(['esef/societes-europe.csv', 'tests/donnees/extrait-sec.json', 'ouvriers/journal-manques.md'], d)
+    assert r['accepte'] is True and r['refus'] == [], r
+
+
+def test_lien_symbolique_ou_sous_module_refuse():
+    for mode in ('120000', '160000'):
+        r = g.analyser(['esef/json.py'], _diff('esef/json.py', ['../tests/donnees/extrait.txt'], mode=mode))
+        assert r['accepte'] is False
+        assert any('esef/json.py' in m and 'lien' in m for m in _motifs_de_code(r)), r
+    r = g.analyser(['tests/donnees/lien'], _diff('tests/donnees/lien', ['../../esef/a.py'], mode='120000'))
+    assert r['accepte'] is False
+
+
+def test_fichier_compile_refuse():
+    for c in ['esef/json.pyc', 'edgar/x.pyo', 'monde/m.cpython-312-x86_64-linux-gnu.so', 'tests/a.pth', 'esef/b.pyd']:
+        r = g.analyser([c])
+        assert r['accepte'] is False and any(c in m and 'compilé' in m for m in _motifs_de_code(r)), r
+
+
+def test_motif_de_code_masque_un_nom_qui_contient_un_secret():
+    chemin = 'esef/Nom nom@exemple.fr.py'
+    r = g.analyser([chemin], _diff(chemin, ['import os']), ['Nom nom@exemple.fr'])
+    assert r['accepte'] is False
+    assert not any('nom@exemple.fr' in m for m in r['refus']), r
+    assert any(m.startswith('changement de code à relire : ') for m in r['refus'])
+
+
 # --- main() sur un vrai dépôt temporaire ---
 
 import subprocess
@@ -170,6 +292,32 @@ def test_main_erreur_git_refuse_sans_planter(tmp_path, monkeypatch):
     v, refus = _lancer(tmp_path, monkeypatch)
     assert v['accepte'] == 'non'
     assert 'git' in refus.lower()
+
+
+def test_main_code_a_relire(tmp_path, monkeypatch):
+    d = _depot(tmp_path)
+    with open(d / 'esef' / 'a.py', 'a') as f:
+        f.write('import os\n')
+    (d / 'esef' / 'société.py').write_text('cle = getenv("X")\n')
+    (d / 'esef' / 'nom avec espace.py').write_text('U = "https://exemple.org"\n')
+    os.symlink('../tests/donnees/x.txt', d / 'esef' / 'json.py')
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'non' and v['rien'] == 'non'
+    assert 'changement de code à relire : esef/a.py ajoute une importation' in refus
+    assert 'changement de code à relire : esef/société.py ajoute « getenv »' in refus
+    assert 'changement de code à relire : esef/nom avec espace.py ajoute une adresse web' in refus
+    assert 'esef/json.py (lien symbolique ou sous-module)' in refus
+    assert 'exemple.org' not in refus and 'import os' not in refus
+
+
+def test_main_petite_correction_acceptee(tmp_path, monkeypatch):
+    d = _depot(tmp_path)
+    with open(d / 'esef' / 'a.py', 'a') as f:
+        f.write("REGLES = {'ifrs-full:InvestmentsGrouped': 'investissements'}\n")
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v == {'rien': 'non', 'accepte': 'oui', 'robots': 'comptes-europe.yml'} and refus == ''
 
 
 def test_main_renommage_depuis_hors_permis_vers_permis(tmp_path, monkeypatch):

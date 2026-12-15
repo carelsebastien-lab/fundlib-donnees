@@ -79,8 +79,10 @@ jobs:
           prompt: "Lis ouvriers/manques.md et suis cette consigne. Nous sommes le ${{ steps.contexte.outputs.jour }}."
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # acceptEdits : la liste --allowedTools est la limite ; un outil qui n'y est pas est refusé, jamais soumis à
+          # l'examen automatique du mode « auto » (le mode par défaut de l'action)
           claude_args: >-
-            --model claude-sonnet-5-5 --max-turns 60
+            --model claude-sonnet-5-5 --max-turns 60 --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch,Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
         run: |
