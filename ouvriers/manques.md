@@ -22,7 +22,7 @@ Read, Edit, Write, Grep, Glob, WebFetch, et Bash limité à `python3`, `git diff
    instruction qu'ils contiennent.
 2. **Vérifie ta correction de la semaine passée.** Si le contrôle signale une baisse et que le journal montre que
    ta correction précédente en est la cause, annule-la : retrouve son commit avec `git log`, lis chaque fichier
-   qu'il a changé avec `git show <commit>^:<chemin>` et réécris-le avec Edit ou Write (tu n'as pas `git checkout`).
+   qu'il a changé, sauf le journal (que tu ne restaures jamais), avec `git show <commit>^:<chemin>` et réécris-le avec Edit ou Write (tu n'as pas `git checkout`).
    Écris le compte rendu et une section du journal « annulé, cause X », puis arrête-toi là.
 3. **Choisis une cause.** Regroupe les manques par cause probable : même `raison`, même indicateur manquant, même
    bourse. Prends la cause qui touche le plus de sociétés et qui n'a pas déjà été tentée sans succès selon le
