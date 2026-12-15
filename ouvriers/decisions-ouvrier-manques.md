@@ -50,6 +50,19 @@ Chaque ligne dit ce qui a été décidé et ce que cela coûte si c'était le ma
   du dépôt : la clé `blockFileToolReadsOutsideWorkingDirectories` a été choisie parce que l'autre clé bloquerait aussi
   `python3 -c`.
 
+- **A20** (après les deux premiers passages réels du 15/12) : au démarrage, le bac à sable de Claude Code crée des
+  bouchons vides :
+  - dans `.git` : un `commondir` d'un octet et des dossiers vides ;
+  - à la racine : `.env*`, `package.json`, fichiers de verrouillage…
+
+  Les entrées présentes avant le passage sont notées avec leur empreinte. Après le passage, seuls les nouveaux bouchons
+  sont retirés : vides, ou d'un octet au plus dans `.git`. Toute autre nouveauté dans `.git` arrête le passage. Coût si
+  faux : un faux arrêt de plus, du côté sûr.
+- **Pause** (15/12) : le compte API n'a plus de crédit (« Credit balance is too low »). Le workflow est désactivé sur
+  GitHub jusqu'au choix de Sébastien : crédit API plafonné, ou jeton de son forfait Max (`claude setup-token`, secret
+  `CLAUDE_CODE_OAUTH_TOKEN`, entrée `claude_code_oauth_token`). Pour le relancer : `gh workflow enable
+  ouvrier-manques.yml`.
+
 ## Petits points laissés pour plus tard
 
 - Intégrité des fichiers de verdict entre tâches.
@@ -68,6 +81,10 @@ Chaque ligne dit ce qui a été décidé et ce que cela coûte si c'était le ma
   les deux barrières d'écriture.
 - `BASH_ENV` et `LD_PRELOAD` à vider dans « Remettre » et « Préparer ».
 - La clé `blockFileToolReadsOutsideWorkingDirectories` n'est pas documentée : à surveiller si Claude Code change.
+- Dans le relevé des entrées, le séparateur tabulation laisse `read` retirer une tabulation en bord de nom. C'est sans
+  effet, car `.git` est fermé à l'écriture. Le séparateur `/` le fermerait.
+- Aucun passage complet n'a encore été vu : une entrée inattendue dans `.git` arrêterait le passage, du côté sûr, et
+  serait nommée dans l'erreur.
 
 ## Premier passage à la main
 
