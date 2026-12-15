@@ -151,3 +151,12 @@ workflow ») plutôt que d'attendre le lundi, puis vérifier, dans le journal du
    accepté, « Lancer les tests » montre la sortie de `pytest` venue du conteneur.
 6. **Coût.** Lire la ligne de consommation du passage. Conseillé : une clé Anthropic propre à ce workflow, avec une
    limite de dépense mensuelle.
+7. **Réglages de Claude chargés.** Dans « L'ouvrier travaille (Claude) », aucune ligne « These settings did not load »,
+   « were skipped », « matches no known tool » ni « is not matched by file permission checks » : sinon les règles du
+   bac à sable et des permissions ne s'appliquent pas, et le passage doit être arrêté.
+8. **Les commandes git de Claude passent.** Le journal de Claude ou son compte rendu montre que `git log --remotes=…`
+   (les corrections en attente), `git diff`, `git show` et `git status` ont répondu, malgré `.git` en lecture seule
+   dans le bac à sable.
+9. **Le compte rendu s'écrit.** `.ouvrier/compte-rendu.md` est écrit (il paraît dans le résumé du passage) : les
+   outils de fichiers de Claude n'écrivent que dans la copie de travail, et ce fichier en fait partie. Les étapes
+   « Remettre la configuration git… » et « Préparer… » ne signalent aucune empreinte changée.

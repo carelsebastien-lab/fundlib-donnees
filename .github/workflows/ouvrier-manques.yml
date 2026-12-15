@@ -105,13 +105,18 @@ jobs:
         # copiés hors de la copie de travail, avant que Claude puisse toucher au dépôt. A16 : la configuration est
         # remise octet pour octet juste après le passage. A17 : « Préparer » lance cette copie du garde, jamais un
         # fichier relu dans le dépôt où Claude a travaillé (un « git replace » y changerait le garde de main). Le garde
-        # n'importe que la bibliothèque de Python : il n'a besoin d'aucun autre fichier du dépôt.
+        # n'importe que la bibliothèque de Python : il n'a besoin d'aucun autre fichier du dépôt. A18 : leurs empreintes
+        # (sha256), gardées par le runner comme sorties de l'étape, sont vérifiées avant tout usage des copies.
         env:
           GIT_NO_REPLACE_OBJECTS: '1'
         run: |
           cp .git/config "$RUNNER_TEMP/git-config-avant"
           mkdir -p "$RUNNER_TEMP/garde-de-main"
           git show "$GITHUB_SHA:outils/garde_ouvrier.py" > "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py"
+          {
+            echo "garde=$(sha256sum < "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py" | cut -d ' ' -f 1)"
+            echo "config=$(sha256sum < "$RUNNER_TEMP/git-config-avant" | cut -d ' ' -f 1)"
+          } >> "$GITHUB_OUTPUT"
       - name: L'ouvrier travaille (Claude)
         id: claude
         # un passage interrompu (erreur, limite de tours ou de temps) est quand même jugé, mais n'entre jamais seul :
@@ -137,7 +142,9 @@ jobs:
           # lecture seule pour ces commandes (chemin absolu : dans les réglages de l'utilisateur, « ./ » serait
           # ~/.claude) ; git log, git diff, git show et git status s'y lisent toujours. Les outils de fichiers de Claude
           # (Edit, Write, NotebookEdit) n'y écrivent pas non plus : une règle Edit les couvre tous, et « // » marque un
-          # chemin absolu (vérifié avec le CLI 2.1.347, qui refuse Write(…) et NotebookEdit(…) comme règles de chemin)
+          # chemin absolu (vérifié avec le CLI 2.1.347, qui refuse Write(…) et NotebookEdit(…) comme règles de chemin).
+          # A18 : blockWritesOutsideWorkingDirectories : ces outils n'écrivent que dans la copie de travail, jamais dans
+          # $RUNNER_TEMP (copies d'avant le passage) ni dans le python de setup-python
           settings: |
             {
               "sandbox": {
@@ -156,15 +163,24 @@ jobs:
               "permissions": {
                 "allow": ["WebFetch(domain:data.sec.gov)", "WebFetch(domain:www.sec.gov)",
                           "WebFetch(domain:filings.xbrl.org)", "WebFetch(domain:query.wikidata.org)"],
-                "deny": ["Edit(/${{ github.workspace }}/.git/**)"]
+                "deny": ["Edit(/${{ github.workspace }}/.git/**)"],
+                "blockWritesOutsideWorkingDirectories": true
               }
             }
       - name: Remettre la configuration git d'avant le passage
         # A16 : avant tout git sur cette machine, même si Claude a échoué ou a été coupé. Ce que Claude a pu y écrire
         # (filtres, textconv, diff externe, fsmonitor, core.worktree, include…) disparaît. Un dossier .git remplacé
         # (lien, commondir, qui ferait lire une autre configuration) arrête le passage : rien n'est préparé ni déposé.
+        # A18 : la copie n'est remise que si elle a encore son empreinte d'avant le passage.
         if: always() && steps.config.outcome == 'success'
+        env:
+          EMPREINTE_CONFIG: ${{ steps.config.outputs.config }}
         run: |
+          copie="$RUNNER_TEMP/git-config-avant"
+          if [ -z "$EMPREINTE_CONFIG" ] || [ "$(sha256sum < "$copie" | cut -d ' ' -f 1)" != "$EMPREINTE_CONFIG" ]; then
+            echo "::error::La configuration git gardée avant le passage a changé : rien n'est préparé ni déposé."
+            exit 1
+          fi
           if [ ! -d .git ] || [ -L .git ] || [ -e .git/commondir ]; then
             echo "::error::Le dossier .git a été remplacé pendant le passage : rien n'est préparé ni déposé."
             exit 1
@@ -191,7 +207,21 @@ jobs:
           # A17 : git ne suit aucun « git replace » posé pendant le passage (le changement, la base et le garde restent
           # ceux de main et de l'index)
           GIT_NO_REPLACE_OBJECTS: '1'
+          EMPREINTE_GARDE: ${{ steps.config.outputs.garde }}
+          EMPREINTE_CONFIG: ${{ steps.config.outputs.config }}
         run: |
+          # A18 : avant tout, le garde copié et la configuration remise ont encore leurs empreintes d'avant le passage ;
+          # sinon rien n'est préparé ni déposé
+          garde="$RUNNER_TEMP/garde-de-main/garde_ouvrier.py"
+          empreinte() { sha256sum < "$1" | cut -d ' ' -f 1; }
+          if [ -z "$EMPREINTE_GARDE" ] || [ "$(empreinte "$garde")" != "$EMPREINTE_GARDE" ]; then
+            echo "::error::Le garde de main copié avant le passage a changé : rien n'est préparé ni déposé."
+            exit 1
+          fi
+          if [ -z "$EMPREINTE_CONFIG" ] || [ "$(empreinte .git/config)" != "$EMPREINTE_CONFIG" ]; then
+            echo "::error::La configuration git a changé depuis sa remise : rien n'est préparé ni déposé."
+            exit 1
+          fi
           prepare="$RUNNER_TEMP/prepare"
           depot="$RUNNER_TEMP/depot"
           mkdir -p "$prepare" "$depot"
@@ -219,9 +249,9 @@ jobs:
           fi
           echo "Fichiers changés : $(grep -c '^diff --git ' "$prepare/changement.patch" || true)"
           # un dépôt est public : le garde de main (copié avant le passage) cherche d'abord les secrets, et s'il en
-          # trouve, seul un marqueur part
-          lieux=$(python3 -I -S "$RUNNER_TEMP/garde-de-main/garde_ouvrier.py" --secrets "$GITHUB_SHA" \
-            "$prepare/compte-rendu.md")
+          # trouve, seul un marqueur part. A18 : lancé par le python du système, qui est à root ; le python3 du PATH
+          # (installé par setup-python, au runner) ne sert qu'au travail de Claude, qui aurait pu modifier ses modules
+          lieux=$(/usr/bin/python3 -I -S "$garde" --secrets "$GITHUB_SHA" "$prepare/compte-rendu.md")
           if [ -n "$lieux" ]; then
             printf '%s\n' "$lieux" > "$depot/secret"
             echo "::warning::Secret trouvé dans $(printf '%s' "$lieux" | paste -sd '+') : rien de ce que Claude a écrit n'est déposé."
@@ -259,9 +289,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
+      # pas de setup-python : le garde tourne avec le python du système (A18), les tests dans leur image
       - name: Préparer l'image des tests (avant d'appliquer le changement)
         # le réseau ne sert qu'ici, avant que le changement soit sur la copie : les tests tourneront ensuite dans cette
         # image, sans réseau. En cas d'échec, les tests échouent plus bas et le changement attend une relecture.
@@ -322,7 +350,7 @@ jobs:
             if git apply --index --whitespace=nowarn "$patch"; then
               applique=oui
               rm -rf .ouvrier && mkdir .ouvrier
-              GITHUB_OUTPUT="$RUNNER_TEMP/garde.sortie" python3 -I "$garde"
+              GITHUB_OUTPUT="$RUNNER_TEMP/garde.sortie" /usr/bin/python3 -I -S "$garde"
               rien=$(sed -n 's/^rien=//p' "$RUNNER_TEMP/garde.sortie")
               accepte=$(sed -n 's/^accepte=//p' "$RUNNER_TEMP/garde.sortie")
               robots=$(sed -n 's/^robots=//p' "$RUNNER_TEMP/garde.sortie")
@@ -334,7 +362,7 @@ jobs:
           # de nouveau les secrets, par le garde de main : le travail a déjà cherché, mais il a tourné à côté de
           # Claude. Dans le changement, la branche en attente ne sera pas poussée (elle le rendrait public) ; dans le
           # compte rendu, il n'est publié nulle part
-          lieux=$(python3 -I -S "$garde" --secrets HEAD "$cr")
+          lieux=$(/usr/bin/python3 -I -S "$garde" --secrets HEAD "$cr")
           if printf '%s\n' "$lieux" | grep -qxF 'le changement'; then secret=oui; fi
           if printf '%s\n' "$lieux" | grep -qxF 'le compte rendu'; then
             accepte=non
