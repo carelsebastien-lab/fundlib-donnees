@@ -1,21 +1,25 @@
 """Garde de l'ouvrier « manques » : dit si le changement préparé par Claude peut entrer seul sur main.
 
 Lit l'index Git (l'appelant a fait `git add -A`), écrit `rien`, `accepte` et `robots` dans $GITHUB_OUTPUT
-et les motifs de refus dans .ouvrier/refus.md. Rend toujours le code 0 : c'est le workflow qui décide.
+et les motifs de refus dans .ouvrier/refus.md. Rend toujours le code 0, même quand git ne se lit pas (le changement est
+alors refusé) : c'est le workflow qui décide.
 
 Le code des robots (.py hors de tests/) n'entre jamais seul : il tournerait ensuite avec un jeton d'écriture et le
 secret EDGAR_UA, et aucune liste de mots ne dit sûrement ce qu'un code fera. Un test (sous tests/) entre seul s'il est
-petit, n'ajoute ni adresse web ni appel au système, et n'importe qu'une liste fermée de modules. Les tables, les
-extraits de test et le journal ne sont pas concernés.
+petit, n'ajoute ni adresse web ni appel au système, et n'importe qu'une liste fermée de modules. Une table (.csv, .tsv)
+entre seule tant qu'elle ne perd aucune ligne, et qu'aucune société n'est ajoutée à une liste de base
+(esef/societes-europe.csv, monde/societes-monde.csv...). Les extraits de test et le journal ne sont pas concernés.
 
 `garde_ouvrier.py --secrets BASE COMPTE_RENDU` écrit seulement où un secret apparaît (« le changement », « le compte
-rendu »), d'après le changement depuis BASE et le fichier COMPTE_RENDU : le workflow s'en sert avant tout dépôt.
+rendu »), d'après le changement depuis BASE et le fichier COMPTE_RENDU : le workflow s'en sert avant tout dépôt. Ce
+mode rend 0 quand la recherche a eu lieu, et 2 quand git ne se lit pas : rien ne doit alors être déposé.
 """
 import ast
 import os
 import re
 import subprocess
 import sys
+from collections import Counter
 
 PREFIXES_PERMIS = ('edgar/', 'esef/', 'monde/', 'tests/')
 FICHIERS_PERMIS = ('comptes_communs.py', 'ouvriers/journal-manques.md')
@@ -30,16 +34,24 @@ ROBOTS_PAR_FICHIER = {
 }
 
 MOTIF_CLE_ANTHROPIC = 'sk-ant-'
+# une adresse électronique dans un secret (EDGAR_UA) : seule, elle est déjà une donnée personnelle
+ADRESSE_ELECTRONIQUE = re.compile(r'[^\s<>()\[\]{}"\',;:]+@[^\s<>()\[\]{}"\',;:]+')
 
 LIGNES_DE_CODE_MAX = 80
 IMPORTATION = re.compile(r'(?:^|[;:])\s*(?:import\s|from\s+\S+\s+import\b)')
 ADRESSE_WEB = re.compile(r'https?://', re.IGNORECASE)
-MOTS_DE_CODE_A_RELIRE = ('subprocess', 'os.system', 'environ', 'getenv', 'eval(', 'exec(', '__import__', 'socket',
+MOTS_DE_CODE_A_RELIRE = ('subprocess', 'os.system', 'eval(', 'exec(', '__import__', 'socket',
                          'base64', 'pickle', 'marshal', 'ctypes', 'open(', '.git',
                          'getattr(', '__builtins__', '__subclasses__', '__globals__', 'globals(', 'compile(',
                          'importlib', 'breakpoint(',
                          # ce que os, sys et pytest (permis dans les tests) ouvriraient sans importation de plus
                          'importorskip', 'pytest.main', 'sys.modules', 'popen', 'os.exec', 'spawn', 'fork(')
+# « environ » et « getenv » sous leurs formes Python seulement (os.environ, environ[…], environ.get, 'environ',
+# getenv) : les mots français « environ » et « environnement » restent permis dans un commentaire de test
+FORMES_DE_CODE_A_RELIRE = {
+    'environ': re.compile(r"\.\s*environb?\b|\benvironb?\s*(?:\[|\.\s*get\b)|['\"]environb?['\"]"),
+    'getenv': re.compile(r'\bgetenv'),
+}
 # dans tests/ : modules qu'un test peut importer, en plus des modules du dépôt ; os, sys et pytest seulement par
 # « import os » (sans « as » ni « from ») pour que « os.system » et les autres mots restent visibles
 MODULES_DES_TESTS = ('json', 'pathlib', 'sys', 'os', 'pytest')
@@ -49,6 +61,10 @@ OPEN_SEUL = re.compile(r'(?<![\w.])open\(')
 # fichiers que Python charge sans source lisible : ils passeraient à côté des règles ci-dessus
 SUFFIXES_COMPILES = ('.pyc', '.pyo', '.pyd', '.so', '.pth')
 MODES_LIEN = ('120000', '160000')  # lien symbolique, sous-module
+# tables : une ligne retirée (une société ou un lien en moins) attend une relecture ; dans une liste de base, une
+# société ajoutée aussi (c'est le travail du second ouvrier)
+SUFFIXES_DE_TABLES = ('.csv', '.tsv')
+DOSSIERS_DES_BASES = ('edgar', 'esef', 'monde')
 
 
 def chemin_permis(chemin: str) -> bool:
@@ -72,13 +88,17 @@ def robots_a_relancer(chemins: list[str]) -> list[str]:
 
 
 def _valeurs_secretes(secrets: list[str] | None) -> list[tuple[int, str]]:
-    """(numéro du secret, morceau) : chaque ligne non vide du secret, nettoyée des blancs."""
+    """(numéro du secret, morceau en minuscules) : chaque ligne non vide du secret nettoyée des blancs, la valeur aux
+    blancs réduits (comme les robots l'envoient), et chaque adresse électronique qu'elle contient."""
     morceaux = []
     for i, s in enumerate(secrets or [], 1):
-        for ligne in (s or '').splitlines():
-            ligne = ligne.strip()
-            if ligne:
-                morceaux.append((i, ligne))
+        s = s or ''
+        candidats = [ligne.strip() for ligne in s.splitlines()] + [' '.join(s.split())]
+        candidats += ADRESSE_ELECTRONIQUE.findall(s)
+        for morceau in candidats:
+            morceau = morceau.lower()
+            if morceau and (i, morceau) not in morceaux:
+                morceaux.append((i, morceau))
     return morceaux
 
 
@@ -86,9 +106,10 @@ def _motifs_dans(textes: list[str], secrets: list[str] | None, lieu: str) -> lis
     motifs = []
     if any(MOTIF_CLE_ANTHROPIC in t for t in textes):
         motifs.append(f'clé Anthropic (« {MOTIF_CLE_ANTHROPIC} ») dans {lieu}')
-    vus = set()
-    for i, morceau in _valeurs_secretes(secrets):
-        if i not in vus and any(morceau in t for t in textes):
+    morceaux, vus = _valeurs_secretes(secrets), set()
+    en_minuscules = [t.lower() for t in textes] if morceaux else []
+    for i, morceau in morceaux:
+        if i not in vus and any(morceau in t for t in en_minuscules):
             vus.add(i)
             motifs.append(f'valeur du secret n°{i} recopiée dans {lieu}')
     return motifs
@@ -126,15 +147,17 @@ def _chemin_d_entete(ligne: str) -> str:
             c = ast.literal_eval('b' + c).decode('utf-8', 'replace')
         except (ValueError, SyntaxError):
             c = c[1:-1]
-    return c[2:] if c.startswith('b/') else c
+    return c[2:] if c.startswith(('a/', 'b/')) else c
 
 
-def ajouts_par_fichier(diff: str) -> list[dict]:
-    """Pour chaque fichier créé ou modifié du diff : son chemin, ses lignes ajoutées, et s'il est un lien."""
+def fichiers_du_diff(diff: str) -> list[dict]:
+    """Pour chaque fichier du diff : son chemin (None s'il est supprimé), son ancien chemin (None s'il est créé), ses
+    lignes ajoutées et retirées, et s'il devient un lien. Les en-têtes « --- a/x » et « +++ b/x » donnent les chemins
+    (lignes « ancien » et « chemin » d'un « --no-renames », toujours le même fichier)."""
     fichiers, courant, entete = [], None, False
     for l in diff.split('\n'):
         if l.startswith('diff --git '):
-            courant, entete = {'chemin': None, 'lignes': [], 'lien': False}, True
+            courant, entete = {'chemin': None, 'ancien': None, 'lignes': [], 'retirees': [], 'lien': False}, True
             fichiers.append(courant)
         elif courant is None:
             continue
@@ -143,11 +166,56 @@ def ajouts_par_fichier(diff: str) -> list[dict]:
         elif entete:
             if l.startswith('+++ ') and l != '+++ /dev/null':
                 courant['chemin'] = _chemin_d_entete(l)
+            elif l.startswith('--- ') and l != '--- /dev/null':
+                courant['ancien'] = _chemin_d_entete(l)
             elif l.split(' ')[:2] in (['new', 'mode'], ['new', 'file']) and l.split(' ')[-1] in MODES_LIEN:
                 courant['lien'] = True
         elif l.startswith('+'):
             courant['lignes'].append(l[1:])
-    return [f for f in fichiers if f['chemin'] is not None]
+        elif l.startswith('-'):
+            courant['retirees'].append(l[1:])
+    return fichiers
+
+
+def ajouts_par_fichier(diff: str) -> list[dict]:
+    """Pour chaque fichier créé ou modifié du diff : son chemin, ses lignes ajoutées, et s'il est un lien."""
+    return [f for f in fichiers_du_diff(diff) if f['chemin'] is not None]
+
+
+def est_liste_de_base(chemin: str) -> bool:
+    """Une liste des sociétés que suivent les robots : edgar/, esef/ ou monde/societes-*.csv."""
+    dossier, _, nom = chemin.rpartition('/')
+    return dossier in DOSSIERS_DES_BASES and nom.startswith('societes-') and nom.endswith('.csv')
+
+
+def _cle_de_ligne(ligne: str) -> str | None:
+    """Clé d'une ligne de table : son premier champ (« ; », « , » ou tabulation). Une ligne vide ou un commentaire (#)
+    n'est pas une ligne de données."""
+    ligne = ligne.strip()
+    if not ligne or ligne.startswith('#'):
+        return None
+    return re.split(r'[;,\t]', ligne, maxsplit=1)[0].strip().strip('"')
+
+
+def regles_de_tables(diff: str, nommer=_nettoyer) -> list[str]:
+    """Motifs « à relire » des tables, jamais la ligne en cause : le fichier et le nombre de lignes. Une ligne corrigée
+    (même clé retirée puis remise) entre seule."""
+    motifs = []
+    pluriel = lambda n: f'{n} ligne' + ('s' if n > 1 else '')
+    for f in fichiers_du_diff(diff):
+        chemin = f['chemin'] or f['ancien']
+        if not chemin or not chemin.endswith(SUFFIXES_DE_TABLES):
+            continue
+        retirees = Counter(k for k in map(_cle_de_ligne, f['retirees']) if k is not None)
+        ajoutees = Counter(k for k in map(_cle_de_ligne, f['lignes']) if k is not None)
+        en_moins = sum((retirees - ajoutees).values())
+        if en_moins:
+            motifs.append(f"ligne retirée d'une table, à relire : {nommer(chemin)} ({pluriel(en_moins)})")
+        en_plus = sum((ajoutees - retirees).values())
+        if en_plus and est_liste_de_base(chemin):
+            motifs.append(f'société ajoutée à la base, à relire : {nommer(chemin)} ({pluriel(en_plus)}) ; ajouter des '
+                          f"sociétés n'est pas le travail de cet ouvrier")
+    return motifs
 
 
 def modules_du_depot(fichiers_de_main: list[str]) -> set[str]:
@@ -208,6 +276,7 @@ def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer, modules: set
             # un test peut lire son extrait avec open( seul, jamais urlopen(, os.open( ni x.open(
             open_seul = l.count('open(') == len(OPEN_SEUL.findall(l))
             trouvees += [f'« {m} »' for m in MOTS_DE_CODE_A_RELIRE if m in l and not (m == 'open(' and open_seul)]
+            trouvees += [f'« {m} »' for m, forme in FORMES_DE_CODE_A_RELIRE.items() if forme.search(l)]
             regles += [r for r in trouvees if r not in regles]
         motifs += [f'{debut}{nom} ajoute {r}' for r in regles]
     if total > LIGNES_DE_CODE_MAX:
@@ -226,6 +295,7 @@ def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = Non
     refus += secrets_dans_le_diff(diff, secrets or [])
     nommer = lambda c: 'un fichier au nom masqué' if _motifs_dans([c], secrets, '') else _nettoyer(c)
     refus += regles_de_code(chemins, diff, nommer, modules_du_depot)
+    refus += regles_de_tables(diff, nommer)
     return {
         'rien': not chemins,
         'accepte': bool(chemins) and not refus,

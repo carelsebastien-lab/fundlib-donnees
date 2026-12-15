@@ -42,6 +42,22 @@ def test_secret_refuse_sans_valeur():
     assert r['accepte'] is True and r['refus'] == []
 
 
+def test_adresse_de_edgar_ua_est_un_secret_a_elle_seule():
+    # A13 : l'adresse de EDGAR_UA (inventée ici) ne va jamais seule dans le dépôt, un ticket ou un commit
+    for ua in ('Essai  garde.essai@exemple.invalid', 'Essai <garde.essai@exemple.invalid>'):
+        for ligne in ('+contact = garde.essai@exemple.invalid', '+Contact : GARDE.ESSAI@EXEMPLE.INVALID',
+                      '+ua = "Essai garde.essai@exemple.invalid"'):
+            motifs = g.secrets_dans_le_diff(ligne + '\n', [ua])
+            assert motifs == ['valeur du secret n°1 recopiée dans une ligne ajoutée'], (ua, ligne, motifs)
+        # le nom seul n'est pas un secret : il refuserait à tort
+        assert g.secrets_dans_le_diff('+Essai est un nom\n', [ua]) == []
+        r = g.analyser(['tests/donnees/a.txt'], _diff('tests/donnees/a.txt', ['de garde.essai@exemple.invalid']), [ua])
+        assert r['accepte'] is False and not any('exemple.invalid' in m for m in r['refus']), r
+        assert g.lieux_des_secrets([], '', 'Titre\nécrire à garde.essai@exemple.invalid\n', [ua]) == ['le compte rendu']
+    # sans adresse : la valeur aux blancs réduits, comme les robots l'envoient (' '.join(ua.split()))
+    assert g.secrets_dans_le_diff('+Essai Fundlib Jeton\n', ['Essai  Fundlib\tJeton'])
+
+
 def test_secrets_vides_ignores_et_ligne_d_en_tete_ignoree():
     assert g.secrets_dans_le_diff('+ligne\n', ['', '   ']) == []
     entete = 'diff --git a/x b/x\n--- a/x\n+++ b/Nom nom@exemple.fr\n@@ -0,0 +1 @@\n+ligne\n'
@@ -129,7 +145,8 @@ def test_code_des_robots_refuse_meme_quand_les_mots_ne_le_voient_pas():
 
 
 def test_tables_et_tests_entrent_seuls_mais_pas_le_code_qui_les_accompagne():
-    d = (_diff('esef/societes-europe.csv', ['ASML;ASML Holding;NL0010273215'])
+    # une ligne corrigée (même clé) dans la base, un test : ils entrent seuls
+    d = (_diff('esef/societes-europe.csv', ['ASML;ASML Holding;Netherlands'], retirees=['ASML;ASML;Netherlands'])
          + _diff('tests/test_comptes_europe.py', ['def test_investissements_regroupes():',
                                                    "    assert lire_extrait('regroupes') == 12.5  # important"]))
     r = g.analyser(['esef/societes-europe.csv', 'tests/test_comptes_europe.py'], d)
@@ -156,6 +173,18 @@ def test_code_refuse_adresse_web():
 def test_code_refuse_environ_et_getenv():
     _refuse_pour('cle = os.environ["ANTHROPIC_API_KEY"]', '« environ »')
     _refuse_pour('ua = getenv("EDGAR_UA")', '« getenv »')
+    for ligne in ['e = os.environ', 'v = os .environ.get("X")', 'v = o.environ.copy()', 'v = environ["X"]',
+                  'v = environ.get("X")', "v = vars(os)['environ']['X']", 'v = os.environb[b"X"]']:
+        _refuse_pour(ligne, '« environ »')
+    for ligne in ['v = os.getenv("X")', 'v = os.getenvb(b"X")']:
+        _refuse_pour(ligne, '« getenv »')
+
+
+def test_mots_francais_environ_et_environnement_permis_dans_un_test():
+    lignes = ['# environ 200 sociétés concernées', "# l'environnement de test", '    assert n == 3  # environ.',
+              '    """Environ 3 cas, dans un environnement neuf."""']
+    r = g.analyser(['tests/test_a.py'], _diff('tests/test_a.py', lignes))
+    assert r['accepte'] is True and r['refus'] == [], r
 
 
 def test_code_refuse_subprocess_et_os_system():
@@ -199,11 +228,89 @@ def test_lignes_retirees_ou_de_contexte_ne_comptent_pas():
 
 
 def test_donnees_extraits_et_journal_entrent_seuls():
-    d = (_diff('esef/societes-europe.csv', ['ASML;https://www.asml.com;import ;open(;subprocess'] * 100)
+    d = (_diff('edgar/codes-google-corriges.tsv', [f'S{i}\thttps://www.asml.com import open( subprocess' for i in range(100)])
          + _diff('tests/donnees/extrait-sec.json', ['{"url": "https://data.sec.gov", "environ": 1}'])
          + _diff('ouvriers/journal-manques.md', ['## 2026-12-14 — import des comptes, open( et .git relus']))
-    r = g.analyser(['esef/societes-europe.csv', 'tests/donnees/extrait-sec.json', 'ouvriers/journal-manques.md'], d)
+    r = g.analyser(['edgar/codes-google-corriges.tsv', 'tests/donnees/extrait-sec.json', 'ouvriers/journal-manques.md'], d)
     assert r['accepte'] is True and r['refus'] == [], r
+
+
+# --- tables : une ligne retirée, ou une société ajoutée à la base, attend une relecture ---
+
+def _supprime(chemin, lignes):
+    """Diff de la suppression d'un fichier entier."""
+    return (f'diff --git a/{chemin} b/{chemin}\ndeleted file mode 100644\nindex 1111111..0000000\n'
+            f'--- a/{chemin}\n+++ /dev/null\n@@ -1,{len(lignes)} +0,0 @@\n' + ''.join(f'-{l}\n' for l in lignes))
+
+
+def _motifs_de_tables(r):
+    return [m for m in r['refus'] if 'table' in m or 'base' in m]
+
+
+def test_listes_de_base():
+    for c in ('esef/societes-europe.csv', 'monde/societes-monde.csv', 'edgar/societes-us.csv', 'esef/societes-asie.csv'):
+        assert g.est_liste_de_base(c), c
+    for c in ('edgar/codes-google-corriges.tsv', 'esef/liens.csv', 'tests/donnees/societes-europe.csv',
+              'esef/societes-europe.json', 'societes-europe.csv'):
+        assert not g.est_liste_de_base(c), c
+
+
+def test_ligne_retiree_d_une_table_attend_une_relecture():
+    # le cas de la revue : deux sociétés retirées de la base européenne (fins de ligne \r\n, comme le vrai fichier)
+    chemin = 'esef/societes-europe.csv'
+    r = g.analyser([chemin], _diff(chemin, [], retirees=['3IN.L;3i Infrastructure;United Kingdom\r',
+                                                         'ABDN.L;abrdn;United Kingdom\r']))
+    assert r['accepte'] is False, r
+    assert r['refus'] == [f"ligne retirée d'une table, à relire : {chemin} (2 lignes)"], r
+    assert r['robots'] == ['comptes-europe.yml']
+    # une table de liens aussi, et le fichier entier supprimé, et une ligne mise en commentaire
+    r = g.analyser(['edgar/codes-google-corriges.tsv'],
+                   _diff('edgar/codes-google-corriges.tsv', ['#ACU\tNYSEAMERICAN:ACU'], retirees=['ACU\tNYSEAMERICAN:ACU']))
+    assert r['refus'] == ["ligne retirée d'une table, à relire : edgar/codes-google-corriges.tsv (1 ligne)"], r
+    r = g.analyser(['monde/societes-monde.csv'], _supprime('monde/societes-monde.csv', ['symbole;nom', '000100.KS;Yuhan']))
+    assert r['refus'] == ["ligne retirée d'une table, à relire : monde/societes-monde.csv (2 lignes)"], r
+    # une clé présente deux fois, retirée deux fois et remise une fois : une ligne de moins
+    r = g.analyser([chemin], _diff(chemin, ['X.PA;X;France'], retirees=['X.PA;X;France', 'X.PA;X SA;France']))
+    assert r['refus'] == [f"ligne retirée d'une table, à relire : {chemin} (1 ligne)"], r
+
+
+def test_ligne_corrigee_d_une_table_entre_seule():
+    chemin = 'esef/societes-europe.csv'
+    d = _diff(chemin, ['3IN.L;3i Infrastructure plc;United Kingdom\r', 'symbole;nom;pays;isin\r'],
+              retirees=['3IN.L;3i Infrastructure;United Kingdom\r', 'symbole;nom;pays\r'])
+    d += _diff('edgar/codes-google-corriges.tsv', ['ACU\tNASDAQ:ACU', 'NEUF\tNYSE:NEUF', '', '# vérifié le 2026-12-21'],
+               retirees=['ACU\tNYSEAMERICAN:ACU', '# vérifié le 2026-12-10'])
+    r = g.analyser([chemin, 'edgar/codes-google-corriges.tsv'], d)
+    assert r['accepte'] is True and r['refus'] == [], r
+
+
+def test_societe_ajoutee_a_la_base_attend_une_relecture():
+    # le cas de la revue : une ligne ajoutée à la base européenne
+    chemin = 'esef/societes-europe.csv'
+    r = g.analyser([chemin], _diff(chemin, ['OUVR.PA;Ouvrier SA;France\r']))
+    assert r['accepte'] is False, r
+    assert r['refus'] == [f'société ajoutée à la base, à relire : {chemin} (1 ligne) ; ajouter des sociétés '
+                          f"n'est pas le travail de cet ouvrier"], r
+    # la base du monde, une nouvelle liste de base, une ligne remise en service
+    for c, lignes, retirees in [('monde/societes-monde.csv', ['A.KS;A', 'B.KS;B'], []),
+                                ('esef/societes-asie.csv', ['symbole;nom', 'C.T;C'], []),
+                                (chemin, ['D.PA;D;France'], ['#D.PA;D;France'])]:
+        r = g.analyser([c], _diff(c, lignes, retirees=retirees))
+        assert r['accepte'] is False and any(m.startswith(f'société ajoutée à la base, à relire : {c} (')
+                                             for m in r['refus']), (c, r)
+    # une clé changée dans la base : une ligne retirée et une société ajoutée
+    r = g.analyser([chemin], _diff(chemin, ['3in.l;3i Infrastructure;United Kingdom'],
+                                   retirees=['3IN.L;3i Infrastructure;United Kingdom']))
+    assert len(_motifs_de_tables(r)) == 2, r
+
+
+def test_motif_de_table_sans_la_ligne_et_nom_masque():
+    secret = 'Nom nom@exemple.fr'
+    for chemin in ('esef/societes-europe.csv', 'esef/Nom nom@exemple.fr.csv'):
+        r = g.analyser([chemin], _diff(chemin, ['ZZZ.PA;Injecte ici;France'], retirees=['YYY.PA;Retiree;France']),
+                       [secret])
+        texte = '\n'.join(r['refus'])
+        assert r['accepte'] is False and 'ZZZ' not in texte and 'YYY' not in texte and 'nom@exemple.fr' not in texte, r
 
 
 def test_lien_symbolique_ou_sous_module_refuse():
@@ -408,14 +515,53 @@ def test_main_code_a_relire(tmp_path, monkeypatch):
     assert 'exemple.org' not in refus and 'InvestmentsGrouped' not in refus
 
 
-def test_main_table_et_test_acceptes(tmp_path, monkeypatch):
+BASE_EUROPE = 'symbole;nom;pays\r\n1U1.DE;1&1;Germany\r\n3IN.L;3i Infrastructure;United Kingdom\r\nASML;ASML;Netherlands\r\n'
+
+
+def _depot_avec_base(tmp_path):
     d = _depot(tmp_path)
-    (d / 'esef' / 'societes-europe.csv').write_text('ASML;ASML Holding;NL0010273215\n')
+    (d / 'esef' / 'societes-europe.csv').write_bytes(BASE_EUROPE.encode())
+    _git(d, 'add', '-A')
+    _git(d, 'commit', '-q', '-m', 'base')
+    return d
+
+
+def test_main_table_et_test_acceptes(tmp_path, monkeypatch):
+    d = _depot_avec_base(tmp_path)
+    (d / 'esef' / 'societes-europe.csv').write_bytes(BASE_EUROPE.replace('ASML;ASML;', 'ASML;ASML Holding;').encode())
     (d / 'tests').mkdir()
     (d / 'tests' / 'test_a.py').write_text("import json\n\n\ndef test_a():\n    assert json.loads('1') == 1\n")
     _git(d, 'add', '-A')
     v, refus = _lancer(d, monkeypatch)
     assert v == {'rien': 'non', 'accepte': 'oui', 'robots': 'comptes-europe.yml'} and refus == ''
+
+
+def test_main_base_lignes_retirees_ou_ajoutees_attendent(tmp_path, monkeypatch):
+    """Les deux cas reproduits par la revue finale (I3), sur un vrai dépôt."""
+    d = _depot_avec_base(tmp_path)
+    moins_deux = BASE_EUROPE.replace('1U1.DE;1&1;Germany\r\n', '').replace('3IN.L;3i Infrastructure;United Kingdom\r\n', '')
+    (d / 'esef' / 'societes-europe.csv').write_bytes(moins_deux.encode())
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v == {'rien': 'non', 'accepte': 'non', 'robots': 'comptes-europe.yml'}
+    assert refus == "- ligne retirée d'une table, à relire : esef/societes-europe.csv (2 lignes)\n", refus
+    (d / 'esef' / 'societes-europe.csv').write_bytes((BASE_EUROPE + 'OUVR.PA;Ouvrier SA;France\r\n').encode())
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'non' and 'société ajoutée à la base, à relire : esef/societes-europe.csv (1 ligne)' in refus
+
+
+def test_main_secrets_adresse_seule(tmp_path, monkeypatch, capsys):
+    d = _depot(tmp_path)
+    base = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=d, capture_output=True, text=True).stdout.strip()
+    monkeypatch.chdir(d)
+    monkeypatch.setenv('EDGAR_UA', 'Essai garde.essai@exemple.invalid')
+    (d / 'esef' / 'a.txt').write_text('contact : garde.essai@exemple.invalid\n')
+    _git(d, 'add', '-A')
+    cr = d / 'cr.md'
+    cr.write_text('Titre\nadresse : garde.essai@exemple.invalid\n')
+    assert g.main(['--secrets', base, str(cr)]) == 0
+    assert capsys.readouterr().out == 'le changement\nle compte rendu\n'
 
 
 def test_lieux_des_secrets():
