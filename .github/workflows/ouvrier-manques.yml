@@ -1,10 +1,13 @@
 name: Ouvrier manques (chaque lundi)
 # Un Claude corrige une cause de données manquantes en suivant la consigne ouvriers/manques.md. Trois jobs :
-# - « travail » : Claude travaille sans aucun droit d'écriture, puis son changement est déposé tel quel (artefact) ;
-# - « controle » : sur une copie neuve, le garde de main (outils/garde_ouvrier.py) juge le changement, puis les tests ;
+# - « travail » : Claude travaille sans aucun droit d'écriture, ses commandes dans un bac à sable (bubblewrap) qui
+#   n'atteint que les sources des robots, puis son changement est déposé tel quel (artefact) ;
+# - « controle » : sur une copie neuve, le garde de main (outils/garde_ouvrier.py) juge le changement ; s'il l'accepte,
+#   les tests tournent dans un conteneur sans réseau ni secret ;
 # - « publication » : sans rien exécuter de ce que Claude a écrit, le changement entre sur main et les robots concernés
 #   sont relancés, ou bien il attend sur une branche avec le ticket « Ouvrier manques : correction en attente ».
-# Utilise les secrets ANTHROPIC_API_KEY et EDGAR_UA.
+# Un changement n'entre seul que si le garde l'accepte, que les tests passent, et que Claude est allé au bout : son
+# étape a réussi et il a écrit son compte rendu. Utilise les secrets ANTHROPIC_API_KEY et EDGAR_UA.
 
 on:
   schedule:
@@ -31,7 +34,9 @@ jobs:
       issues: read
     env:
       # les commandes de Claude (python3…) ne voient pas ANTHROPIC_API_KEY ; EDGAR_UA, qui ne ressemble pas à une
-      # clé, leur reste visible comme la consigne le demande
+      # clé, leur reste visible comme la consigne le demande. NE JAMAIS RETIRER cette ligne pour faire marcher un
+      # passage : sans elle, le code que Claude lance voit la clé et peut tout sur la machine (sudo). Si le bac à
+      # sable ne démarre pas, c'est l'étape « Installer le bac à sable » qu'il faut réparer.
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
     outputs:
       jour: ${{ steps.contexte.outputs.jour }}
@@ -71,9 +76,34 @@ jobs:
             : > .ouvrier/controle.md
             echo "::warning::Ticket du contrôle illisible : l'ouvrier travaille sans."
           fi
+      - name: Installer le bac à sable des commandes de Claude (bubblewrap, socat) et le sonder
+        # CLAUDE_CODE_SUBPROCESS_ENV_SCRUB et sandbox.failIfUnavailable demandent bubblewrap (et socat pour le réseau).
+        # L'action ne les installe que pour allowed_non_write_users : on le fait ici, comme elle. Sans bac à sable qui
+        # démarre, le passage échoue ici, avant de payer Claude.
+        run: |
+          for i in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends bubblewrap socat && break
+            echo "apt-get : essai $i manqué, nouvel essai..."
+            sleep 5
+          done
+          # Ubuntu 24.04 et après limitent les espaces de noms des utilisateurs par AppArmor (réglage absent ailleurs)
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          if ! command -v bwrap > /dev/null || ! command -v socat > /dev/null; then
+            echo "::error::bubblewrap ou socat absent : le bac à sable de Claude ne peut pas démarrer, rien n'est lancé."
+            exit 1
+          fi
+          # la sonde, sans sudo, comme les commandes de Claude : un bac à sable qui ne démarre pas arrête tout ici
+          if ! bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent true; then
+            echo "::error::bubblewrap ne démarre pas de bac à sable : rien n'est lancé. Ne retirez pas CLAUDE_CODE_SUBPROCESS_ENV_SCRUB pour contourner."
+            exit 1
+          fi
+          echo "Bac à sable prêt : $(bwrap --version), socat $(command -v socat)."
       - name: L'ouvrier travaille (Claude)
         id: claude
-        # un passage interrompu (erreur, limite de tours ou de temps) laisse quand même le garde trancher
+        # un passage interrompu (erreur, limite de tours ou de temps) est quand même jugé, mais n'entre jamais seul :
+        # le contrôle le met en attente avec sa raison
         continue-on-error: true
         timeout-minutes: 75
         uses: anthropics/claude-code-action@v1
@@ -84,10 +114,31 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           # acceptEdits : la liste --allowedTools est la limite ; un outil qui n'y est pas est refusé, jamais soumis à
-          # l'examen automatique du mode « auto » (le mode par défaut de l'action)
+          # l'examen automatique du mode « auto » (le mode par défaut de l'action). WebFetch n'atteint que les sources
+          # des robots (les seules adresses de edgar/, esef/ et monde/), comme le bac à sable ci-dessous.
           claude_args: >-
             --model claude-sonnet-5-5 --max-turns 60 --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch,Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
+            --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch(domain:data.sec.gov),WebFetch(domain:www.sec.gov),WebFetch(domain:filings.xbrl.org),WebFetch(domain:query.wikidata.org),Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
+          # bac à sable : les commandes de Claude tournent dans bubblewrap, jamais hors de lui (pas de repli), et
+          # n'atteignent que ces quatre hôtes ; sans bac à sable, Claude refuse de démarrer. autoAllowBashIfSandboxed
+          # reste faux : le bac à sable n'ouvre aucune commande que --allowedTools ne permet pas
+          settings: |
+            {
+              "sandbox": {
+                "enabled": true,
+                "failIfUnavailable": true,
+                "allowUnsandboxedCommands": false,
+                "autoAllowBashIfSandboxed": false,
+                "network": {
+                  "allowedDomains": ["data.sec.gov", "www.sec.gov", "filings.xbrl.org", "query.wikidata.org"],
+                  "strictAllowlist": true
+                }
+              },
+              "permissions": {
+                "allow": ["WebFetch(domain:data.sec.gov)", "WebFetch(domain:www.sec.gov)",
+                          "WebFetch(domain:filings.xbrl.org)", "WebFetch(domain:query.wikidata.org)"]
+              }
+            }
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
@@ -147,8 +198,21 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Installer pytest
-        run: python3 -m pip install -q pytest
+      - name: Préparer l'image des tests (avant d'appliquer le changement)
+        # le réseau ne sert qu'ici, avant que le changement soit sur la copie : les tests tourneront ensuite dans cette
+        # image, sans réseau. En cas d'échec, les tests échouent plus bas et le changement attend une relecture.
+        continue-on-error: true
+        run: |
+          for i in 1 2 3; do
+            docker build -q -t ouvrier-tests - << 'FIN' && break
+          FROM python:3.12-slim
+          RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends git \
+           && rm -rf /var/lib/apt/lists/* && python -m pip install -q --no-cache-dir pytest
+          FIN
+            echo "docker build : essai $i manqué, nouvel essai..."
+            sleep 5
+          done
+          docker image inspect ouvrier-tests > /dev/null
       - uses: actions/download-artifact@v7
         with:
           name: ouvrier-travail
@@ -157,6 +221,7 @@ jobs:
         id: garde
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          CLAUDE: ${{ needs.travail.outputs.claude }}
         run: |
           patch="$RUNNER_TEMP/travail/changement.patch"
           cr="$RUNNER_TEMP/travail/compte-rendu.md"
@@ -202,6 +267,19 @@ jobs:
           elif [ -f "$cr" ]; then
             cp "$cr" "$verdict/compte-rendu.md"
           fi
+          # entrer seul exige un passage allé au bout : l'étape de Claude réussie et son compte rendu écrit (la consigne
+          # en fait la dernière étape). Un passage coupé à mi-chemin n'a pas fini sa propre vérification : il attend.
+          if [ "$rien" = non ]; then
+            if [ "$CLAUDE" != success ]; then
+              accepte=non
+              echo "- le passage de Claude s'est arrêté avant la fin (${CLAUDE:-inconnu}) : une correction inachevée attend une relecture" \
+                >> "$verdict/refus.md"
+            fi
+            if [ ! -f "$RUNNER_TEMP/travail/secret" ] && [ ! -s "$cr" ]; then
+              accepte=non
+              echo "- pas de compte rendu : le passage n'est pas allé au bout de la consigne" >> "$verdict/refus.md"
+            fi
+          fi
           {
             echo "rien=$rien"
             echo "accepte=$accepte"
@@ -237,13 +315,25 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           # un passage de Claude en échec qui n'a rien produit doit se voir : le contrôle du lundi suit ce workflow
           if [ "$CLAUDE" != success ]; then exit 1; fi
-      - name: Lancer les tests (sans aucun secret)
+      - name: Lancer les tests (dans un conteneur sans réseau ni secret)
         id: tests
-        # en dernier : le code du changement tourne ici, une fois que tout ce qui décide est écrit
-        if: steps.garde.outputs.applique == 'oui'
+        # en dernier, et seulement pour un changement que le garde accepte (un refus est relu par une personne) : le
+        # code du changement ne tourne qu'ici, jamais sur la machine du job, qui a sudo et le cache d'Actions. Le
+        # conteneur n'a ni réseau, ni secret, ni droit d'écrire la copie (montée en lecture seule), ni sudo ; il écrit
+        # seulement dans /tmp, effacé avec lui
+        if: steps.garde.outputs.accepte == 'oui'
         continue-on-error: true
         timeout-minutes: 10
-        run: python3 -m pytest -q -p no:cacheprovider
+        run: |
+          if ! docker image inspect ouvrier-tests > /dev/null 2>&1; then
+            echo "::error::Image des tests absente : les tests n'ont pas tourné, le changement attend une relecture."
+            exit 1
+          fi
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --tmpfs /tmp:rw,noexec,nosuid,nodev,size=512m,mode=1777 \
+            -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
+            -v "$GITHUB_WORKSPACE:/depot:ro" -w /depot \
+            ouvrier-tests python -m pytest -q -p no:cacheprovider
 
   publication:
     needs: [travail, controle]
@@ -337,7 +427,6 @@ jobs:
           JETON: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
           JOUR: ${{ needs.travail.outputs.jour }}
-          CLAUDE: ${{ needs.travail.outputs.claude }}
           SECRET: ${{ needs.controle.outputs.secret }}
           TESTS: ${{ needs.controle.outputs.tests }}
           COMMIT: ${{ steps.commit.outputs.commit }}
@@ -378,7 +467,10 @@ jobs:
             echo "$branche_texte"
             echo
             echo "Passage : $depot/actions/runs/$GITHUB_RUN_ID"
-            if [ "$CLAUDE" != success ]; then echo; echo "Le passage de Claude s'est arrêté avant la fin ($CLAUDE)."; fi
+            # un changement refusé n'a pas fait tourner ses tests : son code n'est exécuté que s'il a été accepté
+            if [ "$TESTS" = skipped ] && [ "$COMMIT" = oui ]; then
+              echo; echo "Tests non lancés sur ce changement (refusé pour les motifs ci-dessus) : à lancer à la relecture."
+            fi
             echo
             echo "## Compte rendu de l'ouvrier"
             echo
