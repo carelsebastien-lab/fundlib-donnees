@@ -1,0 +1,414 @@
+name: Ouvrier manques (chaque lundi)
+# Un Claude corrige une cause de données manquantes en suivant la consigne ouvriers/manques.md. Trois jobs :
+# - « travail » : Claude travaille sans aucun droit d'écriture, puis son changement est déposé tel quel (artefact) ;
+# - « controle » : sur une copie neuve, le garde de main (outils/garde_ouvrier.py) juge le changement, puis les tests ;
+# - « publication » : sans rien exécuter de ce que Claude a écrit, le changement entre sur main et les robots concernés
+#   sont relancés, ou bien il attend sur une branche avec le ticket « Ouvrier manques : correction en attente ».
+# Utilise les secrets ANTHROPIC_API_KEY et EDGAR_UA.
+
+on:
+  schedule:
+    # chaque lundi, 7 h 31 (UTC), après le contrôle des données (6 h 47)
+    - cron: '31 7 * * 1'
+  workflow_dispatch:
+
+# un seul passage à la fois, sans annuler celui qui tourne
+concurrency:
+  group: ouvrier-manques
+  cancel-in-progress: false
+
+# chaque job reçoit seulement les droits dont il a besoin
+permissions: {}
+
+jobs:
+  travail:
+    # seulement depuis main : lancé depuis une branche en attente, il rejouerait le changement refusé sur main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      jour: ${{ steps.contexte.outputs.jour }}
+      claude: ${{ steps.claude.outcome }}
+      artefact: ${{ steps.depot.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Installer pytest
+        run: python3 -m pip install -q pytest
+      - name: Recopier le ticket du contrôle dans .ouvrier/controle.md
+        id: contexte
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "jour=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          mkdir -p .ouvrier
+          # seul le texte écrit par le robot du contrôle compte : son dernier commentaire, à défaut le corps du ticket
+          lire_controle() {
+            local titre="Contrôle des données : à regarder" robot="github-actions[bot]" numero
+            numero=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+              --jq "[.[] | select(.pull_request == null and .title == \"$titre\" and .user.login == \"$robot\")] | first | .number // empty") \
+              || return 1
+            echo "Ticket du contrôle : ${numero:-aucun}"
+            [ -n "$numero" ] || return 0
+            gh api "repos/$GITHUB_REPOSITORY/issues/$numero/comments?per_page=100" \
+              --jq "[.[] | select(.user.login == \"$robot\") | .body] | last // empty" > "$1" || return 1
+            [ -s "$1" ] || gh api "repos/$GITHUB_REPOSITORY/issues/$numero" --jq '.body // empty' > "$1" || return 1
+          }
+          : > .ouvrier/controle.md
+          if ! lire_controle .ouvrier/controle.md; then
+            : > .ouvrier/controle.md
+            echo "::warning::Ticket du contrôle illisible : l'ouvrier travaille sans."
+          fi
+      - name: L'ouvrier travaille (Claude)
+        id: claude
+        # un passage interrompu (erreur, limite de tours ou de temps) laisse quand même le garde trancher
+        continue-on-error: true
+        timeout-minutes: 75
+        uses: anthropics/claude-code-action@v1
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        with:
+          prompt: "Lis ouvriers/manques.md et suis cette consigne. Nous sommes le ${{ steps.contexte.outputs.jour }}."
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 60
+            --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch,Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
+      - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
+        run: |
+          depot="$RUNNER_TEMP/depot"
+          mkdir -p "$depot"
+          # tout le changement depuis le commit de départ, même si Claude a fait un commit ; un renommage compte comme
+          # une suppression et un ajout
+          git add -A
+          git diff --cached --binary --full-index --no-renames --no-ext-diff --no-textconv --no-color \
+            --src-prefix=a/ --dst-prefix=b/ "$GITHUB_SHA" > "$depot/changement.patch"
+          if [ -f .ouvrier/compte-rendu.md ]; then
+            head -c 60000 .ouvrier/compte-rendu.md > "$depot/compte-rendu.md"
+          fi
+          echo "Fichiers changés : $(grep -c '^diff --git ' "$depot/changement.patch" || true)"
+      - name: Déposer le changement
+        id: depot
+        uses: actions/upload-artifact@v6
+        with:
+          name: ouvrier-travail
+          path: ${{ runner.temp }}/depot/
+          if-no-files-found: error
+          # le dépôt n'est pas encore relu pour les secrets : il ne reste qu'un jour, et la publication l'efface
+          retention-days: 1
+
+  controle:
+    needs: travail
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      rien: ${{ steps.garde.outputs.rien }}
+      accepte: ${{ steps.garde.outputs.accepte == 'oui' && steps.tests.outcome == 'success' && 'oui' || 'non' }}
+      robots: ${{ steps.garde.outputs.robots }}
+      tests: ${{ steps.tests.outcome }}
+      secret: ${{ steps.garde.outputs.secret }}
+      empreinte: ${{ steps.garde.outputs.empreinte }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Installer pytest
+        run: python3 -m pip install -q pytest
+      - uses: actions/download-artifact@v7
+        with:
+          name: ouvrier-travail
+          path: ${{ runner.temp }}/travail
+      - name: Appliquer le changement et lancer le garde
+        id: garde
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: |
+          patch="$RUNNER_TEMP/travail/changement.patch"
+          cr="$RUNNER_TEMP/travail/compte-rendu.md"
+          verdict="$RUNNER_TEMP/verdict"
+          mkdir -p "$verdict"
+          : > "$verdict/refus.md"
+          # le garde tel qu'il est sur main : un garde modifié par le changement ne doit jamais se juger lui-même
+          garde="$RUNNER_TEMP/garde_ouvrier.py"
+          git show HEAD:outils/garde_ouvrier.py > "$garde"
+          rien=oui; accepte=non; robots=; applique=non; empreinte=
+          if [ -s "$patch" ]; then
+            rien=non
+            empreinte=$(sha256sum "$patch" | cut -d ' ' -f 1)
+            if git apply --index --whitespace=nowarn "$patch"; then
+              applique=oui
+              rm -rf .ouvrier && mkdir .ouvrier
+              GITHUB_OUTPUT="$RUNNER_TEMP/garde.sortie" python3 -I "$garde"
+              rien=$(sed -n 's/^rien=//p' "$RUNNER_TEMP/garde.sortie")
+              accepte=$(sed -n 's/^accepte=//p' "$RUNNER_TEMP/garde.sortie")
+              robots=$(sed -n 's/^robots=//p' "$RUNNER_TEMP/garde.sortie")
+              cat .ouvrier/refus.md >> "$verdict/refus.md"
+            else
+              echo "- le changement ne s'applique pas sur une copie neuve du dépôt" >> "$verdict/refus.md"
+            fi
+          fi
+          # secrets, avec la règle du garde : dans le changement, la branche en attente ne sera pas poussée (elle
+          # le rendrait public) ; dans le compte rendu, il n'est publié nulle part
+          drapeaux=$(python3 -I - "$garde" "$cr" <<'PY'
+          import importlib.util, os, subprocess, sys
+          spec = importlib.util.spec_from_file_location('garde', sys.argv[1])
+          g = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(g)
+          secrets = [os.environ.get('EDGAR_UA', '')]
+          git = lambda *a: subprocess.run(['git', *a], check=True, capture_output=True, text=True,
+                                          encoding='utf-8', errors='replace').stdout
+          ajout = lambda lignes: '\n'.join('+' + l for l in lignes)
+          chemins = [c for c in git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0') if c]
+          changement = (g.secrets_dans_le_diff(git('diff', '--cached', '--no-renames', '--text'), secrets)
+                        or g.secrets_dans_le_diff(ajout(chemins), secrets))
+          compte_rendu = os.path.isfile(sys.argv[2]) and g.secrets_dans_le_diff(
+              ajout(open(sys.argv[2], encoding='utf-8', errors='replace').read().splitlines()), secrets)
+          print('oui' if changement else 'non', 'oui' if compte_rendu else 'non')
+          PY
+          )
+          secret=${drapeaux% *}
+          if [ "${drapeaux#* }" = oui ]; then
+            accepte=non
+            echo "- compte rendu contenant un secret : il n'est pas publié" >> "$verdict/refus.md"
+          elif [ -f "$cr" ]; then
+            cp "$cr" "$verdict/compte-rendu.md"
+          fi
+          {
+            echo "rien=$rien"
+            echo "accepte=$accepte"
+            echo "robots=$robots"
+            echo "secret=$secret"
+            echo "applique=$applique"
+            echo "empreinte=$empreinte"
+          } >> "$GITHUB_OUTPUT"
+          echo "Garde : rien=$rien, accepte=$accepte, robots=${robots:-aucun}, secret=$secret"
+          cat "$verdict/refus.md"
+      - name: Déposer le verdict
+        if: steps.garde.outputs.rien != 'oui'
+        uses: actions/upload-artifact@v6
+        with:
+          name: ouvrier-verdict
+          path: ${{ runner.temp }}/verdict/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Rien à publier
+        if: steps.garde.outputs.rien == 'oui'
+        env:
+          CLAUDE: ${{ needs.travail.outputs.claude }}
+        run: |
+          verdict="$RUNNER_TEMP/verdict"
+          {
+            echo "## Ouvrier manques"
+            echo
+            echo "Rien à publier : aucun fichier n'a changé."
+            if [ "$CLAUDE" != success ]; then echo; echo "Le passage de Claude a échoué ($CLAUDE) : voir le job « travail »."; fi
+            if [ -s "$verdict/refus.md" ]; then echo; cat "$verdict/refus.md"; fi
+            if [ -f "$verdict/compte-rendu.md" ]; then echo; cat "$verdict/compte-rendu.md"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          # un passage de Claude en échec qui n'a rien produit doit se voir : le contrôle du lundi suit ce workflow
+          if [ "$CLAUDE" != success ]; then exit 1; fi
+      - name: Lancer les tests (sans aucun secret)
+        id: tests
+        # en dernier : le code du changement tourne ici, une fois que tout ce qui décide est écrit
+        if: steps.garde.outputs.applique == 'oui'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python3 -m pytest -q -p no:cacheprovider
+
+  publication:
+    needs: [travail, controle]
+    if: needs.controle.outputs.rien == 'non'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: ouvrier-travail
+          path: ${{ runner.temp }}/travail
+      - uses: actions/download-artifact@v7
+        with:
+          name: ouvrier-verdict
+          path: ${{ runner.temp }}/verdict
+      - name: Enregistrer le changement vérifié
+        id: commit
+        env:
+          EMPREINTE: ${{ needs.controle.outputs.empreinte }}
+          LC_ALL: C.UTF-8
+        run: |
+          patch="$RUNNER_TEMP/travail/changement.patch"
+          if [ "$(sha256sum "$patch" | cut -d ' ' -f 1)" != "$EMPREINTE" ]; then
+            echo "::error::Le changement reçu n'est pas celui que le contrôle a vérifié : rien n'est publié."
+            exit 1
+          fi
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          if ! git apply --index --whitespace=nowarn "$patch"; then
+            echo "commit=non" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # titre : la première ligne du compte rendu (relu sans secret par le contrôle), 72 signes au plus
+          titre=
+          if [ -f "$RUNNER_TEMP/verdict/compte-rendu.md" ]; then
+            titre=$(head -n 1 "$RUNNER_TEMP/verdict/compte-rendu.md" | LC_ALL=C tr -d '\000-\037\177' \
+              | sed -E 's/^[#[:space:]]+//; s/[[:space:]]+$//')
+          fi
+          titre=${titre:0:72}
+          printf '%s\n' "${titre:-Ouvrier manques : correction}" > "$RUNNER_TEMP/message.txt"
+          git commit -q -F "$RUNNER_TEMP/message.txt"
+          echo "commit=oui" >> "$GITHUB_OUTPUT"
+      - name: Entrer sur main
+        id: entree
+        if: needs.controle.outputs.accepte == 'oui' && steps.commit.outputs.commit == 'oui'
+        env:
+          JETON: ${{ github.token }}
+        run: |
+          # le jeton ne sert qu'à cette étape, par un en-tête qui n'est écrit dans aucun fichier
+          basic=$(printf 'x-access-token:%s' "$JETON" | base64 -w0)
+          echo "::add-mask::$basic"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+          avant=$(git rev-parse HEAD)
+          # jamais de push forcé : si main a bougé et que le changement ne s'y pose pas, il part en attente
+          if git pull -q --rebase origin main && git push -q origin HEAD:main; then
+            echo "entre=oui" >> "$GITHUB_OUTPUT"
+            echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            git rebase --abort 2> /dev/null || true
+            git reset -q --hard "$avant"
+            echo "entre=non" >> "$GITHUB_OUTPUT"
+            echo "motif=main a changé pendant le passage" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Relancer les robots qui reconstruisent les fichiers
+        id: relance
+        if: steps.entree.outputs.entre == 'oui' && needs.controle.outputs.robots != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROBOTS: ${{ needs.controle.outputs.robots }}
+        run: |
+          # un push fait avec le jeton du workflow ne déclenche aucun workflow : chaque robot est lancé nommément
+          echec=0
+          for robot in $ROBOTS; do
+            gh workflow run "$robot" --ref main || echec=1
+          done
+          exit "$echec"
+      - name: Mettre en attente sur une branche, avec un ticket
+        id: attente
+        if: steps.entree.outputs.entre != 'oui'
+        env:
+          JETON: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          JOUR: ${{ needs.travail.outputs.jour }}
+          CLAUDE: ${{ needs.travail.outputs.claude }}
+          SECRET: ${{ needs.controle.outputs.secret }}
+          TESTS: ${{ needs.controle.outputs.tests }}
+          COMMIT: ${{ steps.commit.outputs.commit }}
+          MOTIF_MAIN: ${{ steps.entree.outputs.motif }}
+        run: |
+          depot="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if [ "$SECRET" = oui ]; then
+            branche_texte="Branche non poussée : le changement contient un secret, il ne doit pas devenir public."
+          elif [ "$COMMIT" != oui ]; then
+            branche_texte="Branche non poussée : le changement ne s'applique pas sur le dépôt."
+          else
+            basic=$(printf 'x-access-token:%s' "$JETON" | base64 -w0)
+            echo "::add-mask::$basic"
+            export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.$GITHUB_SERVER_URL/.extraheader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
+            branche="ouvrier/manques-$JOUR"
+            if git ls-remote --exit-code origin "refs/heads/$branche" > /dev/null; then
+              branche="$branche-$GITHUB_RUN_NUMBER"
+            fi
+            if git push -q origin "HEAD:refs/heads/$branche"; then
+              branche_texte="Branche \`$branche\`, à comparer avec main : $depot/compare/main...$branche"
+            else
+              branche_texte="Branche non poussée : l'envoi a échoué (voir le journal du passage)."
+            fi
+          fi
+          corps="$RUNNER_TEMP/ticket.md"
+          {
+            echo "Passage du $JOUR : la correction n'est pas entrée seule sur \`main\`."
+            echo
+            echo "## Motifs"
+            echo
+            if [ -n "$MOTIF_MAIN" ]; then echo "- $MOTIF_MAIN"; fi
+            cat "$RUNNER_TEMP/verdict/refus.md"
+            case "$TESTS" in success|skipped|'') ;; *) echo "- tests en échec" ;; esac
+            echo
+            echo "## Changement"
+            echo
+            echo "$branche_texte"
+            echo
+            echo "Passage : $depot/actions/runs/$GITHUB_RUN_ID"
+            if [ "$CLAUDE" != success ]; then echo; echo "Le passage de Claude s'est arrêté avant la fin ($CLAUDE)."; fi
+            echo
+            echo "## Compte rendu de l'ouvrier"
+            echo
+            if [ -f "$RUNNER_TEMP/verdict/compte-rendu.md" ]; then
+              cat "$RUNNER_TEMP/verdict/compte-rendu.md"
+            else
+              echo "(pas de compte rendu publiable)"
+            fi
+          } > "$corps"
+          titre="Ouvrier manques : correction en attente"
+          numero=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == \"$titre\" and .user.login == \"github-actions[bot]\")] | first | .number // empty")
+          if [ -n "$numero" ]; then
+            ticket=$(gh issue comment "$numero" --body-file "$corps")
+          else
+            ticket=$(gh issue create --title "$titre" --body-file "$corps")
+          fi
+          echo "ticket=$ticket" >> "$GITHUB_OUTPUT"
+      - name: Résumé du passage
+        if: always()
+        env:
+          JOUR: ${{ needs.travail.outputs.jour }}
+          ENTRE: ${{ steps.entree.outputs.entre }}
+          COMMIT: ${{ steps.entree.outputs.commit }}
+          ROBOTS: ${{ needs.controle.outputs.robots }}
+          RELANCE: ${{ steps.relance.outcome }}
+          TICKET: ${{ steps.attente.outputs.ticket }}
+        run: |
+          {
+            echo "## Ouvrier manques — $JOUR"
+            echo
+            if [ "$ENTRE" = oui ]; then
+              echo "Correction entrée sur \`main\` ($COMMIT). Robots relancés : ${ROBOTS:-aucun}."
+              if [ "$RELANCE" = failure ]; then echo "Un robot n'a pas pu être lancé : voir l'étape « Relancer les robots »."; fi
+            elif [ -n "$TICKET" ]; then
+              echo "Correction en attente : $TICKET"
+            else
+              echo "Passage interrompu : voir les étapes ci-dessus."
+            fi
+            if [ -f "$RUNNER_TEMP/verdict/compte-rendu.md" ]; then echo; cat "$RUNNER_TEMP/verdict/compte-rendu.md"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Effacer le dépôt de l'ouvrier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTEFACT: ${{ needs.travail.outputs.artefact }}
+        run: |
+          # déposé avant d'être relu pour les secrets, il ne sert plus une fois le passage publié
+          case "$ARTEFACT" in
+            '' | *[!0-9]*) echo "::warning::Dépôt de l'ouvrier introuvable : il s'effacera seul sous un jour." ;;
+            *) gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTEFACT" \
+                 || echo "::warning::Dépôt de l'ouvrier non effacé : il s'effacera seul sous un jour." ;;
+          esac

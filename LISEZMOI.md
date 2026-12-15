@@ -86,3 +86,23 @@ Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que de
 Chaque lundi, `outils/verifier_donnees.py` vérifie que les fichiers sont frais et assez remplis, et que le dernier passage
 de chaque robot a réussi. S'il y a un point à regarder, un ticket « Contrôle des données : à regarder » s'ouvre (GitHub
 prévient par courriel ou dans l'application) ; il se referme tout seul quand tout est revenu en ordre.
+
+## Ouvrier manques
+
+Chaque lundi à 7 h 31 (UTC), après le contrôle de la semaine, le workflow `ouvrier-manques.yml` confie à Claude une cause
+de données manquantes (`manques-us.json`, `manques-europe.json`). Claude la corrige en suivant la consigne
+`ouvriers/manques.md`, ajoute le cas de test et note son passage dans `ouvriers/journal-manques.md`. Il travaille sans
+aucun droit d'écriture : c'est le workflow qui décide ensuite, sans rien exécuter de ce que Claude a écrit.
+
+- Ce qui entre seul sur `main` : un changement limité à `edgar/`, `esef/`, `monde/`, `tests/`, `comptes_communs.py` et
+  au journal, sans secret recopié (vérifié par `outils/garde_ouvrier.py`), et dont tous les tests passent. Le robot qui
+  reconstruit les fichiers touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
+- Sinon, le changement attend sur une branche `ouvrier/manques-AAAA-MM-JJ`, et le ticket « Ouvrier manques : correction
+  en attente » s'ouvre (ou reçoit un commentaire) avec le compte rendu de Claude, les motifs du refus et le lien pour
+  comparer la branche avec `main`. Un changement qui contient un secret n'est jamais poussé : le ticket le dit.
+- Le compte rendu de chaque passage est aussi dans le résumé du passage (onglet Actions). Le contrôle de la semaine suit
+  ce workflow comme les robots : un passage en échec y apparaît.
+- Pour le lancer à la main : onglet Actions, « Ouvrier manques (chaque lundi) », bouton « Run workflow ».
+- Pour l'arrêter : même page, menu « … » puis « Disable workflow » (« Enable workflow » pour le reprendre).
+- Garde-fous de coût : 60 tours et 90 minutes au plus, un seul passage à la fois ; payé avec la clé `ANTHROPIC_API_KEY`
+  du dépôt.

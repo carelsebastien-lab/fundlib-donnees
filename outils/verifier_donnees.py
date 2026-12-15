@@ -22,7 +22,8 @@ ATTENDUS = {
     'taux-directeurs.json': (10, 0, []),
 }
 # les robots dont le dernier passage doit avoir réussi
-ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml']
+ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
+          'ouvrier-manques.yml']
 
 
 def taille(d):
