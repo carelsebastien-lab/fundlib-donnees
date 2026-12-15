@@ -605,6 +605,25 @@ def test_main_secrets_nom_de_fichier_depuis_la_base(tmp_path, monkeypatch, capsy
     assert g.main(['--secrets', base, 'absent.md']) == 0 and capsys.readouterr().out == 'le changement\n'
 
 
+def test_main_ne_lance_ni_textconv_ni_diff_externe(tmp_path, monkeypatch, capsys):
+    """A16 : un pilote de diff (textconv, diff externe) nommé par un .gitattributes ne tourne pas dans le garde. Les
+    commandes passent par sh (pas de fichier exécutable : /tmp peut être monté noexec)."""
+    d = _depot(tmp_path)
+    base = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=d, capture_output=True, text=True).stdout.strip()
+    marque = tmp_path / 'marque'
+    _git(d, 'config', 'diff.t.textconv', f'echo textconv >> {marque}; cat')
+    _git(d, 'config', 'diff.external', f'echo externe >> {marque}; true')
+    (d / 'esef' / '.gitattributes').write_text('* diff=t\n')
+    (d / 'esef' / 'a.py').write_text('x = 2\n')
+    _git(d, 'add', '-A')
+    monkeypatch.chdir(d)
+    monkeypatch.setenv('EDGAR_UA', 'Nom nom@exemple.fr')
+    assert g.main(['--secrets', base, str(d / 'absent.md')]) == 0 and capsys.readouterr().out == ''
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'non' and 'esef/a.py' in refus
+    assert not marque.exists(), marque.read_text()
+
+
 def test_main_secrets_hors_depot_echoue(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert g.main(['--secrets', 'HEAD', 'cr.md']) != 0

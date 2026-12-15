@@ -304,6 +304,10 @@ def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = Non
     }
 
 
+# un .gitattributes (écrit par l'ouvrier) peut nommer un pilote de diff : le garde n'en lance aucun
+SANS_PILOTES = ('--no-ext-diff', '--no-textconv')
+
+
 def _git(*args: str) -> str:
     return subprocess.run(['git', *args], check=True, capture_output=True, text=True, encoding='utf-8',
                           errors='replace').stdout
@@ -324,8 +328,9 @@ def lieux_des_secrets(chemins: list[str], diff: str, compte_rendu: str | None, s
 def _main_secrets(base: str, compte_rendu: str) -> int:
     secrets = [os.environ.get('EDGAR_UA', '')]
     try:
-        chemins = [c for c in _git('diff', '--cached', '--name-only', '--no-renames', '-z', base).split('\0') if c]
-        diff = _git('diff', '--cached', '--no-renames', '--text', base)
+        noms = _git('diff', *SANS_PILOTES, '--cached', '--name-only', '--no-renames', '-z', base)
+        chemins = [c for c in noms.split('\0') if c]
+        diff = _git('diff', *SANS_PILOTES, '--cached', '--no-renames', '--text', base)
     except (subprocess.CalledProcessError, OSError):
         print('lecture git impossible : rien ne doit être déposé', file=sys.stderr)
         return 2
@@ -344,8 +349,9 @@ def main(args=()) -> int:
         return _main_secrets(args[1], args[2])
     secrets = [os.environ.get('EDGAR_UA', '')]
     try:
-        chemins = [c for c in _git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0') if c]
-        diff = _git('diff', '--cached', '--no-renames', '--text')
+        noms = _git('diff', *SANS_PILOTES, '--cached', '--name-only', '--no-renames', '-z')
+        chemins = [c for c in noms.split('\0') if c]
+        diff = _git('diff', *SANS_PILOTES, '--cached', '--no-renames', '--text')
         # les modules du dépôt tels qu'ils sont sur main (HEAD), jamais ceux que le changement ajoute
         de_main = _git('ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', *DOSSIERS_DE_MODULES).split('\0')
         r = analyser(chemins, diff, secrets, modules_du_depot(de_main))

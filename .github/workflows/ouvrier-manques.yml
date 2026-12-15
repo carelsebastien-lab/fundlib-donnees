@@ -100,6 +100,10 @@ jobs:
             exit 1
           fi
           echo "Bac à sable prêt : $(bwrap --version), socat $(command -v socat)."
+      - name: Garder la configuration git d'avant le passage
+        id: config
+        # A16 : copiée hors de la copie de travail, elle est remise octet pour octet juste après le passage
+        run: cp .git/config "$RUNNER_TEMP/git-config-avant"
       - name: L'ouvrier travaille (Claude)
         id: claude
         # un passage interrompu (erreur, limite de tours ou de temps) est quand même jugé, mais n'entre jamais seul :
@@ -139,24 +143,53 @@ jobs:
                           "WebFetch(domain:filings.xbrl.org)", "WebFetch(domain:query.wikidata.org)"]
               }
             }
+      - name: Remettre la configuration git d'avant le passage
+        # A16 : avant tout git sur cette machine, même si Claude a échoué ou a été coupé. Ce que Claude a pu y écrire
+        # (filtres, textconv, diff externe, fsmonitor, core.worktree, include…) disparaît. Un dossier .git remplacé
+        # (lien, commondir, qui ferait lire une autre configuration) arrête le passage : rien n'est préparé ni déposé.
+        if: always() && steps.config.outcome == 'success'
+        run: |
+          if [ ! -d .git ] || [ -L .git ] || [ -e .git/commondir ]; then
+            echo "::error::Le dossier .git a été remplacé pendant le passage : rien n'est préparé ni déposé."
+            exit 1
+          fi
+          rm -rf .git/config .git/config.worktree
+          cp "$RUNNER_TEMP/git-config-avant" .git/config
+          cmp "$RUNNER_TEMP/git-config-avant" .git/config
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
           # A15 : pendant le passage, Claude a pu réécrire .git/config, si l'action ne l'a pas remis (coupée par la
           # limite de temps, par exemple). Ici git, et le garde qui le lance, ignorent fsmonitor et les crochets, et
           # n'ouvrent aucun dépôt par file://. Les réglages GIT_CONFIG_* passent avant ceux des fichiers, et vont aussi
-          # aux git que git lance.
-          GIT_CONFIG_COUNT: '3'
+          # aux git que git lance. A16 : aucun fichier d'attributs de la machine (core.attributesFile).
+          GIT_CONFIG_COUNT: '4'
           GIT_CONFIG_KEY_0: core.fsmonitor
           GIT_CONFIG_VALUE_0: ''
           GIT_CONFIG_KEY_1: core.hooksPath
           GIT_CONFIG_VALUE_1: /dev/null
           GIT_CONFIG_KEY_2: protocol.file.allow
           GIT_CONFIG_VALUE_2: never
+          GIT_CONFIG_KEY_3: core.attributesFile
+          GIT_CONFIG_VALUE_3: /dev/null
         run: |
           prepare="$RUNNER_TEMP/prepare"
           depot="$RUNNER_TEMP/depot"
           mkdir -p "$prepare" "$depot"
+          # A16 : un .gitattributes de l'ouvrier ne fait passer aucun fichier par un filtre. Chaque filtre nommé dans un
+          # .gitattributes ou dans .git/info/attributes est vidé pour les git de cette étape, même un filtre de la
+          # machine (git-lfs) ; ceux que Claude aurait définis sont déjà partis avec la configuration remise. Les
+          # pilotes de diff (textconv, diff externe) ne tournent pas : --no-textconv et --no-ext-diff ici et dans le garde.
+          n=$GIT_CONFIG_COUNT
+          while IFS= read -r filtre; do
+            for reglage in clean= smudge= process= required=false; do
+              export "GIT_CONFIG_KEY_$n=filter.$filtre.${reglage%%=*}" "GIT_CONFIG_VALUE_$n=${reglage#*=}"
+              n=$((n + 1))
+            done
+          done < <({ find . -path ./.git -prune -o -type f -name .gitattributes -print0 | xargs -0 -r cat --
+                     cat .git/info/attributes 2> /dev/null || true; } \
+                   | grep -oE '(^|[[:space:]])filter=[^[:space:]]+' | sed 's/^[[:space:]]*filter=//' | sort -u)
+          export GIT_CONFIG_COUNT=$n
           # tout le changement depuis le commit de départ, même si Claude a fait un commit ; un renommage compte comme
           # une suppression et un ajout
           git add -A
@@ -233,14 +266,16 @@ jobs:
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
           # A15 : le changement de l'ouvrier est appliqué ici ; git, et le garde qui le lance, n'y lancent ni
-          # fsmonitor ni crochet, et n'ouvrent aucun dépôt par file://
-          GIT_CONFIG_COUNT: '3'
+          # fsmonitor ni crochet, et n'ouvrent aucun dépôt par file:// ; A16 : ni fichier d'attributs de la machine
+          GIT_CONFIG_COUNT: '4'
           GIT_CONFIG_KEY_0: core.fsmonitor
           GIT_CONFIG_VALUE_0: ''
           GIT_CONFIG_KEY_1: core.hooksPath
           GIT_CONFIG_VALUE_1: /dev/null
           GIT_CONFIG_KEY_2: protocol.file.allow
           GIT_CONFIG_VALUE_2: never
+          GIT_CONFIG_KEY_3: core.attributesFile
+          GIT_CONFIG_VALUE_3: /dev/null
           CLAUDE: ${{ needs.travail.outputs.claude }}
         run: |
           patch="$RUNNER_TEMP/travail/changement.patch"
@@ -368,12 +403,14 @@ jobs:
       # A15 : le changement de l'ouvrier est appliqué ici ; git n'y lance ni fsmonitor ni crochet (commit, rebase,
       # push). Pas de protocol.file.allow ici : aucun appel ne suit un sous-module (aucun n'est initialisé dans cette
       # copie), et git refuse déjà file:// aux sous-modules par défaut. Les étapes qui envoient ajoutent leur jeton à
-      # ces réglages, sans les effacer.
-      GIT_CONFIG_COUNT: '2'
+      # ces réglages, sans les effacer. A16 : aucun fichier d'attributs de la machine (core.attributesFile).
+      GIT_CONFIG_COUNT: '3'
       GIT_CONFIG_KEY_0: core.fsmonitor
       GIT_CONFIG_VALUE_0: ''
       GIT_CONFIG_KEY_1: core.hooksPath
       GIT_CONFIG_VALUE_1: /dev/null
+      GIT_CONFIG_KEY_2: core.attributesFile
+      GIT_CONFIG_VALUE_2: /dev/null
     steps:
       - uses: actions/checkout@v5
         with:
