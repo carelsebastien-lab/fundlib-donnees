@@ -6,12 +6,13 @@ et les motifs de refus dans .ouvrier/refus.md. Rend toujours le code 0 : c'est l
 Le code ajouté tournera ensuite dans les robots, qui ont un jeton d'écriture et le secret EDGAR_UA : un changement de
 code (.py, tests compris) n'entre seul que s'il est petit et n'ajoute ni importation, ni adresse web, ni appel au
 système ou aux fichiers. Sinon il attend une relecture. Les tables, les extraits de test et le journal ne sont pas
-concernés.
+concernés. Un test (sous tests/) peut en plus importer une liste fermée de modules et lire son extrait avec open(.
 """
 import ast
 import os
 import re
 import subprocess
+import sys
 
 PREFIXES_PERMIS = ('edgar/', 'esef/', 'monde/', 'tests/')
 FICHIERS_PERMIS = ('comptes_communs.py', 'ouvriers/journal-manques.md')
@@ -31,7 +32,17 @@ LIGNES_DE_CODE_MAX = 80
 IMPORTATION = re.compile(r'(?:^|[;:])\s*(?:import\s|from\s+\S+\s+import\b)')
 ADRESSE_WEB = re.compile(r'https?://', re.IGNORECASE)
 MOTS_DE_CODE_A_RELIRE = ('subprocess', 'os.system', 'environ', 'getenv', 'eval(', 'exec(', '__import__', 'socket',
-                         'base64', 'pickle', 'marshal', 'ctypes', 'open(', '.git')
+                         'base64', 'pickle', 'marshal', 'ctypes', 'open(', '.git',
+                         'getattr(', '__builtins__', '__subclasses__', '__globals__', 'globals(', 'compile(',
+                         'importlib', 'breakpoint(',
+                         # ce que os, sys et pytest (permis dans les tests) ouvriraient sans importation de plus
+                         'importorskip', 'pytest.main', 'sys.modules', 'popen', 'os.exec', 'spawn', 'fork(')
+# dans tests/ : modules qu'un test peut importer, en plus des modules du dépôt ; os, sys et pytest seulement par
+# « import os » (sans « as » ni « from ») pour que « os.system » et les autres mots restent visibles
+MODULES_DES_TESTS = ('json', 'pathlib', 'sys', 'os', 'pytest')
+MODULES_SANS_ALIAS = ('sys', 'os', 'pytest')
+DOSSIERS_DE_MODULES = ('edgar/', 'esef/', 'monde/', 'outils/')
+OPEN_SEUL = re.compile(r'(?<![\w.])open\(')
 # fichiers que Python charge sans source lisible : ils passeraient à côté des règles ci-dessus
 SUFFIXES_COMPILES = ('.pyc', '.pyo', '.pyd', '.so', '.pth')
 MODES_LIEN = ('120000', '160000')  # lien symbolique, sous-module
@@ -136,10 +147,40 @@ def ajouts_par_fichier(diff: str) -> list[dict]:
     return [f for f in fichiers if f['chemin'] is not None]
 
 
-def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer) -> list[str]:
+def modules_du_depot(fichiers_de_main: list[str]) -> set[str]:
+    """Modules du dépôt qu'un test peut importer : les .py de main sous edgar/, esef/, monde/, outils/, et
+    comptes_communs. Un nom de module de Python (json, urllib...) n'en fait jamais partie : sinon un fichier de ce nom,
+    entré une semaine, ouvrirait la semaine suivante l'importation du vrai module."""
+    noms = {'comptes_communs'} | {f.rsplit('/', 1)[-1][:-3] for f in fichiers_de_main
+                                  if f.startswith(DOSSIERS_DE_MODULES) and f.endswith('.py')}
+    return {n for n in noms if n.isidentifier() and n not in sys.stdlib_module_names}
+
+
+def _importation_permise_aux_tests(ligne: str, permis: set[str]) -> bool:
+    """Vrai si la ligne se lit seule et n'importe que des modules permis, sans « as » ni « from » pour os, sys, pytest."""
+    try:
+        noeuds = [n for n in ast.walk(ast.parse(ligne.strip())) if isinstance(n, (ast.Import, ast.ImportFrom))]
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return False
+    for n in noeuds:
+        if isinstance(n, ast.ImportFrom):
+            if n.level or not n.module or n.module.split('.')[0] in MODULES_SANS_ALIAS:
+                return False
+            modules = [n.module]
+        else:
+            if any(a.asname and a.name.split('.')[0] in MODULES_SANS_ALIAS for a in n.names):
+                return False
+            modules = [a.name for a in n.names]
+        if any(m.split('.')[0] not in permis for m in modules):
+            return False
+    return bool(noeuds)
+
+
+def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer, modules: set[str] = frozenset()) -> list[str]:
     """Motifs « changement de code à relire » : jamais la ligne en cause, seulement le fichier et la règle."""
     motifs, total = [], 0
     debut = 'changement de code à relire : '
+    permis_aux_tests = set(MODULES_DES_TESTS) | set(modules)
     for c in chemins:
         if c.endswith(SUFFIXES_COMPILES):
             motifs.append(f'{debut}{nommer(c)} (fichier compilé)')
@@ -151,11 +192,20 @@ def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer) -> list[str]
         if not f['chemin'].endswith('.py'):
             continue
         total += len(f['lignes'])
+        test = f['chemin'].startswith('tests/')
         regles = []
         for l in f['lignes']:
-            trouvees = (['une importation'] if IMPORTATION.search(l) else []) + \
-                       (['une adresse web'] if ADRESSE_WEB.search(l) else []) + \
-                       [f'« {m} »' for m in MOTS_DE_CODE_A_RELIRE if m in l]
+            trouvees = []
+            if IMPORTATION.search(l):
+                if not test:
+                    trouvees.append('une importation')
+                elif not _importation_permise_aux_tests(l, permis_aux_tests):
+                    trouvees.append('une importation hors de la liste permise aux tests')
+            if ADRESSE_WEB.search(l):
+                trouvees.append('une adresse web')
+            # un test peut lire son extrait avec open( seul, jamais urlopen(, os.open( ni x.open(
+            open_seul = test and l.count('open(') == len(OPEN_SEUL.findall(l))
+            trouvees += [f'« {m} »' for m in MOTS_DE_CODE_A_RELIRE if m in l and not (m == 'open(' and open_seul)]
             regles += [r for r in trouvees if r not in regles]
         motifs += [f'{debut}{nom} ajoute {r}' for r in regles]
     if total > LIGNES_DE_CODE_MAX:
@@ -163,7 +213,8 @@ def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer) -> list[str]
     return motifs
 
 
-def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = None) -> dict:
+def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = None,
+             modules_du_depot: set[str] = frozenset()) -> dict:
     refus = []
     for n, c in enumerate(chemins, 1):
         if _motifs_dans([c], secrets, 'un nom de fichier'):
@@ -172,7 +223,7 @@ def analyser(chemins: list[str], diff: str = '', secrets: list[str] | None = Non
             refus.append(f'chemin non permis : {_nettoyer(c)}')
     refus += secrets_dans_le_diff(diff, secrets or [])
     nommer = lambda c: 'un fichier au nom masqué' if _motifs_dans([c], secrets, '') else _nettoyer(c)
-    refus += regles_de_code(chemins, diff, nommer)
+    refus += regles_de_code(chemins, diff, nommer, modules_du_depot)
     return {
         'rien': not chemins,
         'accepte': bool(chemins) and not refus,
@@ -191,7 +242,9 @@ def main() -> int:
     try:
         chemins = [c for c in _git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0') if c]
         diff = _git('diff', '--cached', '--no-renames', '--text')
-        r = analyser(chemins, diff, secrets)
+        # les modules du dépôt tels qu'ils sont sur main (HEAD), jamais ceux que le changement ajoute
+        de_main = _git('ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', *DOSSIERS_DE_MODULES).split('\0')
+        r = analyser(chemins, diff, secrets, modules_du_depot(de_main))
     except (subprocess.CalledProcessError, OSError):
         r = {'rien': False, 'accepte': False, 'refus': ['lecture git impossible : changement refusé par prudence'],
              'robots': []}

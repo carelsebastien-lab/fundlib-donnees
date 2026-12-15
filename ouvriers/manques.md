@@ -55,7 +55,9 @@ compte comme le modifier.
 
 Un changement de code (fichiers `.py`, tests compris) n'entre seul que s'il reste petit : 80 lignes ajoutées au plus,
 sans importation, ni adresse web, ni appel au système ou aux fichiers (`subprocess`, `environ`, `open(`…), ni lien
-symbolique. Sinon il attend une relecture : c'est permis, mais il n'entre pas seul.
+symbolique. Seule exception, un test sous `tests/` peut importer `json`, `pathlib`, `sys`, `os`, `pytest` et les
+modules du dépôt déjà sur main (une importation lisible sur une ligne, sans `as` ni `from` pour `os`, `sys`, `pytest`),
+et lire son extrait avec `open(`. Sinon il attend une relecture : c'est permis, mais il n'entre pas seul.
 
 Les fichiers de travail `.ouvrier/controle.md` et `.ouvrier/compte-rendu.md` ne sont pas suivis par Git : tu peux
 y écrire librement.

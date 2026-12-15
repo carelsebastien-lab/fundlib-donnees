@@ -163,8 +163,11 @@ def test_code_refuse_les_autres_mots():
 
 
 def test_code_refuse_aussi_dans_les_tests():
-    _refuse_pour('import json', 'une importation', chemin='tests/test_comptes_europe.py')
-    _refuse_pour('texte = open(chemin).read()', '« open( »', chemin='tests/conftest.py')
+    # la liste permise aux tests (plus bas) n'ouvre ni les autres importations ni les autres mots
+    _refuse_pour('import urllib.request', 'une importation hors de la liste permise aux tests',
+                 chemin='tests/test_comptes_europe.py')
+    _refuse_pour('ua = os.environ["EDGAR_UA"]', '« environ »', chemin='tests/conftest.py')
+    _refuse_pour('page = urlopen(requete)', '« open( »', chemin='tests/conftest.py')
 
 
 def test_code_trop_de_lignes():
@@ -204,6 +207,80 @@ def test_fichier_compile_refuse():
     for c in ['esef/json.pyc', 'edgar/x.pyo', 'monde/m.cpython-312-x86_64-linux-gnu.so', 'tests/a.pth', 'esef/b.pyd']:
         r = g.analyser([c])
         assert r['accepte'] is False and any(c in m and 'compilé' in m for m in _motifs_de_code(r)), r
+
+
+def test_code_refuse_les_acces_detournes():
+    for mot, ligne in [('getattr(', "f = getattr(m, 'x')"), ('__builtins__', 'b = __builtins__'),
+                       ('__subclasses__', 'c = object.__subclasses__()'), ('__globals__', 'g = f.__globals__'),
+                       ('globals(', 'v = globals()["x"]'), ('compile(', "c = compile(s, 'f', 'exec')"),
+                       ('importlib', 'm = importlib.util'), ('breakpoint(', 'breakpoint()')]:
+        _refuse_pour(ligne, f'« {mot} »')
+        _refuse_pour(ligne, f'« {mot} »', chemin='tests/test_comptes_europe.py')
+
+
+def test_code_refuse_les_portes_ouvertes_par_os_sys_et_pytest():
+    for mot, ligne in [('importorskip', "u = pytest.importorskip('urllib.request')"),
+                       ('pytest.main', "pytest.main(['-p', 'x'])"), ('sys.modules', "u = sys.modules['x']"),
+                       ('popen', "os.popen('x')"), ('os.exec', "os.execv('/bin/sh', ['sh'])"),
+                       ('spawn', 'os.spawnl(0, "x")'), ('fork(', 'p = os.fork()')]:
+        _refuse_pour(ligne, f'« {mot} »')
+        _refuse_pour(ligne, f'« {mot} »', chemin='tests/test_comptes_europe.py')
+
+
+MODULES = {'construire_comptes_europe', 'comptes_communs'}
+
+
+def test_test_qui_importe_la_liste_permise_et_lit_son_extrait_accepte():
+    lignes = ['import json, os, sys', 'from pathlib import Path', 'import pathlib', 'import pytest', 'import os.path',
+              "sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(__file__)), 'esef'))",
+              'import construire_comptes_europe as eu  # noqa: E402', 'from comptes_communs import bilan, MONTANTS',
+              'from json import loads', '', '', 'def test_investissements_regroupes():',
+              "    with open(Path(__file__).parent / 'donnees' / 'regroupes.json') as f:",
+              '        assert eu.lire(json.load(f)) == 12.5 and loads(open(os.devnull).read() or "1") == 1']
+    r = g.analyser(['tests/test_comptes_europe.py'], _diff('tests/test_comptes_europe.py', lignes),
+                   modules_du_depot=MODULES)
+    assert r['accepte'] is True and r['refus'] == [], r
+
+
+def _refuse_dans_un_test(ligne, regle):
+    r = g.analyser(['tests/test_x.py'], _diff('tests/test_x.py', [ligne]), modules_du_depot=MODULES)
+    assert r['accepte'] is False and any(regle in m for m in _motifs_de_code(r)), (ligne, r)
+    return r
+
+
+def test_test_refuse_hors_de_la_liste():
+    hors_liste = 'ajoute une importation hors de la liste permise aux tests'
+    for ligne in ['import urllib.request', 'from urllib import request', 'import subprocess', 'import json, socketserver',
+                  'from . import voisin', 'from .json import loads', 'from os import system', 'from sys import modules as m',
+                  'from pytest import main', 'import os as o', 'import sys as s', 'import pytest as p',
+                  'from json import (', 'import construire_comptes_us', 'x = "a; import os"']:
+        r = _refuse_dans_un_test(ligne, hors_liste)
+        assert not any('urllib' in m or 'voisin' in m or 'system' in m for m in r['refus']), r
+    _refuse_dans_un_test('import subprocess', '« subprocess »')
+    _refuse_dans_un_test("f = getattr(eu, 'x')", '« getattr( »')
+
+
+def test_test_n_ouvre_que_par_open_seul():
+    for ligne in ['page = urlopen(requete)', 'u = urllib.request.urlopen(x)', 'f = os.open("x", 0)',
+                  'f = p.open() if open("a") else None']:
+        _refuse_dans_un_test(ligne, '« open( »')
+
+
+def test_la_liste_des_tests_ne_vaut_pas_hors_de_tests():
+    for chemin in ('esef/construire_comptes_europe.py', 'comptes_communs.py', 'edgar/x.py'):
+        for ligne in ['import json', 'from pathlib import Path', 'import construire_comptes_europe']:
+            r = g.analyser([chemin], _diff(chemin, [ligne]), modules_du_depot=MODULES)
+            assert r['accepte'] is False and any(m.endswith('ajoute une importation') for m in _motifs_de_code(r)), r
+        r = g.analyser([chemin], _diff(chemin, ['t = open("x").read()']), modules_du_depot=MODULES)
+        assert r['accepte'] is False and any('« open( »' in m for m in _motifs_de_code(r)), r
+
+
+def test_modules_du_depot():
+    fichiers = ['esef/construire_comptes_europe.py', 'edgar/construire_comptes_us.py', 'monde/construire_fiches_monde.py',
+                'outils/garde_ouvrier.py', 'esef/societes-europe.csv', 'tests/test_garde_ouvrier.py',
+                'indice/portefeuille_fundlib.py', 'esef/urllib.py', 'edgar/json.py', 'esef/nom-avec-tiret.py']
+    assert g.modules_du_depot(fichiers) == {'construire_comptes_europe', 'construire_comptes_us', 'construire_fiches_monde',
+                                           'garde_ouvrier', 'comptes_communs'}
 
 
 def test_motif_de_code_masque_un_nom_qui_contient_un_secret():
@@ -318,6 +395,23 @@ def test_main_petite_correction_acceptee(tmp_path, monkeypatch):
     _git(d, 'add', '-A')
     v, refus = _lancer(d, monkeypatch)
     assert v == {'rien': 'non', 'accepte': 'oui', 'robots': 'comptes-europe.yml'} and refus == ''
+
+
+def test_main_test_importe_un_module_de_main_mais_pas_un_module_ajoute(tmp_path, monkeypatch):
+    d = _depot(tmp_path)
+    (d / 'tests').mkdir()
+    (d / 'tests' / 'test_a.py').write_text('import json\nimport a\n\n\ndef test_a():\n    assert open(json.__file__)\n')
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'oui' and refus == '', refus
+    # un module ajouté par le même changement n'est pas encore « du dépôt » : un fichier vide de ce nom ouvrirait
+    # sinon n'importe quelle importation
+    (d / 'esef' / 'b.py').write_text('y = 2\n')
+    (d / 'tests' / 'test_b.py').write_text('import b\n')
+    _git(d, 'add', '-A')
+    v, refus = _lancer(d, monkeypatch)
+    assert v['accepte'] == 'non'
+    assert 'changement de code à relire : tests/test_b.py ajoute une importation hors de la liste permise aux tests' in refus
 
 
 def test_main_renommage_depuis_hors_permis_vers_permis(tmp_path, monkeypatch):
