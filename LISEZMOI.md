@@ -92,24 +92,62 @@ prévient par courriel ou dans l'application) ; il se referme tout seul quand to
 Chaque lundi à 7 h 31 (UTC), après le contrôle de la semaine, le workflow `ouvrier-manques.yml` confie à Claude une cause
 de données manquantes (`manques-us.json`, `manques-europe.json`). Claude la corrige en suivant la consigne
 `ouvriers/manques.md`, ajoute le cas de test et note son passage dans `ouvriers/journal-manques.md`. Il travaille sans
-aucun droit d'écriture. Ensuite, le contrôle juge le changement avec `outils/garde_ouvrier.py` et lance les tests sur
-une copie neuve, sans aucun secret ; la publication sur `main`, elle, n'exécute rien de ce que Claude a écrit.
+aucun droit d'écriture, et ses commandes tournent dans un bac à sable (bubblewrap) dont le réseau n'atteint que les
+sources des robots : `data.sec.gov`, `www.sec.gov`, `filings.xbrl.org` et `query.wikidata.org`. Ensuite, le contrôle
+juge le changement avec `outils/garde_ouvrier.py` sur une copie neuve ; seulement s'il l'accepte, les tests tournent
+dans un conteneur sans réseau ni secret, la copie en lecture seule. La publication sur `main`, elle, n'exécute rien de
+ce que Claude a écrit.
 
-- Ce qui entre seul sur `main` : des tables (`.csv`, `.tsv`) d'`edgar/`, `esef/`, `monde/`, des tests et leurs extraits
-  (`tests/`), et le journal, sans secret recopié, et dont tous les tests passent. Le robot qui reconstruit les fichiers
-  touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
+- Ce qui entre seul sur `main` : des fichiers de données d'`edgar/`, `esef/`, `monde/` (les tables `.csv`, `.tsv`…),
+  des tests et leurs extraits (`tests/`), et le journal, sans secret recopié, et dont tous les tests passent. Le robot
+  qui reconstruit les fichiers touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
+- Il faut aussi que le passage de Claude soit allé au bout : son étape réussie et son compte rendu écrit. Un passage
+  coupé (erreur, limite de tours ou de temps) ou sans compte rendu attend toujours une relecture.
+- Une table qui perd une ligne (une société ou un lien en moins), ou une liste de base (`esef/societes-europe.csv`,
+  `monde/societes-monde.csv`) qui gagne une société, attend une relecture. Une ligne corrigée (même symbole) et un lien
+  ajouté à `edgar/codes-google-corriges.tsv` entrent seuls.
 - Le code des robots (les `.py` d'`edgar/`, `esef/`, `monde/` et `comptes_communs.py`) n'entre jamais seul : il tourne
   ensuite avec un jeton qui peut écrire sur le dépôt, il attend donc toujours une relecture. Un test (`tests/*.py`)
   n'entre seul que s'il est petit (80 lignes ajoutées au plus), n'ajoute ni adresse web ni appel au système, et n'importe
   que `json`, `pathlib`, `sys`, `os`, `pytest` et les modules du dépôt ; il peut lire son extrait avec `open(`.
 - Sinon, le changement attend sur une branche `ouvrier/manques-AAAA-MM-JJ`, et le ticket « Ouvrier manques : correction
   en attente » s'ouvre (ou reçoit un commentaire) avec le compte rendu de Claude, les motifs du refus et le lien pour
-  comparer la branche avec `main`.
-- Si un secret apparaît dans le changement ou dans le compte rendu, rien n'est déposé ni poussé : le ticket le dit, sans
-  la valeur. Les fichiers de passage (artefacts) sont effacés à la fin de chaque passage.
+  comparer la branche avec `main`. Un changement refusé n'a pas fait tourner ses tests : à lancer à la relecture.
+- Tant que la branche d'une correction en attente existe, l'ouvrier laisse sa cause de côté et le note dans son
+  journal. Pour la refuser : supprimer la branche, la cause redevient permise au passage suivant. Pour l'accepter :
+  la fusionner dans `main`, et relancer à la main le robot concerné s'il ne repart pas seul (onglet Actions).
+- Si un secret apparaît dans le changement ou dans le compte rendu (la valeur de `EDGAR_UA`, ou son adresse seule),
+  rien n'est déposé ni poussé : le ticket le dit, sans la valeur. Les fichiers de passage (artefacts) sont effacés à la
+  fin de chaque passage.
 - Le compte rendu de chaque passage est aussi dans le résumé du passage (onglet Actions). Le contrôle de la semaine suit
   ce workflow comme les robots : un passage en échec y apparaît.
 - Pour le lancer à la main : onglet Actions, « Ouvrier manques (chaque lundi) », bouton « Run workflow ».
 - Pour l'arrêter : même page, menu « … » puis « Disable workflow » (« Enable workflow » pour le reprendre).
 - Garde-fous de coût : 60 tours et 90 minutes au plus, un seul passage à la fois ; payé avec la clé `ANTHROPIC_API_KEY`
   du dépôt.
+- Le bac à sable ne se retire jamais. Si l'étape « Installer le bac à sable des commandes de Claude » échoue, il faut
+  la réparer : retirer `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` ou les réglages `sandbox` donnerait au code lancé par Claude la
+  clé `ANTHROPIC_API_KEY` et tous les droits sur la machine.
+
+### Premier passage : à lancer à la main juste après la fusion, en lisant le journal
+
+Le workflow ne tourne que depuis `main` : son premier passage réel suit la fusion. Le lancer à la main (« Run
+workflow ») plutôt que d'attendre le lundi, puis vérifier, dans le journal du passage (onglet Actions) :
+
+1. **Bac à sable.** L'étape « Installer le bac à sable des commandes de Claude » est verte et finit par « Bac à sable
+   prêt : bubblewrap … ». Dans « L'ouvrier travaille (Claude) », aucune ligne `bwrap:` et pas de « Refusing to start
+   without a working sandbox ». Si l'une apparaît : réparer l'installation, jamais retirer le bac à sable.
+2. **SEC atteint à travers le bac à sable.** Le compte rendu (résumé du passage, ou ticket) cite des sociétés relues
+   dans la source. S'il conclut « rien trouvé » parce que la source est inaccessible (refus du proxy, `403`, erreur
+   `urlopen`), `python3` n'atteint pas `data.sec.gov` : comparer l'hôte refusé à la liste `allowedDomains` du workflow,
+   et vérifier que `EDGAR_UA` est bien rangé dans les secrets du dépôt.
+3. **Aucun fichier parasite.** La ligne « Fichiers changés : N » de l'étape « Préparer le dépôt du changement » donne
+   un nombre plausible, et le commit ou la branche ne contient aucun fichier vide ou inattendu : ni `.env…`, ni
+   `package.json`, ni `.gitmodules`, ni autre nom qui commence par un point.
+4. **Allé au bout.** Le compte rendu est écrit et l'étape de Claude est verte ; le nombre de tours utilisés reste sous
+   60. Sa section « Vérifié » dit que `python3 -m pytest -q` passe : des tests qui n'échouent que chez Claude (écriture
+   refusée dans un dossier temporaire, par exemple) viennent d'un réglage du bac à sable, à corriger sans le retirer.
+5. **Tests isolés.** Dans le job « controle », l'étape « Préparer l'image des tests » est verte ; si le changement est
+   accepté, « Lancer les tests » montre la sortie de `pytest` venue du conteneur.
+6. **Coût.** Lire la ligne de consommation du passage. Conseillé : une clé Anthropic propre à ce workflow, avec une
+   limite de dépense mensuelle.
