@@ -92,18 +92,21 @@ prévient par courriel ou dans l'application) ; il se referme tout seul quand to
 Chaque lundi à 7 h 31 (UTC), après le contrôle de la semaine, le workflow `ouvrier-manques.yml` confie à Claude une cause
 de données manquantes (`manques-us.json`, `manques-europe.json`). Claude la corrige en suivant la consigne
 `ouvriers/manques.md`, ajoute le cas de test et note son passage dans `ouvriers/journal-manques.md`. Il travaille sans
-aucun droit d'écriture : c'est le workflow qui décide ensuite, sans rien exécuter de ce que Claude a écrit.
+aucun droit d'écriture. Ensuite, le contrôle juge le changement avec `outils/garde_ouvrier.py` et lance les tests sur
+une copie neuve, sans aucun secret ; la publication sur `main`, elle, n'exécute rien de ce que Claude a écrit.
 
-- Ce qui entre seul sur `main` : un changement limité à `edgar/`, `esef/`, `monde/`, `tests/`, `comptes_communs.py` et
-  au journal, sans secret recopié (vérifié par `outils/garde_ouvrier.py`), et dont tous les tests passent. Le robot qui
-  reconstruit les fichiers touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
-- Un changement de code (`.py`, tests compris) n'entre seul que s'il est petit (80 lignes ajoutées au plus) et n'ajoute
-  ni importation, ni adresse web, ni appel au système ou aux fichiers ; un test peut toutefois importer `json`,
-  `pathlib`, `sys`, `os`, `pytest` et les modules du dépôt, et lire son extrait avec `open(`. Sinon il attend une
-  relecture.
+- Ce qui entre seul sur `main` : des tables (`.csv`, `.tsv`) d'`edgar/`, `esef/`, `monde/`, des tests et leurs extraits
+  (`tests/`), et le journal, sans secret recopié, et dont tous les tests passent. Le robot qui reconstruit les fichiers
+  touchés est alors relancé : `comptes-us.yml`, `comptes-europe.yml` ou `fiches-monde.yml`.
+- Le code des robots (les `.py` d'`edgar/`, `esef/`, `monde/` et `comptes_communs.py`) n'entre jamais seul : il tourne
+  ensuite avec un jeton qui peut écrire sur le dépôt, il attend donc toujours une relecture. Un test (`tests/*.py`)
+  n'entre seul que s'il est petit (80 lignes ajoutées au plus), n'ajoute ni adresse web ni appel au système, et n'importe
+  que `json`, `pathlib`, `sys`, `os`, `pytest` et les modules du dépôt ; il peut lire son extrait avec `open(`.
 - Sinon, le changement attend sur une branche `ouvrier/manques-AAAA-MM-JJ`, et le ticket « Ouvrier manques : correction
   en attente » s'ouvre (ou reçoit un commentaire) avec le compte rendu de Claude, les motifs du refus et le lien pour
-  comparer la branche avec `main`. Un changement qui contient un secret n'est jamais poussé : le ticket le dit.
+  comparer la branche avec `main`.
+- Si un secret apparaît dans le changement ou dans le compte rendu, rien n'est déposé ni poussé : le ticket le dit, sans
+  la valeur. Les fichiers de passage (artefacts) sont effacés à la fin de chaque passage.
 - Le compte rendu de chaque passage est aussi dans le résumé du passage (onglet Actions). Le contrôle de la semaine suit
   ce workflow comme les robots : un passage en échec y apparaît.
 - Pour le lancer à la main : onglet Actions, « Ouvrier manques (chaque lundi) », bouton « Run workflow ».

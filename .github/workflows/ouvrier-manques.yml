@@ -29,6 +29,10 @@ jobs:
     permissions:
       contents: read
       issues: read
+    env:
+      # les commandes de Claude (python3…) ne voient pas ANTHROPIC_API_KEY ; EDGAR_UA, qui ne ressemble pas à une
+      # clé, leur reste visible comme la consigne le demande
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: '1'
     outputs:
       jour: ${{ steps.contexte.outputs.jour }}
       claude: ${{ steps.claude.outcome }}
@@ -85,18 +89,32 @@ jobs:
             --model claude-sonnet-5-5 --max-turns 60 --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Grep,Glob,WebFetch,Bash(python3:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*)"
       - name: Préparer le dépôt du changement (sans rien exécuter de ce que Claude a écrit)
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
         run: |
+          prepare="$RUNNER_TEMP/prepare"
           depot="$RUNNER_TEMP/depot"
-          mkdir -p "$depot"
+          mkdir -p "$prepare" "$depot"
           # tout le changement depuis le commit de départ, même si Claude a fait un commit ; un renommage compte comme
           # une suppression et un ajout
           git add -A
           git diff --cached --binary --full-index --no-renames --no-ext-diff --no-textconv --no-color \
-            --src-prefix=a/ --dst-prefix=b/ "$GITHUB_SHA" > "$depot/changement.patch"
+            --src-prefix=a/ --dst-prefix=b/ "$GITHUB_SHA" > "$prepare/changement.patch"
           if [ -f .ouvrier/compte-rendu.md ]; then
-            head -c 60000 .ouvrier/compte-rendu.md > "$depot/compte-rendu.md"
+            head -c 60000 .ouvrier/compte-rendu.md > "$prepare/compte-rendu.md"
           fi
-          echo "Fichiers changés : $(grep -c '^diff --git ' "$depot/changement.patch" || true)"
+          echo "Fichiers changés : $(grep -c '^diff --git ' "$prepare/changement.patch" || true)"
+          # un dépôt est public : le garde de main cherche d'abord les secrets, et s'il en trouve, seul un marqueur part
+          git show "$GITHUB_SHA:outils/garde_ouvrier.py" > "$prepare/garde_ouvrier.py"
+          lieux=$(python3 -I -S "$prepare/garde_ouvrier.py" --secrets "$GITHUB_SHA" "$prepare/compte-rendu.md")
+          if [ -n "$lieux" ]; then
+            printf '%s\n' "$lieux" > "$depot/secret"
+            echo "::warning::Secret trouvé dans $(printf '%s' "$lieux" | paste -sd '+') : rien de ce que Claude a écrit n'est déposé."
+          else
+            mv "$prepare/changement.patch" "$depot/"
+            if [ -f "$prepare/compte-rendu.md" ]; then mv "$prepare/compte-rendu.md" "$depot/"; fi
+          fi
+          rm -rf "$prepare"
       - name: Déposer le changement
         id: depot
         uses: actions/upload-artifact@v6
@@ -104,7 +122,7 @@ jobs:
           name: ouvrier-travail
           path: ${{ runner.temp }}/depot/
           if-no-files-found: error
-          # le dépôt n'est pas encore relu pour les secrets : il ne reste qu'un jour, et la publication l'efface
+          # relu pour les secrets avant de partir ; il ne reste qu'un jour, et le job « nettoyage » l'efface
           retention-days: 1
 
   controle:
@@ -119,7 +137,9 @@ jobs:
       robots: ${{ steps.garde.outputs.robots }}
       tests: ${{ steps.tests.outcome }}
       secret: ${{ steps.garde.outputs.secret }}
+      applique: ${{ steps.garde.outputs.applique }}
       empreinte: ${{ steps.garde.outputs.empreinte }}
+      verdict: ${{ steps.verdict.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -146,8 +166,17 @@ jobs:
           # le garde tel qu'il est sur main : un garde modifié par le changement ne doit jamais se juger lui-même
           garde="$RUNNER_TEMP/garde_ouvrier.py"
           git show HEAD:outils/garde_ouvrier.py > "$garde"
-          rien=oui; accepte=non; robots=; applique=non; empreinte=
-          if [ -s "$patch" ]; then
+          rien=oui; accepte=non; robots=; applique=non; empreinte=; secret=non
+          if [ -f "$RUNNER_TEMP/travail/secret" ]; then
+            # le travail a trouvé un secret : il n'a déposé ni changement ni compte rendu (le marqueur ne dit que où)
+            rien=non; secret=oui
+            for lieu in 'le changement' 'le compte rendu'; do
+              if grep -qxF "$lieu" "$RUNNER_TEMP/travail/secret"; then
+                echo "- secret trouvé dans $lieu avant le dépôt : rien de ce que Claude a écrit n'a été déposé" \
+                  >> "$verdict/refus.md"
+              fi
+            done
+          elif [ -s "$patch" ]; then
             rien=non
             empreinte=$(sha256sum "$patch" | cut -d ' ' -f 1)
             if git apply --index --whitespace=nowarn "$patch"; then
@@ -162,27 +191,12 @@ jobs:
               echo "- le changement ne s'applique pas sur une copie neuve du dépôt" >> "$verdict/refus.md"
             fi
           fi
-          # secrets, avec la règle du garde : dans le changement, la branche en attente ne sera pas poussée (elle
-          # le rendrait public) ; dans le compte rendu, il n'est publié nulle part
-          drapeaux=$(python3 -I - "$garde" "$cr" <<'PY'
-          import importlib.util, os, subprocess, sys
-          spec = importlib.util.spec_from_file_location('garde', sys.argv[1])
-          g = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(g)
-          secrets = [os.environ.get('EDGAR_UA', '')]
-          git = lambda *a: subprocess.run(['git', *a], check=True, capture_output=True, text=True,
-                                          encoding='utf-8', errors='replace').stdout
-          ajout = lambda lignes: '\n'.join('+' + l for l in lignes)
-          chemins = [c for c in git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0') if c]
-          changement = (g.secrets_dans_le_diff(git('diff', '--cached', '--no-renames', '--text'), secrets)
-                        or g.secrets_dans_le_diff(ajout(chemins), secrets))
-          compte_rendu = os.path.isfile(sys.argv[2]) and g.secrets_dans_le_diff(
-              ajout(open(sys.argv[2], encoding='utf-8', errors='replace').read().splitlines()), secrets)
-          print('oui' if changement else 'non', 'oui' if compte_rendu else 'non')
-          PY
-          )
-          secret=${drapeaux% *}
-          if [ "${drapeaux#* }" = oui ]; then
+          # de nouveau les secrets, par le garde de main : le travail a déjà cherché, mais il a tourné à côté de
+          # Claude. Dans le changement, la branche en attente ne sera pas poussée (elle le rendrait public) ; dans le
+          # compte rendu, il n'est publié nulle part
+          lieux=$(python3 -I -S "$garde" --secrets HEAD "$cr")
+          if printf '%s\n' "$lieux" | grep -qxF 'le changement'; then secret=oui; fi
+          if printf '%s\n' "$lieux" | grep -qxF 'le compte rendu'; then
             accepte=non
             echo "- compte rendu contenant un secret : il n'est pas publié" >> "$verdict/refus.md"
           elif [ -f "$cr" ]; then
@@ -199,6 +213,7 @@ jobs:
           echo "Garde : rien=$rien, accepte=$accepte, robots=${robots:-aucun}, secret=$secret"
           cat "$verdict/refus.md"
       - name: Déposer le verdict
+        id: verdict
         if: steps.garde.outputs.rien != 'oui'
         uses: actions/upload-artifact@v6
         with:
@@ -253,6 +268,8 @@ jobs:
           path: ${{ runner.temp }}/verdict
       - name: Enregistrer le changement vérifié
         id: commit
+        # seulement un changement que le contrôle a pu appliquer (pas de changement s'il y avait un secret)
+        if: needs.controle.outputs.applique == 'oui'
         env:
           EMPREINTE: ${{ needs.controle.outputs.empreinte }}
           LC_ALL: C.UTF-8
@@ -328,7 +345,7 @@ jobs:
         run: |
           depot="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           if [ "$SECRET" = oui ]; then
-            branche_texte="Branche non poussée : le changement contient un secret, il ne doit pas devenir public."
+            branche_texte="Branche non poussée : un secret a été trouvé, il ne doit pas devenir public."
           elif [ "$COMMIT" != oui ]; then
             branche_texte="Branche non poussée : le changement ne s'applique pas sur le dépôt."
           else
@@ -403,14 +420,23 @@ jobs:
             fi
             if [ -f "$RUNNER_TEMP/verdict/compte-rendu.md" ]; then echo; cat "$RUNNER_TEMP/verdict/compte-rendu.md"; fi
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Effacer le dépôt de l'ouvrier
+
+  nettoyage:
+    # les dépôts ne servent qu'au passage : effacés quoi qu'il arrive, même quand rien n'a changé ou qu'un job a échoué
+    needs: [travail, controle, publication]
+    if: always() && needs.travail.outputs.artefact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Effacer les dépôts du passage
         env:
           GH_TOKEN: ${{ github.token }}
-          ARTEFACT: ${{ needs.travail.outputs.artefact }}
+          DEPOTS: ${{ needs.travail.outputs.artefact }} ${{ needs.controle.outputs.verdict }}
         run: |
-          # déposé avant d'être relu pour les secrets, il ne sert plus une fois le passage publié
-          case "$ARTEFACT" in
-            '' | *[!0-9]*) echo "::warning::Dépôt de l'ouvrier introuvable : il s'effacera seul sous un jour." ;;
-            *) gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTEFACT" \
-                 || echo "::warning::Dépôt de l'ouvrier non effacé : il s'effacera seul sous un jour." ;;
-          esac
+          for depot in $DEPOTS; do
+            case "$depot" in *[!0-9]*) continue ;; esac
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$depot" \
+              || echo "::warning::Dépôt $depot non effacé : il s'effacera seul sous un jour."
+          done

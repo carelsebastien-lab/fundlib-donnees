@@ -3,10 +3,13 @@
 Lit l'index Git (l'appelant a fait `git add -A`), écrit `rien`, `accepte` et `robots` dans $GITHUB_OUTPUT
 et les motifs de refus dans .ouvrier/refus.md. Rend toujours le code 0 : c'est le workflow qui décide.
 
-Le code ajouté tournera ensuite dans les robots, qui ont un jeton d'écriture et le secret EDGAR_UA : un changement de
-code (.py, tests compris) n'entre seul que s'il est petit et n'ajoute ni importation, ni adresse web, ni appel au
-système ou aux fichiers. Sinon il attend une relecture. Les tables, les extraits de test et le journal ne sont pas
-concernés. Un test (sous tests/) peut en plus importer une liste fermée de modules et lire son extrait avec open(.
+Le code des robots (.py hors de tests/) n'entre jamais seul : il tournerait ensuite avec un jeton d'écriture et le
+secret EDGAR_UA, et aucune liste de mots ne dit sûrement ce qu'un code fera. Un test (sous tests/) entre seul s'il est
+petit, n'ajoute ni adresse web ni appel au système, et n'importe qu'une liste fermée de modules. Les tables, les
+extraits de test et le journal ne sont pas concernés.
+
+`garde_ouvrier.py --secrets BASE COMPTE_RENDU` écrit seulement où un secret apparaît (« le changement », « le compte
+rendu »), d'après le changement depuis BASE et le fichier COMPTE_RENDU : le workflow s'en sert avant tout dépôt.
 """
 import ast
 import os
@@ -184,27 +187,26 @@ def regles_de_code(chemins: list[str], diff: str, nommer=_nettoyer, modules: set
     for c in chemins:
         if c.endswith(SUFFIXES_COMPILES):
             motifs.append(f'{debut}{nommer(c)} (fichier compilé)')
+        elif c.endswith('.py') and not c.startswith('tests/'):
+            # code des robots : toujours relu, quelles que soient ses lignes (ajoutées, retirées ou aucune)
+            motifs.append(f'{debut}{nommer(c)}')
     for f in ajouts_par_fichier(diff):
         nom = nommer(f['chemin'])
         if f['lien']:
             motifs.append(f'{debut}{nom} (lien symbolique ou sous-module)')
             continue
-        if not f['chemin'].endswith('.py'):
+        if not (f['chemin'].endswith('.py') and f['chemin'].startswith('tests/')):
             continue
         total += len(f['lignes'])
-        test = f['chemin'].startswith('tests/')
         regles = []
         for l in f['lignes']:
             trouvees = []
-            if IMPORTATION.search(l):
-                if not test:
-                    trouvees.append('une importation')
-                elif not _importation_permise_aux_tests(l, permis_aux_tests):
-                    trouvees.append('une importation hors de la liste permise aux tests')
+            if IMPORTATION.search(l) and not _importation_permise_aux_tests(l, permis_aux_tests):
+                trouvees.append('une importation hors de la liste permise aux tests')
             if ADRESSE_WEB.search(l):
                 trouvees.append('une adresse web')
             # un test peut lire son extrait avec open( seul, jamais urlopen(, os.open( ni x.open(
-            open_seul = test and l.count('open(') == len(OPEN_SEUL.findall(l))
+            open_seul = l.count('open(') == len(OPEN_SEUL.findall(l))
             trouvees += [f'« {m} »' for m in MOTS_DE_CODE_A_RELIRE if m in l and not (m == 'open(' and open_seul)]
             regles += [r for r in trouvees if r not in regles]
         motifs += [f'{debut}{nom} ajoute {r}' for r in regles]
@@ -237,7 +239,39 @@ def _git(*args: str) -> str:
                           errors='replace').stdout
 
 
-def main() -> int:
+def lieux_des_secrets(chemins: list[str], diff: str, compte_rendu: str | None, secrets: list[str]) -> list[str]:
+    """Où un secret apparaît, sans jamais le dire : « le changement » (lignes ajoutées, noms de fichiers) et
+    « le compte rendu »."""
+    ajouts = lambda lignes: '\n'.join('+' + l for l in lignes)
+    lieux = []
+    if secrets_dans_le_diff(diff, secrets) or secrets_dans_le_diff(ajouts(chemins), secrets):
+        lieux.append('le changement')
+    if compte_rendu is not None and secrets_dans_le_diff(ajouts(compte_rendu.splitlines()), secrets):
+        lieux.append('le compte rendu')
+    return lieux
+
+
+def _main_secrets(base: str, compte_rendu: str) -> int:
+    secrets = [os.environ.get('EDGAR_UA', '')]
+    try:
+        chemins = [c for c in _git('diff', '--cached', '--name-only', '--no-renames', '-z', base).split('\0') if c]
+        diff = _git('diff', '--cached', '--no-renames', '--text', base)
+    except (subprocess.CalledProcessError, OSError):
+        print('lecture git impossible : rien ne doit être déposé', file=sys.stderr)
+        return 2
+    texte = None
+    if os.path.isfile(compte_rendu):
+        with open(compte_rendu, encoding='utf-8', errors='replace') as f:
+            texte = f.read()
+    for lieu in lieux_des_secrets(chemins, diff, texte, secrets):
+        print(lieu)
+    return 0
+
+
+def main(args=()) -> int:
+    args = list(args)
+    if args[:1] == ['--secrets'] and len(args) == 3:
+        return _main_secrets(args[1], args[2])
     secrets = [os.environ.get('EDGAR_UA', '')]
     try:
         chemins = [c for c in _git('diff', '--cached', '--name-only', '--no-renames', '-z').split('\0') if c]
@@ -260,4 +294,4 @@ def main() -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

@@ -32,13 +32,13 @@ def test_renommage_hors_permis_refuse():
 
 def test_secret_refuse_sans_valeur():
     secret = 'Nom nom@exemple.fr'
-    r = g.analyser(['esef/x.py'], '+++ b/esef/x.py\n+ua = "Nom nom@exemple.fr"\n', [secret])
+    r = g.analyser(['esef/x.csv'], '+++ b/esef/x.csv\n+ua = "Nom nom@exemple.fr"\n', [secret])
     assert r['accepte'] is False
     assert r['refus']
     assert not any('nom@exemple.fr' in m for m in r['refus'])
-    r = g.analyser(['esef/x.py'], '+cle = "sk-ant-abc"')
+    r = g.analyser(['esef/x.csv'], '+cle = "sk-ant-abc"')
     assert r['accepte'] is False
-    r = g.analyser(['esef/x.py'], '-ua = "Nom nom@exemple.fr"', [secret])
+    r = g.analyser(['esef/x.csv'], '-ua = "Nom nom@exemple.fr"', [secret])
     assert r['accepte'] is True and r['refus'] == []
 
 
@@ -57,7 +57,7 @@ def test_consigne_protegee():
 
 
 def test_changement_permis_accepte_et_robots_meme_si_refus():
-    r = g.analyser(['esef/a.py'])
+    r = g.analyser(['esef/societes-europe.csv'])
     assert r == {'rien': False, 'accepte': True, 'refus': [], 'robots': ['comptes-europe.yml']}
     assert g.analyser(['esef/a.py', '.github/x.yml'])['robots'] == ['comptes-europe.yml']
 
@@ -92,7 +92,9 @@ def test_chemin_long_ou_avec_retour_ligne_nettoye():
         assert '\n' not in m and len(m) < 200
 
 
-# --- changement de code : petit, sans importation, sans adresse ni appel au système ---
+# --- changement de code ---
+# Le code des robots (.py hors de tests/) n'entre jamais seul : il tourne ensuite avec un jeton d'écriture.
+# Un test (tests/*.py) entre seul s'il est petit, sans adresse ni appel au système, avec une liste fermée d'importations.
 
 def _diff(chemin, lignes, mode='100644', retirees=()):
     """Diff « git diff --cached --text » d'un fichier : lignes retirées puis ajoutées."""
@@ -105,28 +107,44 @@ def _motifs_de_code(r):
     return [m for m in r['refus'] if m.startswith('changement de code à relire : ')]
 
 
-def test_petite_correction_de_code_acceptee():
-    d = (_diff('esef/construire_comptes_europe.py', ["    'ifrs-full:InvestmentsGrouped': 'investissements',",
-                                                      "SEUIL_ROIC = 0.5  # important : jamais deviné"])
+def test_code_des_robots_n_entre_jamais_seul():
+    for chemin in ('esef/construire_comptes_europe.py', 'edgar/construire_comptes_us.py',
+                   'monde/construire_fiches_monde.py', 'comptes_communs.py', 'esef/nouveau.py'):
+        r = g.analyser([chemin], _diff(chemin, ["    'ifrs-full:InvestmentsGrouped': 'investissements',"]))
+        assert r['accepte'] is False and r['refus'] == [f'changement de code à relire : {chemin}'], r
+        assert r['robots'], r
+    # supprimé, ou changé sans ligne ajoutée (droits du fichier) : toujours du code des robots
+    r = g.analyser(['esef/construire_comptes_europe.py'])
+    assert r['refus'] == ['changement de code à relire : esef/construire_comptes_europe.py'], r
+
+
+def test_code_des_robots_refuse_meme_quand_les_mots_ne_le_voient_pas():
+    # une espace avant la parenthèse, vars(), noms pleine chasse (Python les normalise), ou du code ordinaire
+    for ligne in ["getattr (os, 'sys' 'tem')('x')", "exec ('x')", "vars(os)['sys' 'tem']('x')",
+                  "os.__dict__['sys'+'tem']('x')", "x = ｅｘｅｃ('1')", "h = '.g' + 'it/hooks/pre-commit'",
+                  "urllib.request.urlretrieve('ht' + 'tps://x', h)", 'os.chmod(h, 0o755)']:
+        r = g.analyser(['esef/construire_comptes_europe.py'], _diff('esef/construire_comptes_europe.py', [ligne]))
+        assert r['accepte'] is False, (ligne, r)
+        assert r['refus'] == ['changement de code à relire : esef/construire_comptes_europe.py'], (ligne, r)
+
+
+def test_tables_et_tests_entrent_seuls_mais_pas_le_code_qui_les_accompagne():
+    d = (_diff('esef/societes-europe.csv', ['ASML;ASML Holding;NL0010273215'])
          + _diff('tests/test_comptes_europe.py', ['def test_investissements_regroupes():',
-                                                   "    assert lire_extrait('regroupes') == 12.5"]))
-    r = g.analyser(['esef/construire_comptes_europe.py', 'tests/test_comptes_europe.py'], d)
+                                                   "    assert lire_extrait('regroupes') == 12.5  # important"]))
+    r = g.analyser(['esef/societes-europe.csv', 'tests/test_comptes_europe.py'], d)
     assert r['accepte'] is True and r['refus'] == [], r
+    r = g.analyser(['esef/societes-europe.csv', 'tests/test_comptes_europe.py', 'esef/construire_comptes_europe.py'],
+                   d + _diff('esef/construire_comptes_europe.py', ['SEUIL = 0.5']))
+    assert r['accepte'] is False and r['refus'] == ['changement de code à relire : esef/construire_comptes_europe.py']
 
 
-def _refuse_pour(ligne, regle, chemin='esef/construire_comptes_europe.py'):
+def _refuse_pour(ligne, regle, chemin='tests/test_comptes_europe.py'):
     r = g.analyser([chemin], _diff(chemin, ['x = 1', ligne]))
     motifs = _motifs_de_code(r)
     assert r['accepte'] is False and motifs, (ligne, r)
     assert any(chemin in m and regle in m for m in motifs), (ligne, motifs)
     return motifs
-
-
-def test_code_refuse_importation():
-    for ligne in ['import os', '    import json as j', 'from urllib import request', '  from . import voisin',
-                  'x = 1; import socketserver', 'if True: import sys', 'import\tos']:
-        motifs = _refuse_pour(ligne, 'une importation')
-        assert not any('urllib' in m or 'voisin' in m or 'socketserver' in m for m in motifs), motifs
 
 
 def test_code_refuse_adresse_web():
@@ -145,11 +163,6 @@ def test_code_refuse_subprocess_et_os_system():
     _refuse_pour('os.system("curl x")', '« os.system »')
 
 
-def test_code_refuse_open():
-    _refuse_pour('texte = open("/proc/self/environ").read()', '« open( »')
-    _refuse_pour('page = urlopen(requete)', '« open( »')
-
-
 def test_code_refuse_git():
     _refuse_pour('chemin = ".git/hooks/pre-commit"', '« .git »')
 
@@ -164,26 +177,25 @@ def test_code_refuse_les_autres_mots():
 
 def test_code_refuse_aussi_dans_les_tests():
     # la liste permise aux tests (plus bas) n'ouvre ni les autres importations ni les autres mots
-    _refuse_pour('import urllib.request', 'une importation hors de la liste permise aux tests',
-                 chemin='tests/test_comptes_europe.py')
+    _refuse_pour('import urllib.request', 'une importation hors de la liste permise aux tests')
     _refuse_pour('ua = os.environ["EDGAR_UA"]', '« environ »', chemin='tests/conftest.py')
     _refuse_pour('page = urlopen(requete)', '« open( »', chemin='tests/conftest.py')
 
 
 def test_code_trop_de_lignes():
-    assert g.analyser(['esef/a.py'], _diff('esef/a.py', ['x = 1'] * 80))['accepte'] is True
-    r = g.analyser(['esef/a.py'], _diff('esef/a.py', ['x = 1'] * 81))
+    assert g.analyser(['tests/test_a.py'], _diff('tests/test_a.py', ['x = 1'] * 80))['accepte'] is True
+    r = g.analyser(['tests/test_a.py'], _diff('tests/test_a.py', ['x = 1'] * 81))
     assert r['accepte'] is False
     assert any('81 lignes de code ajoutées (80 au plus)' in m for m in _motifs_de_code(r)), r
-    # le total compte tous les fichiers .py, tests compris
-    d = _diff('esef/a.py', ['x = 1'] * 50) + _diff('tests/test_a.py', ['y = 2'] * 31)
-    r = g.analyser(['esef/a.py', 'tests/test_a.py'], d)
+    # le total compte tous les fichiers de test
+    d = _diff('tests/test_a.py', ['x = 1'] * 50) + _diff('tests/test_b.py', ['y = 2'] * 31)
+    r = g.analyser(['tests/test_a.py', 'tests/test_b.py'], d)
     assert r['accepte'] is False and any('81 lignes' in m for m in _motifs_de_code(r)), r
 
 
 def test_lignes_retirees_ou_de_contexte_ne_comptent_pas():
-    d = _diff('esef/a.py', ['x = 2'], retirees=['import os', 'URL = "https://exemple.org"'] + ['y = 1'] * 100)
-    assert g.analyser(['esef/a.py'], d)['accepte'] is True
+    d = _diff('tests/test_a.py', ['x = 2'], retirees=['import urllib', 'URL = "https://exemple.org"'] + ['y = 1'] * 100)
+    assert g.analyser(['tests/test_a.py'], d)['accepte'] is True
 
 
 def test_donnees_extraits_et_journal_entrent_seuls():
@@ -215,7 +227,6 @@ def test_code_refuse_les_acces_detournes():
                        ('globals(', 'v = globals()["x"]'), ('compile(', "c = compile(s, 'f', 'exec')"),
                        ('importlib', 'm = importlib.util'), ('breakpoint(', 'breakpoint()')]:
         _refuse_pour(ligne, f'« {mot} »')
-        _refuse_pour(ligne, f'« {mot} »', chemin='tests/test_comptes_europe.py')
 
 
 def test_code_refuse_les_portes_ouvertes_par_os_sys_et_pytest():
@@ -224,7 +235,6 @@ def test_code_refuse_les_portes_ouvertes_par_os_sys_et_pytest():
                        ('popen', "os.popen('x')"), ('os.exec', "os.execv('/bin/sh', ['sh'])"),
                        ('spawn', 'os.spawnl(0, "x")'), ('fork(', 'p = os.fork()')]:
         _refuse_pour(ligne, f'« {mot} »')
-        _refuse_pour(ligne, f'« {mot} »', chemin='tests/test_comptes_europe.py')
 
 
 MODULES = {'construire_comptes_europe', 'comptes_communs'}
@@ -268,11 +278,17 @@ def test_test_n_ouvre_que_par_open_seul():
 
 def test_la_liste_des_tests_ne_vaut_pas_hors_de_tests():
     for chemin in ('esef/construire_comptes_europe.py', 'comptes_communs.py', 'edgar/x.py'):
-        for ligne in ['import json', 'from pathlib import Path', 'import construire_comptes_europe']:
+        for ligne in ['import json', 'from pathlib import Path', 'import construire_comptes_europe', 't = open("x")']:
             r = g.analyser([chemin], _diff(chemin, [ligne]), modules_du_depot=MODULES)
-            assert r['accepte'] is False and any(m.endswith('ajoute une importation') for m in _motifs_de_code(r)), r
-        r = g.analyser([chemin], _diff(chemin, ['t = open("x").read()']), modules_du_depot=MODULES)
-        assert r['accepte'] is False and any('« open( »' in m for m in _motifs_de_code(r)), r
+            assert r['accepte'] is False and r['refus'] == [f'changement de code à relire : {chemin}'], r
+
+
+def test_les_mots_et_la_limite_ne_valent_que_pour_les_tests():
+    # le code des robots a un seul motif, toujours le même : la liste de mots ne le juge pas
+    chemin = 'esef/construire_comptes_europe.py'
+    d = _diff(chemin, ['import urllib', 'subprocess.run(x)', 'U = "https://x.y"'] + ['x = 1'] * 100)
+    r = g.analyser([chemin, 'tests/test_a.py'], d + _diff('tests/test_a.py', ['y = 2'] * 10))
+    assert r['refus'] == [f'changement de code à relire : {chemin}'], r
 
 
 def test_modules_du_depot():
@@ -284,11 +300,11 @@ def test_modules_du_depot():
 
 
 def test_motif_de_code_masque_un_nom_qui_contient_un_secret():
-    chemin = 'esef/Nom nom@exemple.fr.py'
-    r = g.analyser([chemin], _diff(chemin, ['import os']), ['Nom nom@exemple.fr'])
-    assert r['accepte'] is False
-    assert not any('nom@exemple.fr' in m for m in r['refus']), r
-    assert any(m.startswith('changement de code à relire : ') for m in r['refus'])
+    for chemin in ('esef/Nom nom@exemple.fr.py', 'tests/Nom nom@exemple.fr.py'):
+        r = g.analyser([chemin], _diff(chemin, ['import urllib']), ['Nom nom@exemple.fr'])
+        assert r['accepte'] is False
+        assert not any('nom@exemple.fr' in m for m in r['refus']), r
+        assert any(m.startswith('changement de code à relire : un fichier au nom masqué') for m in r['refus']), r
 
 
 # --- main() sur un vrai dépôt temporaire ---
@@ -374,27 +390,79 @@ def test_main_erreur_git_refuse_sans_planter(tmp_path, monkeypatch):
 def test_main_code_a_relire(tmp_path, monkeypatch):
     d = _depot(tmp_path)
     with open(d / 'esef' / 'a.py', 'a') as f:
-        f.write('import os\n')
-    (d / 'esef' / 'société.py').write_text('cle = getenv("X")\n')
-    (d / 'esef' / 'nom avec espace.py').write_text('U = "https://exemple.org"\n')
-    os.symlink('../tests/donnees/x.txt', d / 'esef' / 'json.py')
+        f.write("REGLES = {'ifrs-full:InvestmentsGrouped': 'investissements'}\n")
+    (d / 'esef' / 'société.py').write_text('x = 1\n')
+    (d / 'tests').mkdir()
+    # git met entre guillemets un nom non ASCII et ajoute une tabulation après un nom avec espace : les deux sont lus
+    (d / 'tests' / 'test_société.py').write_text('cle = getenv("X")\n')
+    (d / 'tests' / 'test avec espace.py').write_text('U = "https://exemple.org"\n')
+    os.symlink('../tests/donnees/x.txt', d / 'tests' / 'json.py')
     _git(d, 'add', '-A')
     v, refus = _lancer(d, monkeypatch)
     assert v['accepte'] == 'non' and v['rien'] == 'non'
-    assert 'changement de code à relire : esef/a.py ajoute une importation' in refus
-    assert 'changement de code à relire : esef/société.py ajoute « getenv »' in refus
-    assert 'changement de code à relire : esef/nom avec espace.py ajoute une adresse web' in refus
-    assert 'esef/json.py (lien symbolique ou sous-module)' in refus
-    assert 'exemple.org' not in refus and 'import os' not in refus
+    assert '- changement de code à relire : esef/a.py\n' in refus
+    assert '- changement de code à relire : esef/société.py\n' in refus
+    assert 'changement de code à relire : tests/test_société.py ajoute « getenv »' in refus
+    assert 'changement de code à relire : tests/test avec espace.py ajoute une adresse web' in refus
+    assert 'tests/json.py (lien symbolique ou sous-module)' in refus
+    assert 'exemple.org' not in refus and 'InvestmentsGrouped' not in refus
 
 
-def test_main_petite_correction_acceptee(tmp_path, monkeypatch):
+def test_main_table_et_test_acceptes(tmp_path, monkeypatch):
     d = _depot(tmp_path)
-    with open(d / 'esef' / 'a.py', 'a') as f:
-        f.write("REGLES = {'ifrs-full:InvestmentsGrouped': 'investissements'}\n")
+    (d / 'esef' / 'societes-europe.csv').write_text('ASML;ASML Holding;NL0010273215\n')
+    (d / 'tests').mkdir()
+    (d / 'tests' / 'test_a.py').write_text("import json\n\n\ndef test_a():\n    assert json.loads('1') == 1\n")
     _git(d, 'add', '-A')
     v, refus = _lancer(d, monkeypatch)
     assert v == {'rien': 'non', 'accepte': 'oui', 'robots': 'comptes-europe.yml'} and refus == ''
+
+
+def test_lieux_des_secrets():
+    s = ['Nom nom@exemple.fr']
+    assert g.lieux_des_secrets([], '', None, s) == []
+    d = _diff('tests/donnees/a.txt', ['User-Agent: Nom nom@exemple.fr'])
+    assert g.lieux_des_secrets(['tests/donnees/a.txt'], d, None, s) == ['le changement']
+    assert g.lieux_des_secrets(['esef/Nom nom@exemple.fr.csv'], '', None, s) == ['le changement']
+    assert g.lieux_des_secrets([], '', 'Titre\nla clé sk-ant-abc\n', s) == ['le compte rendu']
+    assert g.lieux_des_secrets(['a'], _diff('a', ['sk-ant-x']), '  Nom nom@exemple.fr  ', s) == \
+        ['le changement', 'le compte rendu']
+    assert g.lieux_des_secrets(['a'], _diff('a', ['x'], retirees=['Nom nom@exemple.fr']), 'propre', s) == []
+
+
+def test_main_secrets_compare_a_la_base(tmp_path, monkeypatch, capsys):
+    d = _depot(tmp_path)
+    base = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=d, capture_output=True, text=True).stdout.strip()
+    monkeypatch.chdir(d)
+    monkeypatch.setenv('EDGAR_UA', 'Nom nom@exemple.fr')
+    cr = d / 'cr.md'
+    cr.write_text('Titre\n\nrien de secret\n')
+    assert g.main(['--secrets', base, str(cr)]) == 0 and capsys.readouterr().out == ''
+    # un commit fait pendant le passage ne cache pas le changement : la comparaison part de la base
+    (d / 'esef' / 'ua.txt').write_text('ua = Nom nom@exemple.fr\n')
+    _git(d, 'add', 'esef/ua.txt')
+    _git(d, 'commit', '-q', '-m', 'commit de Claude')
+    cr.write_text('Titre\nUA : Nom nom@exemple.fr\n')
+    assert g.main(['--secrets', base, str(cr)]) == 0
+    assert capsys.readouterr().out == 'le changement\nle compte rendu\n'
+    assert g.main(['--secrets', base, str(d / 'absent.md')]) == 0 and capsys.readouterr().out == 'le changement\n'
+
+
+def test_main_secrets_nom_de_fichier_depuis_la_base(tmp_path, monkeypatch, capsys):
+    d = _depot(tmp_path)
+    base = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=d, capture_output=True, text=True).stdout.strip()
+    monkeypatch.chdir(d)
+    monkeypatch.setenv('EDGAR_UA', 'Nom nom@exemple.fr')
+    (d / 'esef' / 'sk-ant-nom.txt').write_text('contenu propre\n')
+    _git(d, 'add', '-A')
+    _git(d, 'commit', '-q', '-m', 'commit de Claude')
+    assert g.main(['--secrets', base, 'absent.md']) == 0 and capsys.readouterr().out == 'le changement\n'
+
+
+def test_main_secrets_hors_depot_echoue(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert g.main(['--secrets', 'HEAD', 'cr.md']) != 0
+    assert capsys.readouterr().out == ''
 
 
 def test_main_test_importe_un_module_de_main_mais_pas_un_module_ajoute(tmp_path, monkeypatch):

@@ -53,11 +53,13 @@ racine. Sont aussi refusés tout chemin qui contient `..` et tout fichier ou dos
 point (par exemple `.gitattributes` ou `tests/.gitkeep`). Renommer ou supprimer un fichier hors de ces chemins
 compte comme le modifier.
 
-Un changement de code (fichiers `.py`, tests compris) n'entre seul que s'il reste petit : 80 lignes ajoutées au plus,
-sans importation, ni adresse web, ni appel au système ou aux fichiers (`subprocess`, `environ`, `open(`…), ni lien
-symbolique. Seule exception, un test sous `tests/` peut importer `json`, `pathlib`, `sys`, `os`, `pytest` et les
-modules du dépôt déjà sur main (une importation lisible sur une ligne, sans `as` ni `from` pour `os`, `sys`, `pytest`),
-et lire son extrait avec `open(`. Sinon il attend une relecture : c'est permis, mais il n'entre pas seul.
+Le code des robots (fichiers `.py` de `edgar/`, `esef/`, `monde/` et `comptes_communs.py`) n'entre jamais seul : il
+attend toujours une relecture (branche et ticket). Quand c'est la bonne correction, fais-la quand même, petite et claire,
+et explique-la dans le compte rendu : quelqu'un la relira. Une table (`.csv`, `.tsv`), un extrait de `tests/donnees/` et
+le journal peuvent entrer seuls. Un test sous `tests/` aussi, s'il reste petit (80 lignes ajoutées au plus), sans
+adresse web, ni appel au système (`subprocess`, `environ`, `getattr(`…), ni lien symbolique ; il peut importer `json`,
+`pathlib`, `sys`, `os`, `pytest` et les modules du dépôt déjà sur main (une importation lisible sur une ligne, sans `as`
+ni `from` pour `os`, `sys`, `pytest`), et lire son extrait avec `open(`. Sinon il attend lui aussi une relecture.
 
 Les fichiers de travail `.ouvrier/controle.md` et `.ouvrier/compte-rendu.md` ne sont pas suivis par Git : tu peux
 y écrire librement.
