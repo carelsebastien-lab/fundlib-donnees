@@ -1,0 +1,21 @@
+{
+ "a_savoir": "Jours de semaine où chaque bourse est fermée (les demi-séances sont des séances). Sert à une seule chose : accepter, un jour férié, la dernière clôture d'avant. Un jour oublié ici fait refuser le niveau du jour (rien de faux n'est publié) : l'ajouter, puis relancer. Écrit le 23/12/2026 d'après les règles habituelles de chaque bourse, à relire sur leurs calendriers officiels avant janvier 2027 et chaque mois de décembre.",
+ "places": {
+  "US": {
+   "nom": "New York (NYSE et Nasdaq)",
+   "jours": ["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]
+  },
+  "L": {
+   "nom": "Londres",
+   "jours": ["2026-12-25", "2026-12-28", "2027-01-01", "2027-03-26", "2027-03-29", "2027-05-03", "2027-05-31", "2027-08-30", "2027-12-27", "2027-12-28"]
+  },
+  "MI": {
+   "nom": "Milan",
+   "jours": ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-03-26", "2027-03-29", "2027-12-24", "2027-12-31"]
+  },
+  "ST": {
+   "nom": "Stockholm",
+   "jours": ["2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01", "2027-01-06", "2027-03-26", "2027-03-29", "2027-05-06", "2027-06-25", "2027-12-24", "2027-12-31"]
+  }
+ }
+}

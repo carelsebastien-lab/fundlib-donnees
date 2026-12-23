@@ -11,7 +11,7 @@ Aucun argent, aucun conseil : une liste et des poids, publiés le jour de la ré
 
     python3 indice/portefeuille_fundlib.py AAAA-MM-JJ prix.csv     (prix.csv : symbole;per;cap_md_eur)
 """
-import csv, json, os, sys
+import csv, json, os, re, sys
 from datetime import date, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -323,6 +323,17 @@ def niveau_du_jour(parts_avant, prix):
     return total
 
 
+def niveau_de_revision(publie, jour, prix):
+    """La valeur de l'indice à une révision : 100 au lancement ; sinon le niveau de ce jour s'il est déjà publié (jamais deux
+    valeurs pour un même jour) ; sinon les parts de la révision d'avant aux cours du jour (None si un cours manque)."""
+    if not publie['revisions']:
+        return 100.0
+    deja = dict(publie.get('niveaux', [])).get(jour.isoformat())
+    if deja is not None:
+        return deja
+    return niveau_du_jour({x['symbole']: x['parts'] for x in publie['revisions'][-1]['composition']}, prix)
+
+
 def exclue(symbole, secteurs, sics):
     """Banques, assurances, foncières : d'après le code d'activité américain (SIC) quand il existe, sinon le secteur."""
     sic = sics.get(symbole)
@@ -364,6 +375,14 @@ def lire_prix(chemin):
     return prix
 
 
+def ecrire(publie, chemin=None):
+    """Le fichier publié ; la série des niveaux s'écrit un jour par ligne (un ajout se relit d'un coup d'œil)."""
+    texte = json.dumps(publie, ensure_ascii=False, indent=1)
+    texte = re.sub(r'\[\n\s+("\d{4}-\d{2}-\d{2}"),\n\s+([\d.]+)\n\s+\]', r'[\1, \2]', texte)
+    with open(chemin or SORTIE, 'w') as f:
+        f.write(texte)
+
+
 def main():
     jour = date.fromisoformat(sys.argv[1])
     prix = lire_prix(sys.argv[2])
@@ -389,11 +408,9 @@ def main():
         return
     precedents = [x['symbole'] for x in publie['revisions'][-1]['composition']] if publie['revisions'] else []
     # la valeur de l'indice à la révision : 100 au lancement, puis les parts de la révision d'avant aux cours du jour
-    niveau = 100.0
-    if publie['revisions']:
-        niveau = niveau_du_jour({x['symbole']: x['parts'] for x in publie['revisions'][-1]['composition']}, prix)
-        if niveau is None:
-            sys.exit('un cours manque pour une société de la composition en cours : révision impossible')
+    niveau = niveau_de_revision(publie, jour, prix)
+    if niveau is None:
+        sys.exit('un cours manque pour une société de la composition en cours : révision impossible')
     composition, notables = revision(jour, comptes, prix, secteurs, noms, precedents, sics)
     for x in composition:
         x['parts'] = parts([x], prix, niveau)[x['symbole']]
@@ -402,8 +419,7 @@ def main():
     publie.update({'nom': 'Portefeuille Fundlib', 'version_methode': VERSION_METHODE, 'methode': 'indice/METHODE.md', 'lancement': LANCEMENT})
     publie['revisions'].append({'date': jour.isoformat(), 'niveau': round(niveau, 4), 'societes_notees': notables, 'composition': composition,
                                 'entrees': entrees if precedents else [], 'sorties': sorties})
-    with open(SORTIE, 'w') as f:
-        json.dump(publie, f, ensure_ascii=False, indent=1)
+    ecrire(publie)
     print(f'révision du {jour} : {notables} sociétés notées, {len(composition)} retenues, '
           f'{len(entrees) if precedents else 0} entrée(s), {len(sorties)} sortie(s)')
 
@@ -422,8 +438,7 @@ def fixer_parts(jour, chemin_prix):
     for x in r['composition']:
         x['parts'] = parts([x], prix, r['niveau'])[x['symbole']]
     r['cours_de_reference'] = f'clôture du {jour.isoformat()}'
-    with open(SORTIE, 'w') as f:
-        json.dump(publie, f, ensure_ascii=False, indent=1)
+    ecrire(publie)
     print(f'parts fixées pour la révision du {jour}')
 
 

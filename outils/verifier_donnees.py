@@ -6,9 +6,13 @@
 import json
 import os
 import subprocess
+import sys
 from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(RACINE, 'indice'))
+from niveau_quotidien import lire_fermes, points_niveaux  # noqa: E402
+
 AUJOURDHUI = date.today()
 
 # fichier : (âge maximal en jours, nombre minimal d'entrées, colonnes obligatoires)
@@ -23,7 +27,7 @@ ATTENDUS = {
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'ouvrier-manques.yml']
+          'ouvrier-manques.yml', 'indice-quotidien.yml']
 
 
 def taille(d):
@@ -82,6 +86,12 @@ def main():
         manquantes = [c for c in colonnes if c not in d.get('colonnes', [])]
         if manquantes:
             points.append(f'`{fichier}` : colonnes absentes {", ".join(manquantes)}')
+    indice = os.path.join(RACINE, 'portefeuille-fundlib.json')
+    if os.path.exists(indice):
+        try:
+            points += points_niveaux(json.load(open(indice)), AUJOURDHUI, lire_fermes())
+        except (ValueError, KeyError, TypeError) as e:
+            points.append(f'`portefeuille-fundlib.json` : illisible ({e})')
     for robot in ROBOTS:
         try:
             sortie = subprocess.run(['gh', 'run', 'list', '--workflow', robot, '--limit', '1', '--json', 'conclusion,status,createdAt,url'],

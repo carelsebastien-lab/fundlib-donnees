@@ -67,6 +67,14 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
   `edgar/construire_calendrier_us.py`.
 
+- `portefeuille-fundlib.json` : le Portefeuille Fundlib (méthode : `indice/METHODE.md`), ses révisions et, dans `niveaux`,
+  son niveau jour par jour depuis le lancement. Chaque soir de semaine, par `indice/niveau_quotidien.py` (workflow
+  `indice-quotidien.yml`), avec les cours d'une feuille dont l'adresse est dans le secret `FEUILLE_COURS_URL` du dépôt : sans
+  ce secret, le robot le dit et s'arrête. La feuille donne un tableau CSV aux colonnes `symbole`, `per`, `cap_md_eur`,
+  `cours_eur` (le cours en euros) et `date_cours` (la date de sa séance) ; `per` et `cap_md_eur` peuvent rester vides.
+  Un jour manqué se remplit à la main : `python3 indice/niveau_quotidien.py clotures.csv --jour AAAA-MM-JJ --source "…"`.
+  Un jour de fermeture oublié s'ajoute à `indice/jours-fermes.json` (à relire chaque mois de décembre).
+
 ## codes-google-us.tsv
 
 Sociétés américaines de `societes-us.json` absentes de la base de l'appli, avec leur code GOOGLEFINANCE

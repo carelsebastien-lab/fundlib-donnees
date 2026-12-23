@@ -80,6 +80,25 @@ Chaque mesure est transformée en centile (de 0 pour la moins bonne à 1 pour la
 l'indice est la somme des parts multipliées par les cours en euros. Chacun peut refaire ce calcul avec ses propres cours.
 Indice de prix : les dividendes ne sont pas réinvestis.
 
+## Le niveau de chaque jour
+
+`portefeuille-fundlib.json` publie le niveau de l'indice jour par jour (`niveaux` : date, niveau), le même pour tous. Il est
+ajouté chaque soir de semaine, après la clôture de New York, par `indice/niveau_quotidien.py`.
+
+- **Quels jours** : du lundi au vendredi, chaque jour où au moins une des bourses des 20 sociétés a coté. Un jour où elles
+  sont toutes fermées (Noël, le Vendredi saint) n'a pas de niveau.
+- **Quels cours** : la clôture du jour de chaque société, en euros au taux de change relevé au même moment. Une société dont la
+  bourse est fermée ce jour-là compte pour sa dernière clôture d'avant, au taux de ce jour d'avant ; elle bouge au jour de
+  bourse suivant. Les jours de fermeture sont dans `indice/jours-fermes.json`.
+- **Le jour d'une révision** (et du lancement) : le niveau publié avec la révision, celui qui a servi à fixer les parts.
+- **Ce qui empêche un niveau** : un cours qui manque, un cours plus ancien que la dernière séance de sa bourse, un cours
+  presque doublé ou presque divisé par deux depuis la révision (une devise ou une division d'actions à vérifier), un niveau
+  qui bougerait de plus de 15 % en un jour. Rien n'est alors publié pour ce jour : jamais un niveau estimé.
+- **Rien ne se réécrit** : un niveau publié ne change plus. Une erreur se corrige à la demande, et la correction est publiée
+  avec l'ancien niveau, le nouveau, la raison et la date (`corrections`). Un jour rempli après coup est dit, avec la source
+  de ses clôtures (`remplis_apres_coup`).
+- Les cours des sociétés ne sont jamais publiés, seulement le niveau de l'indice.
+
 ## Ce qui peut changer
 
 Une nouvelle version de la méthode est annoncée et datée avant de s'appliquer ; elle ne change jamais le passé. Une
@@ -102,3 +121,5 @@ erreur corrigée est publiée avec sa date et sa raison.
   non plus en réduisant les poids. Raison : avec la version 3, la Technologie et la Consommation discrétionnaire, au
   plafond, voyaient leurs sociétés réduites, si bien qu'une société moins bien classée pouvait peser plus qu'une mieux
   classée. Les poids suivent maintenant toujours le rang.
+- Précision du 23/12/2026 (la méthode ne change pas) : le niveau de l'indice est publié jour par jour, avec la règle des jours
+  fériés (« Le niveau de chaque jour »). Avant, seul le niveau du lancement était publié et chacun recalculait la suite.

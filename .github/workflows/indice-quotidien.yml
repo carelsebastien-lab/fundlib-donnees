@@ -1,0 +1,64 @@
+name: Niveau du jour du Portefeuille Fundlib
+
+on:
+  schedule:
+    # du lundi au vendredi, 22 h 17 (UTC) : après la clôture de New York, été comme hiver ; un second essai à 23 h 47
+    # (il ne fait rien si le niveau du jour est déjà publié)
+    - cron: '17 22 * * 1-5'
+    - cron: '47 23 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: indice-quotidien
+  cancel-in-progress: false
+
+jobs:
+  niveau:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # l'adresse de la feuille de cours : seulement dans les secrets du dépôt, jamais dans un fichier ni dans le journal
+      FEUILLE_COURS_URL: ${{ secrets.FEUILLE_COURS_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: La feuille de cours est-elle réglée ?
+        id: feuille
+        run: |
+          if [ -n "$FEUILLE_COURS_URL" ]; then
+            echo "reglee=oui" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Le secret FEUILLE_COURS_URL n'est pas réglé dans ce dépôt : pas de niveau ce soir."
+          fi
+      - uses: actions/setup-python@v6
+        if: steps.feuille.outputs.reglee == 'oui'
+        with:
+          python-version: '3.12'
+      - name: Tester la règle avant de s'en servir
+        if: steps.feuille.outputs.reglee == 'oui'
+        env:
+          FEUILLE_COURS_URL: ''
+        run: |
+          python3 -m pip install -q pytest
+          python3 -m pytest -q -p no:cacheprovider tests/test_niveau_quotidien.py tests/test_verifier_donnees.py indice
+      - name: Ajouter le niveau du jour
+        if: steps.feuille.outputs.reglee == 'oui'
+        run: python3 indice/niveau_quotidien.py --feuille
+      - name: Relire la série avant de la publier
+        if: steps.feuille.outputs.reglee == 'oui'
+        run: python3 indice/niveau_quotidien.py --verifier
+      - name: Publier si le fichier a changé
+        if: steps.feuille.outputs.reglee == 'oui'
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          git add portefeuille-fundlib.json
+          if git diff --cached --quiet; then exit 0; fi
+          jour=$(python3 -c "import json; print(json.load(open('portefeuille-fundlib.json'))['niveaux'][-1][0])")
+          git commit -q -m "Portefeuille Fundlib : niveau du $jour"
+          # une autre publication a pu passer entre-temps ; si elle touche ce même fichier (une révision), le passage échoue
+          # plutôt que de l'écraser, et le second essai du soir repart du fichier à jour
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main
