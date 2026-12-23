@@ -1,4 +1,7 @@
-"""Le niveau de chaque jour du Portefeuille Fundlib (indice/niveau_quotidien.py) : cours inventés."""
+"""Le niveau de chaque jour du Portefeuille Fundlib (indice/niveau_quotidien.py) : cours inventés.
+
+Le robot lance ces tests chaque soir avant de travailler : ils lisent une copie figée de la composition et des jours de fermeture
+(tests/donnees/portefeuille-fige.json), jamais les fichiers publiés. Ceux-ci sont relus par tests/test_portefeuille_publie.py."""
 import json, os, sys
 from datetime import date, datetime, timezone
 
@@ -9,6 +12,19 @@ sys.path[:0] = [os.path.join(RACINE, 'indice'), os.path.join(RACINE, 'outils')]
 import niveau_quotidien as nq  # noqa: E402
 import portefeuille_fundlib as pf  # noqa: E402
 import verifier_donnees as v  # noqa: E402
+
+FIGE = json.load(open(os.path.join(RACINE, 'tests', 'donnees', 'portefeuille-fige.json'), encoding='utf-8'))
+
+
+@pytest.fixture(autouse=True)
+def fichiers_figes(tmp_path, monkeypatch):
+    liste = tmp_path / 'jours-fermes-figes.json'
+    liste.write_text(json.dumps(FIGE['jours_fermes']))
+    monkeypatch.setattr(pf, 'FERMES', str(liste))
+    publie_fige = tmp_path / 'portefeuille-fige.json'
+    publie_fige.write_text(json.dumps(FIGE['portefeuille']))
+    monkeypatch.setattr(pf, 'SORTIE', str(publie_fige))
+
 
 FERMES = {'US': ['2026-12-25'], 'L': ['2026-12-25', '2026-12-28'], 'MI': ['2026-12-24', '2026-12-25']}
 
@@ -22,7 +38,7 @@ def publie(**autres):
 ENTETE = 'symbole;per;cap_md_eur;cours_eur;date_cours;cours;devise'
 # unités de la devise pour 1 € (BCE)
 TAUX = {d: {'USD': 1.17, 'GBP': 0.87, 'SEK': 11.0, 'CHF': 0.93} for d in ('2026-12-11', '2026-12-18', '2026-12-24')}
-FERMES_VRAIS = nq.lire_fermes()
+FERMES_VRAIS = {p: x['jours'] for p, x in FIGE['jours_fermes']['places'].items()}
 DEVISES = {'US': ('USD', 1.17), 'L': ('GBP', 0.87), 'MI': ('EUR', 1.0)}
 
 
@@ -223,16 +239,6 @@ def test_un_jour_sans_niveau_avertit_sans_bloquer_la_suite(tmp_path, monkeypatch
     assert [d for d, _ in json.load(open(chemin))['niveaux']] == ['2026-12-11', '2026-12-23', '2026-12-28', '2026-12-29']
 
 
-def test_le_fichier_publie_et_les_jours_fermes_du_depot():
-    p = json.load(open(os.path.join(RACINE, 'portefeuille-fundlib.json')))
-    fermes = nq.lire_fermes()
-    assert {nq.place(x['symbole']) for x in p['revisions'][-1]['composition']} <= set(fermes)
-    assert '2026-12-25' in fermes['PA'] and '2027-12-24' not in fermes['MI'] and '2027-12-24' in fermes['US']
-    for jours in fermes.values():
-        assert jours == sorted(set(jours)) and all(date.fromisoformat(j).weekday() < 5 for j in jours)
-    assert v.points_niveaux(p) == []
-
-
 def test_la_fin_de_la_liste_des_jours_fermes_est_annoncee_un_mois_avant():
     fin = {'lu_le': '2026-12-23', 'jusqu_au': '2027-12-31', 'places': {}}
     assert v.points_fermetures(fin, date(2027, 12, 1)) == []
@@ -277,10 +283,7 @@ def test_un_jour_rempli_apres_coup_demande_sa_source(tmp_path, monkeypatch, caps
 # ——— Devises et divisions, avec la vraie composition publiée ———
 
 def vraie():
-    p = json.load(open(os.path.join(RACINE, 'portefeuille-fundlib.json')))
-    for cle in ('niveaux', 'reperes', 'remplis_apres_coup'):
-        p.pop(cle, None)
-    return p
+    return json.loads(json.dumps(FIGE['portefeuille']))
 
 
 RATES = {'2026-12-14': {'USD': 1.17, 'GBP': 0.87, 'SEK': 11.0}}
