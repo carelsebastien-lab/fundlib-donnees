@@ -92,10 +92,18 @@ ajouté chaque soir de semaine, après la clôture de New York, par `indice/nive
   son cours ne bouge pas, sa valeur en euros suit le change. Les jours de fermeture sont dans `indice/jours-fermes.json`.
 - **Le jour d'une révision** (et du lancement) : le niveau publié avec la révision, celui qui a servi à fixer les parts.
 - **Ce qui empêche un niveau** : un cours qui manque ; un cours plus ancien que la dernière séance de sa bourse ; une devise
-  qui n'est pas celle de la bourse, ou un cours en euros à plus de 2 % du cours converti au taux de référence de la BCE ; une
-  société qui s'écarte de plus de 22 % vers le bas ou de 28 % vers le haut du dernier repère connu (des pence, une division
-  d'actions, ou une vraie chute à relire) ; un niveau qui bouge de plus de 5 % depuis le dernier publié. Rien n'est alors
-  publié pour ce jour : jamais un niveau estimé. Un écart vrai se relit à la main et se publie avec sa raison (`ecarts_relus`).
+  qui n'est pas celle de la bourse, ou un cours en euros à plus de 4 % du cours converti au taux de référence de la BCE ; une
+  société dont le cours ne suit pas son repère ; un niveau qui bouge trop. Rien n'est alors publié pour ce jour : jamais un
+  niveau estimé. Un écart vrai se relit à la main et se publie avec sa raison (`ecarts_relus`).
+- **Une société suit-elle son repère ?** Ce qui sépare son cours du repère de la séance d'avant doit être, à 12 % près, la
+  variation du jour que donne la feuille (cours ÷ clôture de la veille). Une hausse de 40 % sur des résultats passe : les deux
+  la disent. Une division d'actions ou une erreur de devise non : la clôture de la veille est ajustée d'une division, le repère
+  ne l'est pas. Sans clôture de la veille, ou après des jours sans repère : une société au-delà de −30 % ou de +40 % depuis son
+  repère se relit à la main.
+- **Un niveau bouge trop** au-delà de 5 % × √n, où n est le nombre de séances depuis le dernier niveau publié : 5 % pour une
+  séance, 7,1 % pour deux, 11,2 % pour cinq, 19,4 % pour quinze.
+- **Un soir refusé n'en fait pas refuser d'autres** : les repères des sociétés dont le cours de ce soir-là est sûr sont gardés
+  quand même. Une fois la cause disparue (une division inscrite, une devise corrigée, la BCE qui répond), le soir suivant passe.
 - **Un jour manqué** n'arrête pas les suivants : il reste sans niveau, le contrôle de la semaine le dit, et il se remplit à la
   main. Un jour rempli après coup est dit, avec la source de ses clôtures (`remplis_apres_coup`).
 - **Rien ne se réécrit** : un niveau publié ne change plus. Une erreur se corrige à la demande, et la correction est publiée
@@ -104,7 +112,8 @@ ajouté chaque soir de semaine, après la clôture de New York, par `indice/nive
   multiplié par ce rapport à partir du jour de la division. Le niveau ne bouge pas ; la division est publiée avec sa date et
   son rapport (`divisions`). Même règle pour un regroupement (rapport inférieur à 1).
 - Les cours des sociétés ne sont jamais publiés. Pour repérer une division d'actions d'un soir à l'autre, le fichier garde
-  seulement l'écart de chaque société depuis la révision, arrondi au dixième (`reperes`).
+  seulement l'écart de chaque société depuis la révision, arrondi à 5 % (`reperes` : date, écart). Avec les parts, un écart plus
+  précis redonnerait chaque jour le cours de chaque société.
 
 ## Ce qui peut changer
 

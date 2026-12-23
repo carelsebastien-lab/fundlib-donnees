@@ -45,7 +45,8 @@ def test_un_niveau_par_jour_somme_des_parts_par_les_cours():
     assert p['niveaux'] == [['2026-12-11', 100.0], ['2026-12-14', 102.0]]
     # aucun cours dans le fichier publié, seulement des niveaux
     assert set(p) == {'lancement', 'revisions', 'niveaux', 'reperes'}
-    assert p['reperes'] == {'le': '2026-12-14', 'rapports': {'AAA': 1.0, 'BBB.L': 1.0, 'CCC.MI': 1.1}}
+    # un repère par société, arrondi à 5 % : avec les parts publiées, un repère plus précis redonnerait son cours
+    assert p['reperes'] == {'AAA': ['2026-12-14', 1.0], 'BBB.L': ['2026-12-14', 1.0], 'CCC.MI': ['2026-12-14', 1.05]}
 
 
 def test_un_cours_manquant_ou_trop_vieux_refuse_le_niveau():
@@ -140,7 +141,9 @@ def test_un_cours_invraisemblable_refuse_le_niveau_sans_ecrire_le_cours():
 def test_lecture_feuille_google_virgules_dates_francaises_et_heure():
     indice = nq.symboles(publie())
     c = nq.lire_cours('"symbole","cours","devise","cours_eur","date_cours"\n"AAA","1 444,44","USD","1 234,56","14/12/2026 22:00:00"\n"BBB.L","87,4","gbp","100.5","2026-12-14T16:35"\n"CCC.MI","","","#N/A","14/12/2026"\n', indice)
-    assert c == {'AAA': {'2026-12-14': (1234.56, 1444.44, 'USD')}, 'BBB.L': {'2026-12-14': (100.5, 87.4, 'GBP')}}
+    assert c == {'AAA': {'2026-12-14': (1234.56, 1444.44, 'USD', None)}, 'BBB.L': {'2026-12-14': (100.5, 87.4, 'GBP', None)}}
+    c = nq.lire_cours('symbole;cours;cours_veille;devise;cours_eur;date_cours\nAAA;100;98,5;USD;85;2026-12-14\n', indice)
+    assert c == {'AAA': {'2026-12-14': (85.0, 100.0, 'USD', 98.5)}}
     with pytest.raises(nq.Refus, match='cours_eur'):
         nq.lire_cours('symbole,cours,date\nAAA,1,2026-12-14\n', indice)
     with pytest.raises(nq.Refus):
@@ -224,8 +227,6 @@ def test_le_fichier_publie_et_les_jours_fermes_du_depot():
     p = json.load(open(os.path.join(RACINE, 'portefeuille-fundlib.json')))
     fermes = nq.lire_fermes()
     assert {nq.place(x['symbole']) for x in p['revisions'][-1]['composition']} <= set(fermes)
-    # la liste publiée pour l'appli est celle du robot
-    assert p['fermetures'] == pf.fermetures() and p['fermetures']['places'] == fermes
     assert '2026-12-25' in fermes['PA'] and '2027-12-24' not in fermes['MI'] and '2027-12-24' in fermes['US']
     for jours in fermes.values():
         assert jours == sorted(set(jours)) and all(date.fromisoformat(j).weekday() < 5 for j in jours)
@@ -285,15 +286,16 @@ def vraie():
 RATES = {'2026-12-14': {'USD': 1.17, 'GBP': 0.87, 'SEK': 11.0}}
 
 
-def soir(p, jour, rapports=None, eur=None):
-    """Les 20 cours d'un soir : celui de la révision × un rapport ; `eur` fausse le cours en euros (symbole, cours juste, taux)."""
-    lignes = [ENTETE]
+def soir(p, jour, rapports=None, eur=None, veille=None):
+    """Les 20 cours d'un soir : celui de la révision × un rapport ; `eur` fausse le cours en euros (symbole, cours juste, taux) ;
+    `veille` : la variation du jour que donne la feuille, par société (1 : le cours d'hier est celui d'aujourd'hui)."""
+    lignes = [ENTETE + ';cours_veille']
     for x in p['revisions'][-1]['composition']:
         s = x['symbole']
         devise = nq.DEVISES[nq.place(s)]
         taux = {'EUR': 1.0, **RATES['2026-12-14']}[devise]
         juste = x['poids'] * 100 / x['parts'] * (rapports or {}).get(s, 1)
-        lignes.append(f"{s};;;{eur(s, juste, taux) if eur else juste};{jour};{juste * taux};{devise}")
+        lignes.append(f"{s};;;{eur(s, juste, taux) if eur else juste};{jour};{juste * taux};{devise};{'' if veille is None else juste * taux / veille.get(s, 1)}")
     return nq.lire_cours('\n'.join(lignes) + '\n', nq.symboles(p))
 
 
@@ -305,15 +307,15 @@ def test_les_dollars_ou_les_livres_pris_pour_des_euros_refusent_le_niveau():
         with pytest.raises(nq.Refus, match=f'{symbole}.*devise'):
             nq.ajouter(vraie(), jour, faux, FERMES_VRAIS, RATES)
     # la devise annoncée n'est pas celle de la bourse (des pence, par exemple)
-    pence = {s: {d: (e, c, 'GBX' if s == 'REL.L' else v) for d, (e, c, v) in x.items()} for s, x in soir(vraie(), jour).items()}
+    pence = {s: {d: (e, c, 'GBX' if s == 'REL.L' else v, h) for d, (e, c, v, h) in x.items()} for s, x in soir(vraie(), jour).items()}
     with pytest.raises(nq.Refus, match='REL.L.*GBX'):
         nq.ajouter(vraie(), jour, pence, FERMES_VRAIS, RATES)
     # des livres annoncées en euros : la conversion est cohérente, la devise ne l'est pas
-    livres = {s: {d: (c, c, 'EUR') if s == 'REL.L' else (e, c, v) for d, (e, c, v) in x.items()} for s, x in soir(vraie(), jour).items()}
+    livres = {s: {d: (c, c, 'EUR', h) if s == 'REL.L' else (e, c, v, h) for d, (e, c, v, h) in x.items()} for s, x in soir(vraie(), jour).items()}
     with pytest.raises(nq.Refus, match='REL.L.*EUR'):
         nq.ajouter(vraie(), jour, livres, FERMES_VRAIS, RATES)
     # sans les colonnes cours et devise, ou sans taux de la BCE : refusé, sauf si la conversion a été relue à la main
-    nu = {s: {d: (e, None, '') for d, (e, _, _) in x.items()} for s, x in soir(vraie(), jour).items()}
+    nu = {s: {d: (e, None, '', None) for d, (e, *_) in x.items()} for s, x in soir(vraie(), jour).items()}
     with pytest.raises(nq.Refus, match='devise'):
         nq.ajouter(vraie(), jour, nu, FERMES_VRAIS, RATES)
     with pytest.raises(nq.Refus, match='BCE'):
@@ -341,6 +343,179 @@ def test_une_division_d_actions_refuse_le_niveau_meme_apres_une_hausse():
     # une vraie baisse de 15 % en un jour passe
     p = vraie()
     nq.ajouter(p, date(2026, 12, 14), soir(p, '2026-12-14', {'SNA': 0.85}), FERMES_VRAIS, RATES)
+
+
+def suite(p, jours, reprise=None):
+    """Des soirs de suite, comme le robot : [(jour, rapports, variations du jour, taux)] ; rend ce que chacun a donné."""
+    faits = []
+    for jour, rapports, veille, taux in jours:
+        try:
+            faits.append(nq.ajouter(p, date.fromisoformat(jour), soir(p, jour, rapports, veille=veille), FERMES_VRAIS, taux))
+        except nq.Refus as e:
+            nq.garder_les_reperes(p, e.prouves)
+            faits.append(str(e))
+    return faits
+
+
+def test_un_vrai_mouvement_que_la_feuille_confirme_passe_une_division_non():
+    # + 25 % puis + 40 % sur des résultats : le cours d'hier dit la même chose, quel que soit l'arrondi du repère
+    for base in (1.0, 1.02, 1.03, 1.07):
+        for saut in (1.25, 1.4, 0.75):
+            p = vraie()
+            assert suite(p, [('2026-12-14', {'SNA': base}, {}, RATES), ('2026-12-15', {'SNA': base * saut}, {'SNA': saut}, RATES)]) == ['ajouté', 'ajouté'], (base, saut)
+    # une division : Google ajuste le cours d'hier, la feuille dit « 0 % », le cours est pourtant deux fois plus bas que le repère
+    for rapport in (2, 1.5, 1.25, 10, 0.1):
+        for base in (0.96, 1.0, 1.12):
+            p = vraie()
+            faits = suite(p, [('2026-12-14', {'SNA': base}, {'SNA': base}, RATES), ('2026-12-15', {'SNA': base / rapport}, {}, RATES)])
+            assert faits[0] == 'ajouté' and 'SNA' in faits[1] and 'division' in faits[1], (rapport, base)
+    # inscrite, elle passe le lendemain
+    parts = next(x['parts'] for x in p['revisions'][-1]['composition'] if x['symbole'] == 'SNA')
+    nq.diviser(p, 'SNA', 0.1, date(2026, 12, 15))
+    assert suite(p, [('2026-12-16', {'SNA': 1.12}, {}, RATES)]) == ['ajouté']  # soir() part du cours de la révision par ses parts
+    assert parts != next(x['parts'] for x in p['revisions'][-1]['composition'] if x['symbole'] == 'SNA')
+
+
+def test_sans_le_cours_d_hier_ou_apres_des_jours_manques_une_societe_a_des_bornes_plus_larges():
+    for rapport, passe in ((1.39, True), (1.43, False), (0.72, True), (0.67, False)):
+        p = vraie()
+        faits = suite(p, [('2026-12-14', {}, None, RATES), ('2026-12-15', {'SNA': rapport}, None, RATES)])
+        assert (faits[1] == 'ajouté') == passe, (rapport, faits)
+        # trois jours manqués : la variation du dernier jour ne dit pas tout
+        p = vraie()
+        faits = suite(p, [('2026-12-14', {}, {}, RATES), ('2026-12-18', {'SNA': rapport}, {}, {**RATES, '2026-12-18': RATES['2026-12-14']})])
+        assert (faits[1] == 'ajouté') == passe, (rapport, faits)
+
+
+def test_un_refus_ne_fait_pas_refuser_les_soirs_suivants():
+    # le 15, la BCE ne répond pas, et SNA prend 45 % sur ses résultats ; le 16, tout va bien : le niveau est publié
+    p = vraie()
+    faits = suite(p, [('2026-12-14', {}, {}, RATES), ('2026-12-15', {'SNA': 1.45}, {'SNA': 1.45}, {}), ('2026-12-16', {'SNA': 1.45}, {}, RATES)])
+    assert faits[0] == 'ajouté' and 'BCE' in faits[1] and faits[2] == 'ajouté'
+    assert [d for d, _ in p['niveaux']] == ['2026-12-11', '2026-12-14', '2026-12-16']
+    # des dollars pris pour des euros un soir : le repère du soir faux n'est pas gardé, le lendemain juste passe
+    p = vraie()
+    suite(p, [('2026-12-14', {}, {}, RATES)])
+    faux = soir(p, '2026-12-15', veille={}, eur=lambda s, juste, taux: juste * taux if nq.place(s) == 'US' else juste)
+    with pytest.raises(nq.Refus) as e:
+        nq.ajouter(p, date(2026, 12, 15), faux, FERMES_VRAIS, RATES)
+    nq.garder_les_reperes(p, e.value.prouves)
+    assert suite(p, [('2026-12-16', {}, {}, RATES)]) == ['ajouté']
+
+
+def test_la_limite_du_niveau_suit_le_nombre_de_seances():
+    tout = lambda r: {x['symbole']: r for x in vraie()['revisions'][-1]['composition']}
+    # une séance : 5 % ; le second soir, la même hausse passe (7,1 % pour deux séances), sans rien faire à la main
+    p = vraie()
+    faits = suite(p, [('2026-12-14', {}, {}, RATES), ('2026-12-15', tout(1.06), tout(1.06), RATES), ('2026-12-16', tout(1.06), {}, RATES)])
+    assert '5 %' in faits[1] and faits[2] == 'ajouté'
+    assert v.points_niveaux(p) == []
+    # trois semaines sans niveau et + 5,5 % ; le premier soir aussi, si l'indice a pris 5 % depuis le 11/12
+    p = vraie()
+    r = {**RATES, '2027-01-04': RATES['2026-12-14']}
+    assert suite(p, [('2026-12-14', {}, {}, r), ('2027-01-04', tout(1.055), {}, r)]) == ['ajouté', 'ajouté']
+    assert v.points_niveaux(p) == []
+    p = vraie()
+    assert suite(p, [('2026-12-23', tout(1.05), {}, {'2026-12-23': RATES['2026-12-14']})]) == ['ajouté']
+
+
+def test_une_bourse_fermee_ne_se_compare_pas_a_sa_variation_d_avant():
+    # le 28/12, Londres est fermée : la feuille donne encore la variation du 24 (+ 20 %), déjà dans le repère
+    p, r = vraie(), {j: RATES['2026-12-14'] for j in ('2026-12-23', '2026-12-24')}
+    assert suite(p, [('2026-12-23', {}, {}, r)]) == ['ajouté']
+    def londres(jour, seance):
+        c = soir(p, jour, {'REL.L': 1.2}, veille={'REL.L': 1.2})
+        return {s: ({seance: x[jour]} if nq.place(s) == 'L' else {'2026-12-23': x[jour]} if jour == '2026-12-24' and nq.place(s) in ('MI', 'ST') else x) for s, x in c.items()}
+    assert nq.ajouter(p, date(2026, 12, 24), londres('2026-12-24', '2026-12-24'), FERMES_VRAIS, r) == 'ajouté'
+    assert nq.ajouter(p, date(2026, 12, 28), londres('2026-12-28', '2026-12-24'), FERMES_VRAIS, r) == 'ajouté'
+
+
+def test_un_repere_ne_recule_pas_et_repart_a_chaque_revision():
+    p = vraie()
+    suite(p, [('2026-12-15', {'SNA': 1.3}, None, RATES), ('2026-12-14', {'SNA': 1.1}, None, RATES)])  # le 14 rempli après coup
+    assert p['reperes']['SNA'] == ['2026-12-15', 1.3]
+    # une révision fixe de nouvelles parts : le repère d'avant, compté depuis l'ancienne, ne sert plus
+    p = publie()
+    nq.ajouter(p, date(2026, 12, 14), cours('AAA;;;139;2026-12-14', 'BBB.L;;;70;2026-12-14', 'CCC.MI;;;71;2026-12-14'), FERMES, TAUX, accepter=['niveau'], raison='essai')
+    p['revisions'].append({'date': '2026-12-15', 'niveau': 105.0, 'composition': [{'symbole': 'AAA', 'nom': 'AAA', 'poids': 1, 'parts': 105 / 139}]})
+    assert nq.ajouter(p, date(2026, 12, 16), cours('AAA;;;139;2026-12-16'), FERMES, TAUX) == 'ajouté'
+    assert p['reperes']['AAA'] == ['2026-12-16', 1.0]
+    p['revisions'][-1]['composition'][0]['parts'] = 105 / 208  # l'action a pris 50 % le jour de la révision : 1 depuis elle, 1,5 depuis l'autre
+    p['niveaux'], p['reperes'] = p['niveaux'][:-1], {'AAA': ['2026-12-14', 1.5]}
+    assert nq.ajouter(p, date(2026, 12, 16), cours('AAA;;;208;2026-12-16'), FERMES, TAUX) == 'ajouté'
+
+
+def test_les_reperes_publies_ne_redonnent_pas_un_cours():
+    p = vraie()
+    suite(p, [('2026-12-14', {'SNA': 1.0321, 'ADBE': 0.9787}, {}, RATES)])
+    assert all(round(x * 20) == pytest.approx(x * 20, abs=1e-9) for _, x in p['reperes'].values())
+    assert p['reperes']['SNA'] == ['2026-12-14', 1.05] and p['reperes']['ADBE'] == ['2026-12-14', 1.0]
+
+
+def test_seuls_les_suffixes_connus_sont_des_bourses():
+    assert [nq.place(s) for s in ('BRK.B', 'BF.B', 'HEI.A', 'ADBE', 'REL.L', 'TEL2-B.ST', 'RY.TO', '0005.HK')] == ['US', 'US', 'US', 'US', 'L', 'ST', 'TO', 'HK']
+
+
+def test_un_dollar_qui_bouge_dans_la_soiree_n_empeche_pas_le_niveau():
+    jour = date(2026, 12, 14)
+    for ecart, passe in ((1.03, True), (0.97, True), (1.05, False)):
+        c = soir(vraie(), jour, eur=lambda s, juste, taux: juste * ecart if nq.place(s) == 'US' else juste)
+        if passe:
+            assert nq.ajouter(vraie(), jour, c, FERMES_VRAIS, RATES) == 'ajouté'
+        else:
+            with pytest.raises(nq.Refus, match='ADBE'):
+                nq.ajouter(vraie(), jour, c, FERMES_VRAIS, RATES)
+
+
+def test_un_jour_ferme_ajoute_se_publie_le_soir_et_se_controle_la_semaine(tmp_path, monkeypatch, capsys):
+    chemin, liste = str(tmp_path / 'p.json'), tmp_path / 'fermes.json'
+    contenu = json.load(open(pf.FERMES))
+    pf.ecrire(vraie(), chemin)
+    contenu['places']['US']['jours'].insert(1, '2026-12-29')
+    liste.write_text(json.dumps(contenu))
+    monkeypatch.setattr(pf, 'FERMES', str(liste))
+    monkeypatch.setattr(pf, 'SORTIE', chemin)
+    # le contrôle de la semaine dit que la liste publiée n'est pas la bonne
+    assert 'fermetures' in ' '.join(v.points_fermetures_publiees(json.load(open(chemin))))
+    # le soir, elle est réécrite, même sans niveau (la feuille ne répond pas)
+    monkeypatch.setenv('FEUILLE_COURS_URL', 'https://exemple.invalid/x')
+    monkeypatch.setattr(nq, 'telecharger', lambda: (_ for _ in ()).throw(nq.Refus('la feuille de cours ne se lit pas')))
+    assert nq.main(['--feuille']) == 1
+    p = json.load(open(chemin))
+    assert '2026-12-29' in p['fermetures']['places']['US'] and 'niveaux' not in p
+    assert v.points_fermetures_publiees(p) == []
+    # un soir où le niveau est déjà publié, aussi
+    pf.ecrire(publie(niveaux=[['2026-12-11', 100.0], ['2026-12-14', 101.0]]), chemin)
+    contenu['places']['US']['jours'].insert(1, '2026-12-28')
+    liste.write_text(json.dumps(contenu))
+    monkeypatch.setattr(nq, 'maintenant', lambda: datetime(2026, 12, 14, 22, 17, tzinfo=timezone.utc))
+    monkeypatch.setattr(nq, 'telecharger', lambda: ENTETE + '\n')
+    monkeypatch.setattr(nq, 'taux_bce', lambda: TAUX)
+    assert nq.main(['--feuille']) == 0
+    assert '2026-12-28' in json.load(open(chemin))['fermetures']['places']['US']
+
+
+def test_le_robot_garde_les_reperes_d_un_soir_refuse(tmp_path, monkeypatch, capsys):
+    chemin = str(tmp_path / 'p.json')
+    p = vraie()
+    suite(p, [('2026-12-14', {}, {}, RATES)])
+    pf.ecrire(p, chemin)
+    monkeypatch.setattr(pf, 'SORTIE', chemin)
+    monkeypatch.setenv('FEUILLE_COURS_URL', 'https://exemple.invalid/x')
+    monkeypatch.setattr(nq, 'maintenant', lambda: datetime(2026, 12, 15, 22, 17, tzinfo=timezone.utc))
+    monkeypatch.setattr(nq, 'taux_bce', lambda: {})
+    lignes = [ENTETE + ';cours_veille']
+    for s, x in soir(p, '2026-12-15', {'SNA': 1.45}, veille={'SNA': 1.45}).items():
+        (e, c, d, h), = x.values()
+        lignes.append(f'{s};;;{e};2026-12-15;{c};{d};{h}')
+    monkeypatch.setattr(nq, 'telecharger', lambda: '\n'.join(lignes) + '\n')
+    assert nq.main(['--feuille']) == 1
+    lu = json.load(open(chemin))
+    assert lu['reperes']['SNA'] == ['2026-12-15', 1.45] and lu['niveaux'][-1][0] == '2026-12-14'
+    # le second passage du même soir, la BCE revenue : publié
+    monkeypatch.setattr(nq, 'taux_bce', lambda: RATES)
+    assert nq.main(['--feuille']) == 0
+    assert json.load(open(chemin))['niveaux'][-1][0] == '2026-12-15'
 
 
 def test_une_division_inscrite_multiplie_les_parts_et_ne_bouge_pas_le_niveau():

@@ -43,22 +43,37 @@ jobs:
         run: |
           python3 -m pip install -q pytest
           python3 -m pytest -q -p no:cacheprovider tests/test_niveau_quotidien.py tests/test_verifier_donnees.py indice
+      # un niveau refusé n'arrête pas tout de suite : ce qui est sûr ce soir (les repères des sociétés, les jours de fermeture) est
+      # publié, sinon les soirs suivants seraient refusés à leur tour ; le passage finit ensuite en échec, pour être vu
       - name: Ajouter le niveau du jour
+        id: niveau
         if: steps.feuille.outputs.reglee == 'oui'
+        continue-on-error: true
         run: python3 indice/niveau_quotidien.py --feuille
       - name: Relire la série avant de la publier
         if: steps.feuille.outputs.reglee == 'oui'
         run: python3 indice/niveau_quotidien.py --verifier
       - name: Publier si le fichier a changé
         if: steps.feuille.outputs.reglee == 'oui'
+        env:
+          RESULTAT: ${{ steps.niveau.outcome }}
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
           git add portefeuille-fundlib.json
           if git diff --cached --quiet; then exit 0; fi
-          jour=$(python3 -c "import json; print(json.load(open('portefeuille-fundlib.json'))['niveaux'][-1][0])")
-          git commit -q -m "Portefeuille Fundlib : niveau du $jour"
+          if [ "$RESULTAT" = success ]; then
+            jour=$(python3 -c "import json; print((json.load(open('portefeuille-fundlib.json')).get('niveaux') or [['?']])[-1][0])")
+            git commit -q -m "Portefeuille Fundlib : niveau du $jour"
+          else
+            git commit -q -m "Portefeuille Fundlib : pas de niveau ce soir, repères et jours de fermeture à jour"
+          fi
           # une autre publication a pu passer entre-temps ; si elle touche ce même fichier (une révision), le passage échoue
           # plutôt que de l'écraser, et le second essai du soir repart du fichier à jour
           git pull -q --rebase origin main
           git push -q origin HEAD:main
+      - name: Dire qu'il n'y a pas de niveau
+        if: steps.niveau.outcome == 'failure'
+        run: |
+          echo "::error::Pas de niveau ce soir : la raison est à l'étape « Ajouter le niveau du jour »."
+          exit 1

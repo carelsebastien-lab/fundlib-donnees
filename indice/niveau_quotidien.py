@@ -9,15 +9,15 @@
     python3 indice/niveau_quotidien.py --verifier                     (relit la série publiée, n'écrit rien)
 
 Le fichier des cours, une ligne par société :
-    symbole;cours;devise;cours_eur;date_cours
-cours et devise : le cours dans la devise de sa bourse (en livres à Londres, pas en pence) ; cours_eur : le même en euros, au
-taux de change du soir du niveau, y compris pour une bourse fermée ce jour-là ; date_cours : la date de la séance du cours,
-pas celle de la lecture. Les colonnes per et cap_md_eur de portefeuille_fundlib.py peuvent rester. Un symbole peut avoir une
+    symbole;cours;cours_veille;devise;cours_eur;date_cours
+cours et devise : le cours dans la devise de sa bourse (en livres à Londres, pas en pence) ; cours_veille : la clôture de la séance
+d'avant, dans la même unité, ajustée d'une division (facultatif) ; cours_eur : le cours en euros, au taux de change du soir du
+niveau, y compris pour une bourse fermée ce jour-là ; date_cours : la date de la séance du cours, pas celle de la lecture. Les colonnes per et cap_md_eur de portefeuille_fundlib.py peuvent rester. Un symbole peut avoir une
 ligne par séance : chaque jour prend la sienne. Point-virgule ou virgule, décimales à la française ou à l'anglaise, dates
 AAAA-MM-JJ ou JJ/MM/AAAA, suivies ou non de l'heure.
 
 Aucun cours n'est publié ni écrit dans le journal du robot, qui est public : seulement des symboles, des dates, des niveaux et,
-pour repérer une division d'actions, l'écart de chaque société depuis la révision arrondi au dixième.
+pour repérer une division d'actions, l'écart de chaque société depuis la révision, arrondi à 5 % pour ne pas redonner son cours.
 """
 import argparse, csv, io, json, math, os, re, sys, urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -29,26 +29,34 @@ import portefeuille_fundlib as pf  # noqa: E402
 
 ADRESSE = 'FEUILLE_COURS_URL'
 ADRESSE_BCE = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml'
-VARIATION_MAX = 0.05         # le niveau, d'un jour publié au suivant : au-delà, à relire avant de publier
-ECART_COURS = (0.78, 1.28)   # une société, depuis le dernier repère : au-delà, des pence ou une division d'actions (3 pour 2 : 0,67)
-ECART_TAUX = 0.02            # cours en euros face au cours et au taux de la BCE (relevé à 14 h 15, le cours l'est le soir)
+VARIATION_MAX = 0.05         # le niveau, en une séance ; × racine du nombre de séances depuis le dernier publié (variation_max)
+DESACCORD = 0.12             # une société : son repère face à la variation du jour que donne la feuille ; au-delà, une division ou une devise
+BORNES_SANS_VEILLE = (0.70, 1.40)  # une société depuis son repère, sans cours de la veille ou après des jours manqués
+PAS_DES_REPERES = 0.05       # publiés avec les parts, des repères plus précis redonneraient les cours
+ECART_TAUX = 0.04            # cours en euros face au cours et au taux de la BCE (relevé à 14 h 15, le cours l'est le soir)
 AGE_TAUX = 7                 # le dernier taux de la BCE avant ce jour (week-end, fériés)
 # la devise attendue à chaque bourse
 DEVISES = {'US': 'USD', 'L': 'GBP', 'ST': 'SEK', 'SW': 'CHF', 'CO': 'DKK', 'OL': 'NOK', 'T': 'JPY', 'WA': 'PLN',
+           'TO': 'CAD', 'V': 'CAD', 'AX': 'AUD', 'HK': 'HKD', 'KS': 'KRW', 'KQ': 'KRW',
            **{p: 'EUR' for p in ('PA', 'AS', 'BR', 'LS', 'MC', 'DE', 'F', 'MI', 'HE', 'VI', 'IR')}}
 AGE_MAX_JOURS = 7            # le dernier niveau publié, pour le contrôle de la semaine
 
 
 class Refus(Exception):
-    """Le niveau du jour ne se publie pas : la raison, sans aucun cours."""
+    """Le niveau du jour ne se publie pas : la raison, sans aucun cours. `prouves` : les repères des sociétés dont le cours de ce
+    soir, lui, est sûr ; gardés, ils évitent qu'un soir refusé fasse refuser les suivants."""
+    def __init__(self, raison, prouves=None):
+        super().__init__(raison)
+        self.prouves = prouves or {}
 
 
 # ——— Bourses et jours ———
 
 def place(symbole):
-    """La bourse d'un symbole : son suffixe (« L », « MI », « ST »…), « US » sans suffixe."""
+    """La bourse d'un symbole : son suffixe s'il est celui d'une bourse connue (« L », « MI », « ST »…), sinon New York (« BRK.B » est
+    une catégorie d'actions)."""
     m = re.search(r'\.([A-Z]+)$', symbole)
-    return m.group(1) if m else 'US'
+    return m.group(1) if m and m.group(1) in DEVISES else 'US'
 
 
 def lire_fermes():
@@ -69,6 +77,21 @@ def derniere_seance(bourse, jour, fermes):
 def jour_de_l_indice(composition, jour, fermes):
     """Vrai si au moins une des bourses des sociétés de l'indice a coté ce jour-là."""
     return any(ouverte(b, jour, fermes) for b in {place(x['symbole']) for x in composition})
+
+
+def seances(publie, de, a, fermes):
+    """Les jours de l'indice après `de`, jusqu'à `a` compris."""
+    jours, jour = [], de + timedelta(days=1)
+    while jour <= a:
+        if jour_de_l_indice(revision_du(publie, jour)['composition'], jour, fermes):
+            jours.append(jour)
+        jour += timedelta(days=1)
+    return jours
+
+
+def variation_max(publie, de, a, fermes):
+    """Ce dont le niveau peut bouger entre deux jours publiés sans être relu : 5 % × racine du nombre de séances."""
+    return VARIATION_MAX * math.sqrt(max(1, len(seances(publie, de, a, fermes))))
 
 
 def maintenant():
@@ -112,7 +135,7 @@ def symboles(publie):
 
 
 def lire_cours(texte, indice):
-    """{symbole: {date de séance: (cours en euros, cours, devise)}} pour les sociétés de l'indice ; une ligne sans cours en euros
+    """{symbole: {date de séance: (cours en euros, cours, devise, cours de la veille)}} pour les sociétés de l'indice ; une ligne sans cours en euros
     lisible ou sans date est laissée de côté, une ligne d'une autre société aussi."""
     entete = texte.lstrip('\ufeff').split('\n', 1)[0]
     lignes = csv.DictReader(io.StringIO(texte.lstrip('\ufeff')), delimiter=';' if entete.count(';') >= entete.count(',') else ',')
@@ -124,7 +147,7 @@ def lire_cours(texte, indice):
         symbole, eur, d = (l['symbole'] or '').strip(), nombre(l['cours_eur']), jour_lu(l['date_cours'])
         if symbole not in indice or eur is None or d is None:
             continue
-        c = (eur, nombre(l.get('cours')), (l.get('devise') or '').strip().upper())
+        c = (eur, nombre(l.get('cours')), (l.get('devise') or '').strip().upper(), nombre(l.get('cours_veille')))
         if cours.setdefault(symbole, {}).setdefault(d, c) != c:
             raise Refus(f'{symbole} : deux cours différents pour la séance du {d}')
     return cours
@@ -144,7 +167,7 @@ def taux_bce():
 def devise_fausse(symbole, cours, jour, taux):
     """Ce qui ne va pas dans la conversion d'un cours, ou None : la devise n'est pas celle de la bourse, ou le cours en euros n'est
     pas ce cours au taux de la BCE (des dollars ou des livres pris pour des euros)."""
-    eur, brut, devise = cours
+    eur, brut, devise, _ = cours
     attendue = DEVISES.get(place(symbole))
     if brut is None or not devise:
         return 'pas de cours ni de devise dans le fichier : la conversion en euros ne se vérifie pas'
@@ -204,21 +227,37 @@ def diviser(publie, symbole, rapport, jour):
     publie.setdefault('divisions', []).append({'symbole': symbole, 'date': jour.isoformat(), 'rapport': float(rapport)})
 
 
+def suivre(publie, r, jour, rapport, cours, repere, ferme, fermes):
+    """(le cours d'une société suit-il son repère ?, est-ce prouvé ?). `repere` : (jour, rapport au cours de la révision), arrondi.
+    Quand le repère est de la séance d'avant, ce qui a bougé depuis doit être ce que dit la feuille entre la veille et ce soir : le
+    cours de la veille y est ajusté d'une division, le repère non. Sinon, des bornes larges, qui ne prouvent rien."""
+    x, le = rapport / repere[1], date.fromisoformat(repere[0])
+    attendu = None
+    if len(seances(publie, le, jour, fermes)) == 1:
+        if ferme:
+            attendu = 1.0  # sa bourse n'a pas coté depuis le repère
+        elif cours[1] and cours[3]:
+            attendu = cours[1] / cours[3]
+    if attendu is None:
+        return BORNES_SANS_VEILLE[0] <= x <= BORNES_SANS_VEILLE[1], False
+    suit = abs(x / attendu - 1) <= DESACCORD
+    return suit, suit
+
+
 def calculer(publie, jour, cours, fermes, taux, accepter=()):
     """(niveau, rapport de chaque société à son cours de la révision, écarts acceptés) : somme des parts × dernière clôture en
     euros. Le jour d'une révision : le niveau publié avec elle, sans calcul. `taux` None : conversions relues à la main."""
     r = revision_du(publie, jour)
     if r['date'] == jour.isoformat():
         return round(float(r['niveau']), 4), {x['symbole']: 1.0 for x in r['composition']}, []
-    connus = publie.get('reperes', {})
-    reperes = connus['rapports'] if connus.get('le', '') >= r['date'] else {}
-    total, rapports, acceptes, refus = 0.0, {}, [], []
+    reperes = {s: x for s, x in publie.get('reperes', {}).items() if x[0] >= r['date']}
+    total, rapports, acceptes, refus, prouves = 0.0, {}, [], [], {}
     for x in r['composition']:
         s = x['symbole']
         if not x.get('parts'):
             raise Refus(f'{s} : parts pas encore fixées pour la révision du {r["date"]}')
-        seances = cours.get(s, {})
-        dates = [d for d in seances if d <= jour.isoformat()]
+        dates_de = cours.get(s, {})
+        dates = [d for d in dates_de if d <= jour.isoformat()]
         if not dates:
             refus.append(f'{s} : pas de cours daté')
             continue
@@ -227,24 +266,40 @@ def calculer(publie, jour, cours, fermes, taux, accepter=()):
         if d < attendue:
             refus.append(f'{s} : cours du {d}, sa bourse a coté le {attendue}')
             continue
-        if d < jour.isoformat() and len(seances) > 1:
+        if d < jour.isoformat() and len(dates_de) > 1:
             refus.append(f'{s} : sa bourse était fermée le {jour} ; donner les cours de ce seul jour dans un fichier à part, en euros au taux de change de ce soir-là')
             continue
-        fausse = None if taux is None else devise_fausse(s, seances[d], jour, taux)
+        parts, eur = parts_du_jour(publie, r, x, jour), dates_de[d][0]
+        rapports[s] = eur * parts / (x['poids'] * r['niveau'])  # le cours en euros de la révision se retrouve par ses parts
+        suit, prouve = suivre(publie, r, jour, rapports[s], dates_de[d], reperes.get(s, (r['date'], 1.0)), d < jour.isoformat(), fermes)
+        if prouve:
+            prouves[s] = [jour.isoformat(), arrondi(rapports[s])]
+        fausse = None if taux is None else devise_fausse(s, dates_de[d], jour, taux)
         if fausse:
             refus.append(f'{s} : {fausse}')
             continue
-        parts, eur = parts_du_jour(publie, r, x, jour), seances[d][0]
-        rapports[s] = eur * parts / (x['poids'] * r['niveau'])  # le cours en euros de la révision se retrouve par ses parts
-        if not ECART_COURS[0] <= rapports[s] / reperes.get(s, 1.0) <= ECART_COURS[1]:
+        if not suit:
             if s not in accepter:
-                refus.append(f'{s} : cours très loin du dernier connu (pence, division d\'actions ?), à relire')
+                refus.append(f'{s} : son cours ne suit pas le dernier connu (division d\'actions, pence ou devise ?), à relire')
                 continue
             acceptes.append(s)
         total += parts * eur
     if refus:
-        raise Refus(' ; '.join(refus))
+        raise Refus(' ; '.join(refus), prouves)
     return round(total, 4), rapports, acceptes
+
+
+def arrondi(rapport):
+    return round(round(rapport / PAS_DES_REPERES) * PAS_DES_REPERES, 2)
+
+
+def garder_les_reperes(publie, reperes):
+    """Garde le repère de chaque société, sauf s'il est plus ancien que le sien. Rend vrai si quelque chose a changé."""
+    connus = publie.get('reperes', {})
+    neufs = {s: x for s, x in reperes.items() if x != connus.get(s) and x[0] >= connus.get(s, [''])[0]}
+    if neufs:
+        publie['reperes'] = {**connus, **neufs}
+    return bool(neufs)
 
 
 def ajouter(publie, jour, cours, fermes, taux, corriger=None, accepter=(), raison=None, le=None):
@@ -264,10 +319,12 @@ def ajouter(publie, jour, cours, fermes, taux, corriger=None, accepter=(), raiso
         return 'déjà publié'
     premiere = publie['revisions'][0]
     serie.setdefault(premiere['date'], round(float(premiere['niveau']), 4))
-    avant = [n for d, n in sorted(serie.items()) if d < cle]
-    if avant and r['date'] != cle and abs(niveau / avant[-1] - 1) > VARIATION_MAX:
+    reperes = {s: [cle, arrondi(x)] for s, x in rapports.items()}
+    avant = [(d, n) for d, n in sorted(serie.items()) if d < cle]
+    limite = variation_max(publie, date.fromisoformat(avant[-1][0]), jour, fermes) if avant else 0
+    if avant and r['date'] != cle and abs(niveau / avant[-1][1] - 1) > limite:
         if 'niveau' not in accepter:
-            raise Refus(f'le niveau bougerait de plus de {VARIATION_MAX * 100:.0f} % depuis le jour publié d\'avant : à relire')
+            raise Refus(f'le niveau bougerait de plus de {en_pour_cent(limite)} depuis le {avant[-1][0]} : à relire', reperes)
         acceptes.append('niveau')
     aujourdhui = (le or maintenant().date()).isoformat()
     corrige = cle in serie
@@ -277,14 +334,17 @@ def ajouter(publie, jour, cours, fermes, taux, corriger=None, accepter=(), raiso
         publie.setdefault('ecarts_relus', []).append({'date': cle, 'ecarts': acceptes, 'raison': raison, 'relu_le': aujourdhui})
     serie[cle] = niveau
     publie['niveaux'] = [[d, n] for d, n in sorted(serie.items())]
-    if cle >= publie.get('reperes', {}).get('le', ''):
-        publie['reperes'] = {'le': cle, 'rapports': {s: round(x, 1) for s, x in rapports.items()}}
+    garder_les_reperes(publie, reperes)
     return 'corrigé' if corrige else 'ajouté'
 
 
 # ——— Contrôle de la série publiée ———
 
 NOM = '`portefeuille-fundlib.json`, niveaux'
+
+
+def en_pour_cent(x):
+    return f'{x * 100:.1f}'.replace('.', ',').replace(',0', '') + ' %'
 
 
 def points_niveaux(publie):
@@ -307,8 +367,10 @@ def points_niveaux(publie):
         if r['date'] in serie and abs(serie[r['date']] - r['niveau']) > 1e-9:
             points.append(f'{NOM} : le {r["date"]}, le niveau n\'est pas celui de la révision')
     relus = {x['date'] for x in publie.get('ecarts_relus', []) if 'niveau' in x['ecarts']} | {r['date'] for r in publie['revisions']}
-    if len(niveaux) > 1 and jours[-1] not in relus and abs(niveaux[-1][1] / niveaux[-2][1] - 1) > VARIATION_MAX:
-        points.append(f'{NOM} : plus de {VARIATION_MAX * 100:.0f} % d\'écart entre les deux derniers jours publiés')
+    if len(niveaux) > 1 and jours[-1] not in relus:
+        limite = variation_max(publie, date.fromisoformat(jours[-2]), date.fromisoformat(jours[-1]), lire_fermes())
+        if abs(niveaux[-1][1] / niveaux[-2][1] - 1) > limite:
+            points.append(f'{NOM} : plus de {en_pour_cent(limite)} d\'écart entre les deux derniers jours publiés')
     return points
 
 
@@ -337,6 +399,13 @@ def points_fermetures(fermetures, aujourdhui):
     if reste >= 30:
         return []
     return [f'`indice/jours-fermes.json` : la liste s\'arrête le {fermetures["jusqu_au"]} ; relire les calendriers officiels des bourses et ajouter l\'année suivante']
+
+
+def points_fermetures_publiees(publie):
+    """Pour le contrôle de la semaine seulement : le robot du soir réécrit la liste, il ne s'arrête pas pour elle."""
+    if publie.get('fermetures') == pf.fermetures():
+        return []
+    return ['`portefeuille-fundlib.json`, fermetures : ce n\'est pas la liste de `indice/jours-fermes.json` ; le robot du soir la réécrit à son prochain passage']
 
 
 def main(arguments=None):
@@ -389,9 +458,12 @@ def main(arguments=None):
                 meme['jours'] = sorted({*meme['jours'], jour.isoformat()})
             else:
                 passe.append({'jours': [jour.isoformat()], 'source': source, 'rempli_le': le})
-        if fait in ('ajouté', 'corrigé'):
+        if fait in ('ajouté', 'corrigé') or (o.feuille and points_fermetures_publiees(publie)):
             pf.ecrire(publie)
     except Refus as e:
+        # le robot garde quand même ce qui est sûr : les repères prouvés ce soir, et la liste des jours de fermeture
+        if o.feuille and (garder_les_reperes(publie, e.prouves) or points_fermetures_publiees(publie)):
+            pf.ecrire(publie)
         print(f'::error::Niveau refusé : {e}')
         return 1
     print(f'{jour} : {fait}' + (f', niveau {dict(publie["niveaux"])[jour.isoformat()]}' if fait != 'pas de séance' else ''))

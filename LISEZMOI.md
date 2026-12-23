@@ -79,8 +79,8 @@ publié en CSV, dont l'adresse est dans le secret `FEUILLE_COURS_URL` du dépôt
 
 **Avant de mettre le secret**, remplir les jours déjà passés (plus bas) : la courbe n'aurait sinon que les jours d'après.
 
-L'onglet a une ligne par société de l'indice, et en ligne 1 : `symbole`, `code`, `cours`, `devise`, `cours_eur`, `date_cours`.
-La colonne `code` ne sert qu'aux formules. Pour la ligne 2 :
+L'onglet a une ligne par société de l'indice, et en ligne 1 : `symbole`, `code`, `cours`, `devise`, `cours_eur`, `date_cours`,
+`cours_veille`. La colonne `code` ne sert qu'aux formules. Pour la ligne 2 :
 
 | Bourse (suffixe du symbole) | code (B) | cours (C) | devise (D) | cours_eur (E) |
 |---|---|---|---|---|
@@ -92,7 +92,9 @@ La colonne `code` ne sert qu'aux formules. Pour la ligne 2 :
 | Copenhague (`.CO`), Zurich (`.SW`), Tokyo (`.T`) | `CPH:`, `SWX:`, `TYO:` | comme Stockholm | `DKK`, `CHF`, `JPY` | `DKKEUR`, `CHFEUR`, `JPYEUR` |
 
 `date_cours` (F), la même formule partout : `=TEXT(GOOGLEFINANCE(B2;"tradetime");"yyyy-mm-dd")`, la date du dernier échange.
-Jamais `=AUJOURDHUI()` : les deux passages du soir tombent souvent après minuit à Paris, et un jour férié la date serait fausse ;
+`cours_veille` (G) : `=GOOGLEFINANCE(B2;"closeyest")`, divisé par 100 à Londres comme le cours. Google ajuste cette clôture d'une division
+d'actions : c'est ce qui permet au robot de distinguer une division d'un vrai mouvement. À vérifier à la première division.
+Pour la date, jamais `=AUJOURDHUI()` : les deux passages du soir tombent souvent après minuit à Paris, et un jour férié la date serait fausse ;
 le robot refuserait le niveau. Google ne donne pas les cours d'Oslo.
 
 À la main, sur une copie du dépôt :
@@ -103,11 +105,13 @@ le robot refuserait le niveau. Google ne donne pas les cours d'Oslo.
     python3 indice/niveau_quotidien.py --division DECK 6 --jour AAAA-MM-JJ
     python3 indice/niveau_quotidien.py --verifier
 
-- `clotures.csv` : les colonnes `symbole;cours;devise;cours_eur;date_cours`, une ligne par société et par séance ; plusieurs
+- `clotures.csv` : les colonnes `symbole;cours;devise;cours_eur;date_cours`, `cours_veille` si on l'a, une ligne par société et par séance ; plusieurs
   jours peuvent être dans le même fichier. Un jour où l'une des bourses est fermée se remplit avec un fichier de ce seul jour.
   Un fichier sans `cours` ni `devise` n'est accepté qu'avec `--devises-relues`.
 - Une division d'actions s'inscrit avant le niveau de son jour, qui est refusé sinon.
-- Un jour de fermeture oublié s'ajoute à `indice/jours-fermes.json`. La liste est à relire sur les calendriers officiels chaque
+- Un jour de fermeture oublié s'ajoute à `indice/jours-fermes.json` ; le robot du soir le recopie dans `portefeuille-fundlib.json`,
+  même un soir sans niveau, et le contrôle de la semaine le dit tant que ce n'est pas fait. Toronto, Sydney, Hong Kong, Séoul et
+  Varsovie n'ont qu'une liste partielle, à compléter en janvier 2027. La liste est à relire sur les calendriers officiels chaque
   mois de décembre : le contrôle de la semaine le rappelle un mois avant sa fin.
 
 ## codes-google-us.tsv

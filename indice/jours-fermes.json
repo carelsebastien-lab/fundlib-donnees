@@ -1,5 +1,5 @@
 {
- "a_savoir": "Jours de semaine où chaque bourse est fermée toute la journée (une demi-séance est une séance). Lus sur les calendriers officiels (nyse.com, borsaitaliana.it, jpx.co.jp, calendrier européen de cboe.com) le 23/12/2026 ; à relire chaque mois de décembre, le contrôle de la semaine le rappelle un mois avant la fin de la liste. Une bourse absente d'ici n'est fermée que le week-end. Le robot s'en sert pour accepter, un jour férié, la dernière clôture d'avant ; l'appli, par la clé « fermetures » de portefeuille-fundlib.json, pour dater un cours de sa séance.",
+ "a_savoir": "Jours de semaine où chaque bourse est fermée toute la journée (une demi-séance est une séance). Lus sur les calendriers officiels (nyse.com, borsaitaliana.it, jpx.co.jp, calendrier européen de cboe.com) le 23/12/2026 ; à relire chaque mois de décembre, le contrôle de la semaine le rappelle un mois avant la fin de la liste. Toronto (TO, V), Sydney (AX), Hong Kong (HK), Séoul (KS, KQ) et Varsovie (WA) : liste partielle, seulement les jours de fermeture du 23/12/2026 au 01/01/2027, à compléter en janvier 2027 ; aucune société de l'indice n'y est cotée. Une bourse absente d'ici n'est fermée que le week-end. Le robot s'en sert pour accepter, un jour férié, la dernière clôture d'avant ; l'appli, par la clé « fermetures » de portefeuille-fundlib.json, pour dater un cours de sa séance.",
  "lu_le": "2026-12-23",
  "jusqu_au": "2027-12-31",
  "places": {
@@ -74,6 +74,34 @@
   "T": {
    "nom": "Tokyo",
    "jours": ["2026-12-31", "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29", "2027-05-03", "2027-05-04", "2027-05-05", "2027-07-19", "2027-08-11", "2027-09-20", "2027-09-23", "2027-10-11", "2027-11-03", "2027-11-23", "2027-12-31"]
+  },
+  "TO": {
+   "nom": "Toronto (partielle)",
+   "jours": ["2026-12-25", "2026-12-28", "2027-01-01"]
+  },
+  "V": {
+   "nom": "Toronto, bourse de croissance (partielle)",
+   "jours": ["2026-12-25", "2026-12-28", "2027-01-01"]
+  },
+  "AX": {
+   "nom": "Sydney (partielle)",
+   "jours": ["2026-12-25", "2026-12-28", "2027-01-01"]
+  },
+  "HK": {
+   "nom": "Hong Kong (partielle)",
+   "jours": ["2026-12-25", "2027-01-01"]
+  },
+  "KS": {
+   "nom": "Séoul (partielle)",
+   "jours": ["2026-12-25", "2027-01-01"]
+  },
+  "KQ": {
+   "nom": "Séoul, Kosdaq (partielle)",
+   "jours": ["2026-12-25", "2027-01-01"]
+  },
+  "WA": {
+   "nom": "Varsovie (partielle)",
+   "jours": ["2026-12-25", "2027-01-01"]
   }
  }
 }

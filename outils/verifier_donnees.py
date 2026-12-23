@@ -11,7 +11,7 @@ from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, 'indice'))
-from niveau_quotidien import avertissements_niveaux, lire_fermes, pf, points_fermetures, points_niveaux  # noqa: E402
+from niveau_quotidien import avertissements_niveaux, lire_fermes, pf, points_fermetures, points_fermetures_publiees, points_niveaux  # noqa: E402
 
 AUJOURDHUI = date.today()
 
@@ -91,7 +91,7 @@ def main():
         try:
             publie = json.load(open(indice))
             points += points_niveaux(publie) or avertissements_niveaux(publie, AUJOURDHUI, lire_fermes())
-            points += points_fermetures(pf.fermetures(), AUJOURDHUI)
+            points += points_fermetures(pf.fermetures(), AUJOURDHUI) + points_fermetures_publiees(publie)
         except (ValueError, KeyError, TypeError) as e:
             points.append(f'`portefeuille-fundlib.json` : illisible ({e})')
     for robot in ROBOTS:
