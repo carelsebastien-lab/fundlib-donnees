@@ -67,13 +67,48 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
   `edgar/construire_calendrier_us.py`.
 
-- `portefeuille-fundlib.json` : le Portefeuille Fundlib (méthode : `indice/METHODE.md`), ses révisions et, dans `niveaux`,
-  son niveau jour par jour depuis le lancement. Chaque soir de semaine, par `indice/niveau_quotidien.py` (workflow
-  `indice-quotidien.yml`), avec les cours d'une feuille dont l'adresse est dans le secret `FEUILLE_COURS_URL` du dépôt : sans
-  ce secret, le robot le dit et s'arrête. La feuille donne un tableau CSV aux colonnes `symbole`, `per`, `cap_md_eur`,
-  `cours_eur` (le cours en euros) et `date_cours` (la date de sa séance) ; `per` et `cap_md_eur` peuvent rester vides.
-  Un jour manqué se remplit à la main : `python3 indice/niveau_quotidien.py clotures.csv --jour AAAA-MM-JJ --source "…"`.
-  Un jour de fermeture oublié s'ajoute à `indice/jours-fermes.json` (à relire chaque mois de décembre).
+- `portefeuille-fundlib.json` : le Portefeuille Fundlib (méthode : `indice/METHODE.md`), ses révisions, son niveau jour par jour
+  depuis le lancement (`niveaux`) et les jours de fermeture des bourses que l'appli lit (`fermetures`, copie de
+  `indice/jours-fermes.json`). Voir « Niveau du jour du Portefeuille Fundlib ».
+
+## Niveau du jour du Portefeuille Fundlib
+
+Chaque soir de semaine à 22 h 17 et 23 h 47 (UTC), après la clôture de New York, `indice-quotidien.yml` lance
+`indice/niveau_quotidien.py`. Le second passage ne fait rien si le premier a publié. Les cours viennent d'un onglet de tableur
+publié en CSV, dont l'adresse est dans le secret `FEUILLE_COURS_URL` du dépôt : sans ce secret, le robot le dit et s'arrête.
+
+**Avant de mettre le secret**, remplir les jours déjà passés (plus bas) : la courbe n'aurait sinon que les jours d'après.
+
+L'onglet a une ligne par société de l'indice, et en ligne 1 : `symbole`, `code`, `cours`, `devise`, `cours_eur`, `date_cours`.
+La colonne `code` ne sert qu'aux formules. Pour la ligne 2 :
+
+| Bourse (suffixe du symbole) | code (B) | cours (C) | devise (D) | cours_eur (E) |
+|---|---|---|---|---|
+| New York (sans suffixe) | `NASDAQ:ADBE`, `NYSE:ACN` | `=GOOGLEFINANCE(B2;"price")` | `USD` | `=C2*GOOGLEFINANCE("CURRENCY:USDEUR")` |
+| Londres (`.L`) | `LON:REL` | `=GOOGLEFINANCE(B2;"price")/100` (Google donne des pence) | `GBP` | `=C2*GOOGLEFINANCE("CURRENCY:GBPEUR")` |
+| Milan (`.MI`) | `BIT:MONC` | `=GOOGLEFINANCE(B2;"price")` | `EUR` | `=C2` |
+| Stockholm (`.ST`) | `STO:TEL2-B` | `=GOOGLEFINANCE(B2;"price")` | `SEK` | `=C2*GOOGLEFINANCE("CURRENCY:SEKEUR")` |
+| Paris, Amsterdam, Bruxelles, Lisbonne, Madrid, Francfort, Helsinki, Vienne, Dublin | `EPA:`, `AMS:`, `EBR:`, `ELI:`, `BME:`, `ETR:`, `HEL:`, `VIE:`, `ISE:` | comme Milan | `EUR` | `=C2` |
+| Copenhague (`.CO`), Zurich (`.SW`), Tokyo (`.T`) | `CPH:`, `SWX:`, `TYO:` | comme Stockholm | `DKK`, `CHF`, `JPY` | `DKKEUR`, `CHFEUR`, `JPYEUR` |
+
+`date_cours` (F), la même formule partout : `=TEXT(GOOGLEFINANCE(B2;"tradetime");"yyyy-mm-dd")`, la date du dernier échange.
+Jamais `=AUJOURDHUI()` : les deux passages du soir tombent souvent après minuit à Paris, et un jour férié la date serait fausse ;
+le robot refuserait le niveau. Google ne donne pas les cours d'Oslo.
+
+À la main, sur une copie du dépôt :
+
+    python3 indice/niveau_quotidien.py clotures.csv --jour 2026-12-14 --source "d'où viennent les clôtures"
+    python3 indice/niveau_quotidien.py clotures.csv --jour AAAA-MM-JJ --corriger "la raison"
+    python3 indice/niveau_quotidien.py clotures.csv --jour AAAA-MM-JJ --accepter DECK --accepter niveau --raison "la raison"
+    python3 indice/niveau_quotidien.py --division DECK 6 --jour AAAA-MM-JJ
+    python3 indice/niveau_quotidien.py --verifier
+
+- `clotures.csv` : les colonnes `symbole;cours;devise;cours_eur;date_cours`, une ligne par société et par séance ; plusieurs
+  jours peuvent être dans le même fichier. Un jour où l'une des bourses est fermée se remplit avec un fichier de ce seul jour.
+  Un fichier sans `cours` ni `devise` n'est accepté qu'avec `--devises-relues`.
+- Une division d'actions s'inscrit avant le niveau de son jour, qui est refusé sinon.
+- Un jour de fermeture oublié s'ajoute à `indice/jours-fermes.json`. La liste est à relire sur les calendriers officiels chaque
+  mois de décembre : le contrôle de la semaine le rappelle un mois avant sa fin.
 
 ## codes-google-us.tsv
 

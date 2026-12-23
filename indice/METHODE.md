@@ -87,17 +87,24 @@ ajouté chaque soir de semaine, après la clôture de New York, par `indice/nive
 
 - **Quels jours** : du lundi au vendredi, chaque jour où au moins une des bourses des 20 sociétés a coté. Un jour où elles
   sont toutes fermées (Noël, le Vendredi saint) n'a pas de niveau.
-- **Quels cours** : la clôture du jour de chaque société, en euros au taux de change relevé au même moment. Une société dont la
-  bourse est fermée ce jour-là compte pour sa dernière clôture d'avant, au taux de ce jour d'avant ; elle bouge au jour de
-  bourse suivant. Les jours de fermeture sont dans `indice/jours-fermes.json`.
+- **Quels cours** : la dernière clôture de chaque société, en euros au taux de change relevé le soir du niveau, le même soir pour
+  toutes. Une société dont la bourse est fermée ce jour-là compte pour sa clôture d'avant, elle aussi au taux de ce soir-là :
+  son cours ne bouge pas, sa valeur en euros suit le change. Les jours de fermeture sont dans `indice/jours-fermes.json`.
 - **Le jour d'une révision** (et du lancement) : le niveau publié avec la révision, celui qui a servi à fixer les parts.
-- **Ce qui empêche un niveau** : un cours qui manque, un cours plus ancien que la dernière séance de sa bourse, un cours
-  presque doublé ou presque divisé par deux depuis la révision (une devise ou une division d'actions à vérifier), un niveau
-  qui bougerait de plus de 15 % en un jour. Rien n'est alors publié pour ce jour : jamais un niveau estimé.
+- **Ce qui empêche un niveau** : un cours qui manque ; un cours plus ancien que la dernière séance de sa bourse ; une devise
+  qui n'est pas celle de la bourse, ou un cours en euros à plus de 2 % du cours converti au taux de référence de la BCE ; une
+  société qui s'écarte de plus de 22 % vers le bas ou de 28 % vers le haut du dernier repère connu (des pence, une division
+  d'actions, ou une vraie chute à relire) ; un niveau qui bouge de plus de 5 % depuis le dernier publié. Rien n'est alors
+  publié pour ce jour : jamais un niveau estimé. Un écart vrai se relit à la main et se publie avec sa raison (`ecarts_relus`).
+- **Un jour manqué** n'arrête pas les suivants : il reste sans niveau, le contrôle de la semaine le dit, et il se remplit à la
+  main. Un jour rempli après coup est dit, avec la source de ses clôtures (`remplis_apres_coup`).
 - **Rien ne se réécrit** : un niveau publié ne change plus. Une erreur se corrige à la demande, et la correction est publiée
-  avec l'ancien niveau, le nouveau, la raison et la date (`corrections`). Un jour rempli après coup est dit, avec la source
-  de ses clôtures (`remplis_apres_coup`).
-- Les cours des sociétés ne sont jamais publiés, seulement le niveau de l'indice.
+  avec l'ancien niveau, le nouveau, la raison et la date (`corrections`).
+- **Une division d'actions** entre deux révisions (6 actions pour 1, par exemple) : le nombre de parts de la société est
+  multiplié par ce rapport à partir du jour de la division. Le niveau ne bouge pas ; la division est publiée avec sa date et
+  son rapport (`divisions`). Même règle pour un regroupement (rapport inférieur à 1).
+- Les cours des sociétés ne sont jamais publiés. Pour repérer une division d'actions d'un soir à l'autre, le fichier garde
+  seulement l'écart de chaque société depuis la révision, arrondi au dixième (`reperes`).
 
 ## Ce qui peut changer
 
