@@ -17,6 +17,7 @@ from datetime import date, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 SORTIE = os.path.join(RACINE, 'portefeuille-fundlib.json')
+FERMES = os.path.join(ICI, 'jours-fermes.json')
 VERSION_METHODE = 4
 
 TAILLE = 20            # nombre de sociétés
@@ -375,9 +376,17 @@ def lire_prix(chemin):
     return prix
 
 
+def fermetures():
+    """Les jours de fermeture des bourses, tels que l'appli les lit : la date de lecture, la fin de la liste, les jours par bourse."""
+    f = json.load(open(FERMES))
+    return {'lu_le': f['lu_le'], 'jusqu_au': f['jusqu_au'], 'places': {p: x['jours'] for p, x in f['places'].items()}}
+
+
 def ecrire(publie, chemin=None):
-    """Le fichier publié ; la série des niveaux s'écrit un jour par ligne (un ajout se relit d'un coup d'œil)."""
-    texte = json.dumps(publie, ensure_ascii=False, indent=1)
+    """Le fichier publié, avec les jours de fermeture du moment ; un niveau par ligne, une bourse par ligne (un ajout se relit
+    d'un coup d'œil)."""
+    texte = json.dumps({**publie, 'fermetures': fermetures()}, ensure_ascii=False, indent=1)
+    texte = re.sub(r'\[\s+("\d{4}-\d{2}-\d{2}"(?:,\s+"\d{4}-\d{2}-\d{2}")*)\s+\]', lambda m: '[' + re.sub(r'\s+', ' ', m[1]) + ']', texte)
     texte = re.sub(r'\[\n\s+("\d{4}-\d{2}-\d{2}"),\n\s+([\d.]+)\n\s+\]', r'[\1, \2]', texte)
     with open(chemin or SORTIE, 'w') as f:
         f.write(texte)

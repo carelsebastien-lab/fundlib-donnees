@@ -149,7 +149,8 @@ def test_ecriture_un_jour_par_ligne(tmp_path):
     pf.ecrire(p, chemin)
     texte = open(chemin).read()
     assert '  ["2026-12-14", 102.25]\n' in texte
-    assert json.loads(texte) == p
+    # avec les jours de fermeture, que l'appli lit au même endroit
+    assert json.loads(texte) == {**p, 'fermetures': pf.fermetures()}
 
 
 def test_controle_des_niveaux_publies():
@@ -170,9 +171,19 @@ def test_le_fichier_publie_et_les_jours_fermes_du_depot():
     p = json.load(open(os.path.join(RACINE, 'portefeuille-fundlib.json')))
     fermes = nq.lire_fermes()
     assert {nq.place(x['symbole']) for x in p['revisions'][-1]['composition']} <= set(fermes)
+    # la liste publiée pour l'appli est celle du robot
+    assert p['fermetures'] == pf.fermetures() and p['fermetures']['places'] == fermes
+    assert '2026-12-25' in fermes['PA'] and '2027-12-24' not in fermes['MI'] and '2027-12-24' in fermes['US']
     for jours in fermes.values():
         assert jours == sorted(set(jours)) and all(date.fromisoformat(j).weekday() < 5 for j in jours)
     assert [x for x in v.points_niveaux(p, date.fromisoformat((p.get('niveaux') or [['2026-12-11']])[-1][0]), fermes)] == []
+
+
+def test_la_fin_de_la_liste_des_jours_fermes_est_annoncee_un_mois_avant():
+    fin = {'lu_le': '2026-12-23', 'jusqu_au': '2027-12-31', 'places': {}}
+    assert v.points_fermetures(fin, date(2027, 12, 1)) == []
+    assert '2027-12-31' in v.points_fermetures(fin, date(2027, 12, 2))[0]
+    assert v.points_fermetures(fin, date(2028, 1, 5)) != []
 
 
 def test_sans_adresse_le_robot_le_dit_et_s_arrete_sans_erreur(monkeypatch, capsys):

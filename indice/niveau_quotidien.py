@@ -21,7 +21,6 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
 import portefeuille_fundlib as pf  # noqa: E402
 
-FERMES = os.path.join(ICI, 'jours-fermes.json')
 ADRESSE = 'FEUILLE_COURS_URL'
 VARIATION_MAX = 0.15         # d'un jour à l'autre, au-delà : à relire avant de publier
 ECART_COURS = (0.55, 1.8)    # cours ÷ cours de la révision : au-delà, une devise, des pence ou une division d'actions
@@ -41,7 +40,7 @@ def place(symbole):
 
 
 def lire_fermes():
-    return {p: x['jours'] for p, x in json.load(open(FERMES))['places'].items()}
+    return pf.fermetures()['places']
 
 
 def ouverte(bourse, jour, fermes):
@@ -219,6 +218,14 @@ def points_niveaux(publie, aujourdhui, fermes):
     if age > AGE_MAX_JOURS:
         points.append(f'{nom} : le dernier est du {jours[-1]}, il y a {age} jours')
     return points
+
+
+def points_fermetures(fermetures, aujourdhui):
+    """La liste des jours de fermeture a une fin : le dire un mois avant."""
+    reste = (date.fromisoformat(fermetures['jusqu_au']) - aujourdhui).days
+    if reste >= 30:
+        return []
+    return [f'`indice/jours-fermes.json` : la liste s\'arrête le {fermetures["jusqu_au"]} ; relire les calendriers officiels des bourses et ajouter l\'année suivante']
 
 
 def main(arguments=None):
