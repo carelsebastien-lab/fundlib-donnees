@@ -32,6 +32,11 @@ ADRESSE_BCE = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml'
 VARIATION_MAX = 0.05         # le niveau, en une séance ; × racine du nombre de séances depuis le dernier publié (variation_max)
 DESACCORD = 0.12             # une société : son repère face à la variation du jour que donne la feuille ; au-delà, une division ou une devise
 BORNES_SANS_VEILLE = (0.70, 1.40)  # une société depuis son repère, sans cours de la veille ou après des jours manqués
+# Google dit ajuster la clôture de la veille d'une division ; personne ne l'a encore vu. Tant que c'est False, un cours divisé ou
+# multiplié par deux ou plus en une séance se relit à la main, même si la feuille dit la même chose. À la première division : si le
+# refus dit que le cours « ne suit pas le dernier connu », Google l'ajuste, mettre True ; s'il parle de « la veille », non.
+VEILLE_AJUSTEE_VERIFIEE = False
+SEANCE_CROYABLE = (0.55, 1.85)
 PAS_DES_REPERES = 0.05       # publiés avec les parts, des repères plus précis redonneraient les cours
 ECART_TAUX = 0.04            # cours en euros face au cours et au taux de la BCE (relevé à 14 h 15, le cours l'est le soir)
 AGE_TAUX = 7                 # le dernier taux de la BCE avant ce jour (week-end, fériés)
@@ -165,23 +170,23 @@ def taux_bce():
 
 
 def devise_fausse(symbole, cours, jour, taux):
-    """Ce qui ne va pas dans la conversion d'un cours, ou None : la devise n'est pas celle de la bourse, ou le cours en euros n'est
-    pas ce cours au taux de la BCE (des dollars ou des livres pris pour des euros)."""
+    """(ce qui ne va pas dans la conversion d'un cours, vrai si elle est fausse et non seulement invérifiable), ou None : la devise
+    n'est pas celle de la bourse, ou le cours en euros n'est pas ce cours au taux de la BCE (des dollars ou des livres pris pour des euros)."""
     eur, brut, devise, _ = cours
     attendue = DEVISES.get(place(symbole))
     if brut is None or not devise:
-        return 'pas de cours ni de devise dans le fichier : la conversion en euros ne se vérifie pas'
+        return 'pas de cours ni de devise dans le fichier : la conversion en euros ne se vérifie pas', False
     if attendue is None or devise != attendue:
-        return f'devise {devise}, sa bourse cote en {attendue or "devise inconnue"}'
+        return f'devise {devise}, sa bourse cote en {attendue or "devise inconnue"}', True
     if devise == 'EUR':
         change = 1.0
     else:
         jours = [d for d in taux if d <= jour.isoformat() and (jour - date.fromisoformat(d)).days <= AGE_TAUX and devise in taux[d]]
         if not jours:
-            return f'pas de taux de la BCE en {devise} : la conversion en euros ne se vérifie pas'
+            return f'pas de taux de la BCE en {devise} : la conversion en euros ne se vérifie pas', False
         change = taux[max(jours)][devise]
     if abs(eur * change / brut - 1) > ECART_TAUX:
-        return f'cours en euros loin du cours converti au taux de la BCE (devise {devise} mal convertie ?)'
+        return f'cours en euros loin du cours converti au taux de la BCE (devise {devise} mal convertie ?)', True
     return None
 
 
@@ -244,13 +249,18 @@ def suivre(publie, r, jour, rapport, cours, repere, ferme, fermes):
     return suit, suit
 
 
+def seance_incroyable(cours, ferme):
+    """Vrai si la feuille dit un cours divisé ou multiplié par deux environ, ou plus, depuis la veille."""
+    return not ferme and bool(cours[1] and cours[3]) and not SEANCE_CROYABLE[0] < cours[1] / cours[3] < SEANCE_CROYABLE[1]
+
+
 def calculer(publie, jour, cours, fermes, taux, accepter=()):
     """(niveau, rapport de chaque société à son cours de la révision, écarts acceptés) : somme des parts × dernière clôture en
     euros. Le jour d'une révision : le niveau publié avec elle, sans calcul. `taux` None : conversions relues à la main."""
     r = revision_du(publie, jour)
     if r['date'] == jour.isoformat():
         return round(float(r['niveau']), 4), {x['symbole']: 1.0 for x in r['composition']}, []
-    reperes = {s: x for s, x in publie.get('reperes', {}).items() if x[0] >= r['date']}
+    reperes = {s: x for s, x in publie.get('reperes', {}).items() if x[0] > r['date']}  # celui du jour de la révision peut dater d'avant elle : elle repart de 1
     total, rapports, acceptes, refus, prouves = 0.0, {}, [], [], {}
     for x in r['composition']:
         s = x['symbole']
@@ -272,12 +282,18 @@ def calculer(publie, jour, cours, fermes, taux, accepter=()):
         parts, eur = parts_du_jour(publie, r, x, jour), dates_de[d][0]
         rapports[s] = eur * parts / (x['poids'] * r['niveau'])  # le cours en euros de la révision se retrouve par ses parts
         suit, prouve = suivre(publie, r, jour, rapports[s], dates_de[d], reperes.get(s, (r['date'], 1.0)), d < jour.isoformat(), fermes)
-        if prouve:
-            prouves[s] = [jour.isoformat(), arrondi(rapports[s])]
         fausse = None if taux is None else devise_fausse(s, dates_de[d], jour, taux)
+        incroyable = suit and not VEILLE_AJUSTEE_VERIFIEE and seance_incroyable(dates_de[d], d < jour.isoformat())
+        if prouve and not incroyable and not (fausse and fausse[1]):
+            prouves[s] = [jour.isoformat(), arrondi(rapports[s])]
         if fausse:
-            refus.append(f'{s} : {fausse}')
+            refus.append(f'{s} : {fausse[0]}')
             continue
+        if incroyable and s not in accepter:
+            refus.append(f'{s} : la feuille dit elle-même un cours divisé ou multiplié d\'autant depuis la veille : vrai mouvement, ou division que Google n\'ajuste pas ; à relire')
+            continue
+        if incroyable:
+            acceptes.append(s)
         if not suit:
             if s not in accepter:
                 refus.append(f'{s} : son cours ne suit pas le dernier connu (division d\'actions, pence ou devise ?), à relire')

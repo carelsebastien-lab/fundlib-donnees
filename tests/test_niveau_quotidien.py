@@ -448,6 +448,66 @@ def test_un_repere_ne_recule_pas_et_repart_a_chaque_revision():
     assert nq.ajouter(p, date(2026, 12, 16), cours('AAA;;;208;2026-12-16'), FERMES, TAUX) == 'ajouté'
 
 
+def test_une_revision_ecrite_apres_le_passage_du_soir_fait_repartir_les_reperes():
+    # le 4 janvier, le robot passe d'abord, avec l'ancienne révision ; la nouvelle est écrite ensuite, le même soir
+    r = {j: RATES['2026-12-14'] for j in ('2027-01-04', '2027-01-05')}
+    for depuis in (1.2, 1.6):  # ce que SNA a pris depuis l'ancienne révision
+        p = vraie()
+        nq.ajouter(p, date(2027, 1, 4), soir(p, '2027-01-04', {'SNA': depuis}), FERMES_VRAIS, r, accepter=['SNA', 'niveau'], raison='essai')
+        assert p['reperes']['SNA'] == ['2027-01-04', depuis]
+        niveau = p['niveaux'][-1][1]
+        ancienne = p['revisions'][-1]
+        p['revisions'].append({**ancienne, 'date': '2027-01-04', 'niveau': niveau, 'composition': [
+            {**x, 'poids': 0.05, 'parts': 0.05 * niveau / (x['poids'] * 100 / x['parts'] * (depuis if x['symbole'] == 'SNA' else 1))} for x in ancienne['composition']]})
+        c = {}
+        for x in p['revisions'][-1]['composition']:  # le 5, rien n'a bougé
+            devise = nq.DEVISES[nq.place(x['symbole'])]
+            eur = x['poids'] * niveau / x['parts']
+            brut = eur * {'EUR': 1.0, **RATES['2026-12-14']}[devise]
+            c[x['symbole']] = {'2027-01-05': (eur, brut, devise, brut)}
+        assert nq.ajouter(p, date(2027, 1, 5), c, FERMES_VRAIS, r) == 'ajouté', depuis
+        assert p['niveaux'][-1][1] == pytest.approx(niveau, abs=0.01)
+
+
+def test_une_conversion_fausse_ne_laisse_pas_de_repere():
+    # des livres prises pour des euros un soir : l'écart (13 %) tient presque dans la tolérance, le repère serait faux
+    for avant in (1.0, 1.015, 1.02, 1.024, 1.03):
+        p = vraie()
+        suite(p, [('2026-12-14', {'REL.L': avant}, {}, RATES)])
+        faux = soir(p, '2026-12-15', {'REL.L': avant}, veille={}, eur=lambda s, juste, taux: juste * taux if s == 'REL.L' else juste)
+        with pytest.raises(nq.Refus, match='REL.L') as e:
+            nq.ajouter(p, date(2026, 12, 15), faux, FERMES_VRAIS, RATES)
+        assert 'REL.L' not in e.value.prouves and 'SNA' in e.value.prouves
+        nq.garder_les_reperes(p, e.value.prouves)
+        assert suite(p, [('2026-12-16', {'REL.L': avant}, {}, RATES)]) == ['ajouté'], avant
+
+
+def test_tant_que_google_n_a_pas_ete_vu_ajuster_une_division_un_cours_divise_se_relit():
+    # le cours de la veille n'est pas ajusté : la feuille dit elle-même « - 50 % », comme une vraie chute
+    for rapport in (2, 3, 4, 10, 0.5, 0.1):
+        p = vraie()
+        faits = suite(p, [('2026-12-14', {}, {}, RATES), ('2026-12-15', {'SNA': 1 / rapport}, {'SNA': 1 / rapport}, RATES)])
+        assert faits[0] == 'ajouté' and 'SNA' in faits[1] and 'veille' in faits[1], (rapport, faits)
+        assert p['reperes']['SNA'] == ['2026-12-14', 1.0]  # rien n'est prouvé : le repère n'avance pas
+    # relu à la main, avec sa raison
+    assert nq.ajouter(p, date(2026, 12, 15), soir(p, '2026-12-15', {'SNA': 0.5}, veille={'SNA': 0.5}), FERMES_VRAIS, RATES, accepter=['SNA'], raison='avertissement') == 'ajouté'
+    assert p['ecarts_relus'][-1]['ecarts'] == ['SNA']
+    # le lendemain, sa bourse fermée : la feuille redonne la même variation, déjà relue
+    q, r = vraie(), {j: RATES['2026-12-14'] for j in ('2026-12-24', '2026-12-28')}
+    demi = {s: ({'2026-12-24': x['2026-12-28']} if nq.place(s) == 'L' else x) for s, x in soir(q, '2026-12-28', {'REL.L': 0.5}, veille={'REL.L': 0.5}).items()}
+    q['niveaux'], q['reperes'] = [['2026-12-11', 100.0], ['2026-12-24', 98.0]], {'REL.L': ['2026-12-24', 0.5]}
+    assert nq.ajouter(q, date(2026, 12, 28), demi, FERMES_VRAIS, r) == 'ajouté'
+    # des résultats, même très bons ou très mauvais, passent
+    for saut in (1.8, 1.4, 0.6):
+        assert suite(vraie_au_14(), [('2026-12-15', {'SNA': saut}, {'SNA': saut}, RATES)]) == ['ajouté'], saut
+
+
+def vraie_au_14():
+    p = vraie()
+    suite(p, [('2026-12-14', {}, {}, RATES)])
+    return p
+
+
 def test_les_reperes_publies_ne_redonnent_pas_un_cours():
     p = vraie()
     suite(p, [('2026-12-14', {'SNA': 1.0321, 'ADBE': 0.9787}, {}, RATES)])

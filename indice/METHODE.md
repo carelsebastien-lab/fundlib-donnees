@@ -99,7 +99,8 @@ ajouté chaque soir de semaine, après la clôture de New York, par `indice/nive
   variation du jour que donne la feuille (cours ÷ clôture de la veille). Une hausse de 40 % sur des résultats passe : les deux
   la disent. Une division d'actions ou une erreur de devise non : la clôture de la veille est ajustée d'une division, le repère
   ne l'est pas. Sans clôture de la veille, ou après des jours sans repère : une société au-delà de −30 % ou de +40 % depuis son
-  repère se relit à la main.
+  repère se relit à la main. Tant que personne n'a vu Google ajuster la clôture de la veille un jour de division, un cours divisé
+  ou multiplié par deux environ, ou plus, en une séance se relit aussi, même si la feuille dit la même chose.
 - **Un niveau bouge trop** au-delà de 5 % × √n, où n est le nombre de séances depuis le dernier niveau publié : 5 % pour une
   séance, 7,1 % pour deux, 11,2 % pour cinq, 19,4 % pour quinze.
 - **Un soir refusé n'en fait pas refuser d'autres** : les repères des sociétés dont le cours de ce soir-là est sûr sont gardés

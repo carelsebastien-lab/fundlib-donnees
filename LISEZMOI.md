@@ -93,7 +93,9 @@ L'onglet a une ligne par société de l'indice, et en ligne 1 : `symbole`, `code
 
 `date_cours` (F), la même formule partout : `=TEXT(GOOGLEFINANCE(B2;"tradetime");"yyyy-mm-dd")`, la date du dernier échange.
 `cours_veille` (G) : `=GOOGLEFINANCE(B2;"closeyest")`, divisé par 100 à Londres comme le cours. Google ajuste cette clôture d'une division
-d'actions : c'est ce qui permet au robot de distinguer une division d'un vrai mouvement. À vérifier à la première division.
+d'actions : c'est ce qui permet au robot de distinguer une division d'un vrai mouvement. Pas encore vérifié : d'ici là, un cours divisé
+ou multiplié par deux environ en une séance se relit à la main (`VEILLE_AJUSTEE_VERIFIEE`, en tête de `indice/niveau_quotidien.py`, dit
+quoi regarder à la première division).
 Pour la date, jamais `=AUJOURDHUI()` : les deux passages du soir tombent souvent après minuit à Paris, et un jour férié la date serait fausse ;
 le robot refuserait le niveau. Google ne donne pas les cours d'Oslo.
 
