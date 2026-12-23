@@ -40,8 +40,15 @@ def test_paquets_d_analyses_controles(tmp_path, monkeypatch):
         (dossier / f'{n:02d}.json').write_text('{"version":1,"societes":{}}')
     numero = v.numero_paquet('AAPL')
     (dossier / f'{numero:02d}.json').write_text('{"version":1,"societes":{"AAPL":{"fait":"Des téléphones."}}}')
-    (tmp_path / 'analyses' / 'AAPL.json').write_text('{}')
+    petit = tmp_path / 'analyses' / 'AAPL.json'
+    petit.write_text('{"fait":"Des téléphones."}')
     assert v.points_paquets() == []
+    # un paquet resté à l'ancien texte : autant d'analyses des deux côtés, et pourtant l'appli lirait le vieux
+    petit.write_text('{"fait":"Des téléphones et des services."}')
+    assert v.points_paquets() == ['`analyses-paquets/` : 1 analyse(s) différente(s) de leur petit fichier dans `analyses/` (relancer `python3 ia/decouper.py`)']
+    petit.write_text('{abîmé')
+    assert '1 analyse(s) différente(s)' in v.points_paquets()[0]
+    petit.write_text('{"fait":"Des téléphones."}')
     (tmp_path / 'analyses' / 'MSFT.json').write_text('{}')
     assert v.points_paquets() == ['`analyses-paquets/` : 1 analyse(s) rangée(s), 2 petit(s) fichier(s) dans `analyses/`']
     (tmp_path / 'analyses' / 'MSFT.json').unlink()
@@ -51,3 +58,14 @@ def test_paquets_d_analyses_controles(tmp_path, monkeypatch):
     points = '\n'.join(v.points_paquets())
     assert '1 paquet(s) absent(s) ou illisible(s)' not in points and '2 paquet(s) absent(s) ou illisible(s)' in points
     assert '1 analyse(s) dans le mauvais paquet' in points
+
+
+def test_une_analyse_remplacee_par_une_autre_se_voit(tmp_path, monkeypatch):
+    monkeypatch.setattr(v, 'RACINE', str(tmp_path))
+    (tmp_path / 'analyses').mkdir()
+    (tmp_path / 'analyses-paquets').mkdir()
+    for n in range(v.PAQUETS):
+        (tmp_path / 'analyses-paquets' / f'{n:02d}.json').write_text('{"version":1,"societes":{}}')
+    (tmp_path / 'analyses-paquets' / f'{v.numero_paquet("AAPL"):02d}.json').write_text('{"version":1,"societes":{"AAPL":{}}}')
+    (tmp_path / 'analyses' / 'MSFT.json').write_text('{}')
+    assert '1 analyse(s) différente(s)' in '\n'.join(v.points_paquets())

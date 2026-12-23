@@ -61,20 +61,30 @@ def points_rapports_non_lus(fichier, d):
 
 def points_paquets():
     """Les analyses rangées par paquet (analyses-paquets/) : l'appli ne lit qu'elles. Tous les paquets sont là et lisibles,
-    chaque analyse est dans le sien, et il y en a autant que de petits fichiers (gardés pour les anciennes versions)."""
+    chaque analyse est dans le sien, et ce sont celles des petits fichiers (gardés pour les anciennes versions) : même
+    nombre, mêmes textes. Un paquet oublié par le robot garderait sinon son vieux texte sans rien dire."""
     dossier = os.path.join(RACINE, 'analyses-paquets')
     if not os.path.isdir(dossier):
         return ['`analyses-paquets/` : absent (relancer `python3 ia/decouper.py`)']
-    points, abimes, mal_ranges, rangees = [], 0, 0, 0
+    petits = os.path.join(RACINE, 'analyses')
+
+    def petit(symbole):
+        try:
+            with open(os.path.join(petits, f'{symbole}.json'), encoding='utf-8') as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return None
+
+    points, abimes, mal_ranges, rangees, differentes = [], 0, 0, 0, 0
     for n in range(PAQUETS):
         try:
             with open(os.path.join(dossier, f'{n:02d}.json'), encoding='utf-8') as f:
                 societes = json.load(f)['societes']
             mal_ranges += sum(1 for s in societes if numero_paquet(s) != n)
             rangees += len(societes)
+            differentes += sum(1 for s, analyse in societes.items() if petit(s) != analyse)
         except (OSError, ValueError, KeyError, TypeError):
             abimes += 1
-    petits = os.path.join(RACINE, 'analyses')
     attendues = sum(1 for n in os.listdir(petits) if n.endswith('.json')) if os.path.isdir(petits) else 0
     if abimes:
         points.append(f'`analyses-paquets/` : {abimes} paquet(s) absent(s) ou illisible(s)')
@@ -82,6 +92,9 @@ def points_paquets():
         points.append(f'`analyses-paquets/` : {mal_ranges} analyse(s) dans le mauvais paquet')
     if not abimes and rangees != attendues:
         points.append(f'`analyses-paquets/` : {rangees} analyse(s) rangée(s), {attendues} petit(s) fichier(s) dans `analyses/`')
+    if differentes:
+        points.append(f'`analyses-paquets/` : {differentes} analyse(s) différente(s) de leur petit fichier dans `analyses/` '
+                      '(relancer `python3 ia/decouper.py`)')
     return points
 
 
