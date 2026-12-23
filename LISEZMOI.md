@@ -67,6 +67,12 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
   `edgar/construire_calendrier_us.py`.
 
+- `analyses-ia.json` : sept phrases sans chiffre par société, écrites par une IA (Claude, Anthropic). `ia/decouper.py` les range
+  deux fois : `analyses-paquets/00.json` à `63.json` (23/12/2026 ; environ 90 sociétés par fichier, le numéro est un calcul
+  sur le symbole), que lit l'appli depuis l'essai 144, pour ne jamais dire à GitHub quelle société est affichée ; et
+  `analyses/<symbole>.json`, pour les versions déjà installées. Ne pas changer le calcul du numéro
+  (`tests/donnees/numeros-paquets.json` est vérifié aussi dans l'appli) : les analyses ne seraient plus trouvées.
+
 ## codes-google-us.tsv
 
 Sociétés américaines de `societes-us.json` absentes de la base de l'appli, avec leur code GOOGLEFINANCE
