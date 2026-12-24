@@ -152,11 +152,16 @@ def borner(per):
 def capitalisation(d, cloture, serie, voisines):
     """(capitalisation en dollars, None), ou (None, raison). d : na.depots ; serie : toutes les clôtures du symbole ; voisines : les cours des
     autres catégories d'actions."""
-    n, le, raison = na.nombre(d, na.dernier(d, cloture.seance), cloture.seance)
+    numero = na.dernier(d, cloture.seance)
+    n, le, raison = na.nombre(d, numero, cloture.seance)
     if n is None:
         return None, raison
     if px.rupture(serie, le, cloture.seance):
         return None, 'saut du cours depuis le dernier rapport'
+    if serie[-1].seance > cloture.seance:
+        return None, 'un cours plus récent, pas encore confirmé, dément celui-ci'
+    if px.nouveau_titre(serie, d[numero]['depot']):
+        return None, 'titre ou symbole changé depuis le dernier rapport'
     if any(abs(v / cloture.cours - 1) > CATEGORIES for v in voisines):
         return None, "catégories d'actions à des cours différents"
     if hors_flottant(d, n * cloture.cours):
@@ -197,6 +202,8 @@ def per(d, societe, cloture, serie, voisines=()):
     # une division, ou une scission (Corteva, 77,65 puis 12,57 $) : depuis la clôture du dernier rapport, le cours seul la montre
     if px.rupture(serie, na.periode(d[b])[1], cloture.seance):
         return None, 'saut du cours depuis le dernier rapport'
+    if serie[-1].seance > cloture.seance:
+        return None, 'un cours plus récent, pas encore confirmé, dément celui-ci'
     avant, apres = na.nombre_annuel(d[a], fin), nombre(b)
     k = na.facteur(d, a, b, apres / avant if avant and apres else None, px.rupture(serie, d[a]['depot'], d[b]['depot']) is None)
     if k is None:
@@ -259,9 +266,10 @@ def lire_societes(chemin, demandes):
 
 
 def cours_des_societes(comptes, series, aujourdhui, relus):
-    """({symbole: (société, clôture, série)}, {symbole: raison}) : une clôture sûre par symbole, de 45 jours au plus."""
+    """({symbole: (société, clôture, série)}, {symbole: raison}, {société: {symbole: dernier cours}}) : une clôture sûre par symbole, de 45 jours
+    au plus ; et le dernier cours connu, même plus vieux, de chaque catégorie d'actions d'une société."""
     limite = (aujourdhui - timedelta(days=AGE_MAX)).isoformat()
-    trouves, sans = {}, {}
+    trouves, sans, categories = {}, {}, {}
     i_fin, i_net = comptes['colonnes'].index('fin_exercice'), comptes['colonnes'].index('net_m')
     for principal, v in comptes['societes'].items():
         derniere = v['exercices'][-1]
@@ -277,13 +285,14 @@ def cours_des_societes(comptes, series, aujourdhui, relus):
                 sans[symbole] = raison
                 continue
             cloture = px.dernier_cours(bons)
+            categories.setdefault(principal, {})[symbole] = (cloture or bons[-1]).cours
             if cloture is None:
                 sans[symbole] = 'un cours que rien ne confirme'
             elif cloture.seance < limite:
                 sans[symbole] = f'dernier cours de plus de {AGE_MAX} jours'
             else:
                 trouves[symbole] = (societe, cloture, serie)
-    return trouves, {s: r for s, r in sans.items() if s in comptes['societes']}
+    return trouves, {s: r for s, r in sans.items() if s in comptes['societes']}, categories
 
 
 def seance_publiee(sortie):
@@ -323,12 +332,11 @@ def main(aujourdhui=None):
     voulus = {px.cle(s) for p, v in comptes['societes'].items() for s in [p] + v.get('autres', [])}
     series = px.series(chemins, voulus, fermes)
     seance = max(x[-1].seance for x in px.series(chemins[:1], voulus, fermes).values())
-    trouves, sans_cours = cours_des_societes(comptes, series, aujourdhui, lire_relus())
+    trouves, sans_cours, categories = cours_des_societes(comptes, series, aujourdhui, lire_relus())
     print(f'séance du {seance} : {len(trouves)} cours, {len(chemins)} fichiers lus', flush=True)
 
-    par_cik, freres = {}, {}
-    for symbole, (societe, cloture, _) in trouves.items():
-        freres.setdefault(societe['symbole'], {})[symbole] = cloture.cours
+    par_cik = {}
+    for symbole, (societe, _, _) in trouves.items():
         if not societe['etranger']:
             par_cik.setdefault(societe['cik'], []).append(symbole)
     resultat = {s: [c.seance, c.cours, None, None] for s, (_, c, _) in trouves.items()}
@@ -340,7 +348,7 @@ def main(aujourdhui=None):
                 if certificat(cloture, d):
                     sans_cap[symbole] = sans_per[symbole] = 'certificat étranger (ADR, ADS)'
                     continue
-                voisines = [c for s, c in freres[societe['symbole']].items() if s != symbole]
+                voisines = [c for s, c in categories[societe['symbole']].items() if s != symbole]
                 cap, raison = capitalisation(d, cloture, serie, voisines)
                 if raison:
                     sans_cap[symbole] = raison

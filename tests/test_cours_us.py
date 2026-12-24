@@ -260,6 +260,12 @@ def test_deux_actions_aux_droits_differents(tout):
     assert all((s[x]['capitalisation_m'], s[x]['per']) == (None, None) for x in ('BH-A', 'BH'))
 
 
+def test_l_autre_categorie_n_a_plus_de_cours_recent(tout):
+    """Reading International : les actions A (1,8 $) n'ont plus de ligne depuis 45 jours ; tout compter au prix des B (11,95 $) ferait 272 M$."""
+    _, s = tout
+    assert 'RDI' not in s and s['RDIB']['cours'] == 11.95 and (s['RDIB']['capitalisation_m'], s['RDIB']['per']) == (None, None)
+
+
 def test_une_dette_collee_au_symbole_n_est_pas_une_autre_action(tout):
     _, s = tout  # DUKB (« DUKE ENERGY CORP NEW JR SUB DE ») et CMSA (« CMS ENERGY CORP ») : des obligations cotées
     assert 'DUK' in s and 'CMS' in s and 'DUKB' not in s and 'CMSA' not in s
@@ -280,6 +286,16 @@ def test_desaccord_entre_les_deux_chemins(tout):
     _, s = tout
     # Tesla : 3 953 millions d'actions en page de garde, 3 240 dans le bénéfice par action (les actions promises à son dirigeant)
     assert s['TSLA']['cours'] == 400.0 and s['TSLA']['capitalisation_m'] is None and s['TSLA']['per'] == round(400 / 1.08, 2)
+
+
+@pytest.mark.parametrize('symbole, moyen, bilan', [('CTNT', 226988, 1333445), ('FDMT', 72251127, 56374519), ('ADCT', 155410275, 127737677)])
+def test_le_bilan_dement_le_nombre_moyen(tout, symbole, moyen, bilan):
+    """Sans page de garde, le nombre moyen et résultat ÷ bénéfice par action sont le même calcul : le bilan du rapport doit être d'accord."""
+    _, s = tout
+    d = rapports(symbole)
+    x = d[na.dernier(d, '2026-11-27')]
+    assert na.page_de_garde(x) is None and na.temoins(x)[0] == moyen and na.valeur(x, [na.AU_BILAN], None, na.periode(x)[1]) == bilan
+    assert s[symbole]['cours'] and s[symbole]['capitalisation_m'] is None
 
 
 def test_une_fusion_n_est_pas_un_desaccord(tout):
@@ -398,6 +414,20 @@ def test_le_dernier_jour_doit_ressembler_a_la_veille():
     assert px.dernier_cours(serie(50, 51, 510)).cours == 51
     assert px.dernier_cours(serie(50, 51, 510, 505)).cours == 505
     assert px.dernier_cours(serie(50)) is None and px.dernier_cours([]) is None
+
+
+def test_un_cours_plus_recent_ecarte_vide_les_rapports_au_prix(tout):
+    """Ambarella : 55,56 $ le 23/11, puis une seule ligne à 35,68 $. Le cours publié reste vrai à sa date ; la capitalisation, elle, serait celle
+    d'avant la chute."""
+    _, s = tout
+    assert s['AMBA'] == {'date': '2026-11-23', 'cours': 55.56, 'capitalisation_m': None, 'per': None}
+
+
+def test_titre_ou_symbole_change_depuis_le_rapport():
+    lignes = serie(50, 51, 52)
+    assert not px.nouveau_titre(lignes, '2026-11-10')
+    assert px.nouveau_titre(lignes[:2] + serie(1, 1, 52, cusip='2')[2:], '2026-11-10')  # une nouvelle société de tête : Weatherford
+    assert px.nouveau_titre(lignes, '2026-11-01')  # un symbole qui n'existait pas : Bright Horizon, après Black Hills
 
 
 def test_societe_sans_aucune_ligne(tmp_path, monkeypatch):

@@ -149,6 +149,13 @@ def rupture(serie, depuis, jusqu_a='9999'):
     return None
 
 
+def nouveau_titre(serie, depuis):
+    """Vrai si le symbole n'a aucune clôture jusqu'à `depuis`, ou si le numéro du titre a changé ensuite : fusion, nouvelle société de tête. Le
+    nombre d'actions compté avant n'est plus sûr (Bright Horizon, née de Black Hills et de NorthWestern)."""
+    avant = [x for x in serie if x.seance <= depuis]
+    return not avant or any(x.cusip != avant[-1].cusip for x in serie if x.seance > depuis)
+
+
 # --- Le bon titre -------------------------------------------------------------------------------------------------------
 
 # des mots qui ne nomment pas la société : forme juridique, catégorie d'actions, État

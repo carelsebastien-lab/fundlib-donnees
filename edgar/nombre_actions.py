@@ -138,6 +138,9 @@ def nombre(d, numero, seance):
     n = valeur(r, [AU_BILAN], None, fin)
     if n and confirme(n):
         return n, fin, None
+    # le nombre moyen et le bénéfice par action viennent du même calcul : si le bilan les dément, rien n'est sûr (4D Molecular)
+    if n and moyen:
+        return None, fin, 'les deux chemins ne concordent pas'
     if moyen and any(egal(moyen, x, ECART / 2) for x in par_action):
         return moyen, fin, None
     return None, fin, "nombre d'actions par catégorie seulement"
