@@ -271,9 +271,33 @@ def test_une_dette_collee_au_symbole_n_est_pas_une_autre_action(tout):
     assert 'DUK' in s and 'CMS' in s and 'DUKB' not in s and 'CMSA' not in s
 
 
-def test_le_public_n_a_qu_une_part_de_la_societe(tout):
-    _, s = tout  # Interactive Brokers : les trois quarts appartiennent à une société de tête, hors des actions cotées
-    assert s['IBKR']['cours'] and s['IBKR']['capitalisation_m'] is None
+@pytest.mark.parametrize('symbole, raison', [
+    ('IBKR', 'résultat absent, 73 % des capitaux'), ('TKO', '64 % du résultat'), ('IIIV', "8 % d'un résultat presque nul, 30 % des capitaux"),
+    ('BX', "35 % : ses parts de société de personnes, échangeables contre des actions, alors que la page de garde ne compte que les actions")])
+def test_plus_d_un_quart_de_la_societe_n_est_pas_cote(tout, symbole, raison):
+    _, s = tout
+    d = rapports(symbole)
+    assert na.part_hors_bourse(d[na.dernier(d, '2026-11-27')]) > 0.25, raison
+    assert s[symbole]['cours'] and s[symbole]['capitalisation_m'] is None
+
+
+def test_un_gros_minoritaire_d_un_trimestre_n_est_pas_un_associe():
+    """News Corp : 26 % du résultat d'un trimestre va aux minoritaires d'une filiale (REA Group), mais 8 % des capitaux."""
+    d = rapports('NWSA')
+    x = d[na.dernier(d, '2026-11-27')]
+    p = na.periode(x)
+    assert 1 - na.valeur(x, [na.NET_GROUPE], *p) / na.valeur(x, [na.NET_TOTAL], *p) > 0.25 and na.part_hors_bourse(x) < 0.10
+
+
+@pytest.mark.parametrize('symbole, raison', [
+    ('HOOD', 'capitaux du groupe non publiés : ils ne valent pas zéro'), ('SPG', '15 % de parts échangeables'), ('T', "30 % du résultat, dans des filiales"),
+    ('FCX', '30 % du résultat, dans des mines partagées'), ('DOC', '53 % du résultat, mais 14 % de parts échangeables'),
+    ('EXPE', '43 % de capitaux très réduits par les rachats, 1 % du résultat')])
+def test_des_filiales_partagees_ne_vident_pas_la_capitalisation(tout, symbole, raison):
+    _, s = tout
+    d = rapports(symbole)
+    assert na.part_hors_bourse(d[na.dernier(d, '2026-11-27')]) <= 0.25, raison
+    assert s[symbole]['capitalisation_m'], raison
 
 
 def test_benefice_par_action_sous_une_autre_etiquette(tout):

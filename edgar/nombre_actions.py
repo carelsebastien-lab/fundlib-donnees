@@ -31,12 +31,14 @@ AU_BILAN = 'CommonStockSharesOutstanding'
 NET_GROUPE, NET_TOTAL = 'NetIncomeLoss', 'ProfitLoss'
 NETS = ['NetIncomeLossAvailableToCommonStockholdersBasic', 'NetIncomeLossAvailableToCommonStockholdersDiluted', NET_GROUPE, NET_TOTAL]
 MINORITAIRES, CAPITAUX = 'MinorityInterest', 'StockholdersEquity'
+CAPITAUX_TOTAL, PARTS = 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'MinorityInterestInOperatingPartnerships'
 RAPPORTS = FORMES | {'10-Q', '10-Q/A', '10-QT'}
 PERIODIQUES = {'10-K', '10-K/A', '10-KT', '10-Q', '10-Q/A', '10-QT'}  # ceux d'une société qui publie chaque trimestre
 UNITES = {**{e: 'shares' for e in [GARDE, AU_BILAN] + MOYEN_DILUE}, **{e: 'USD/shares' for e in BPA + BPA_DILUE},
-          **{e: 'USD' for e in NETS + VENTES + [MINORITAIRES, CAPITAUX, FLOTTANT]}}
+          **{e: 'USD' for e in NETS + VENTES + [MINORITAIRES, CAPITAUX, CAPITAUX_TOTAL, PARTS, FLOTTANT]}}
 
 ECART = 0.10       # entre les deux chemins du nombre d'actions
+HORS_BOURSE = 0.25  # la part de la société hors des actions cotées ; au-delà, leur valeur n'est plus celle de la société
 AGE = 200          # jours : au-delà, ce n'est plus le nombre d'actions d'aujourd'hui
 EXERCICE = 550     # jours : au-delà, ce n'est plus le dernier exercice
 
@@ -108,15 +110,34 @@ def temoins(rapport):
     return moyen, [n / par_action for g in NETS if (n := rapport['faits'].get((g, *p))) and n * par_action > 0]
 
 
-def part_des_associes(rapport):
-    """La part du résultat (à défaut, des capitaux) qui ne revient pas aux actions cotées. Grande dans une société à plusieurs catégories, elle
-    appartient souvent aux fondateurs par une catégorie que ni le résultat ni les nombres moyens ne comptent (UWM, Interactive Brokers)."""
+def part_hors_bourse(rapport):
+    """La part de la société qui appartient à des associés par des titres que ni la page de garde ni les nombres moyens ne comptent.
+
+    - Les parts de la société de personnes qui détient l'activité, échangeables contre des actions, quand le bilan les isole (Blackstone, 35 %).
+    - Sans page de garde, donc à plusieurs catégories d'actions : la part des minoritaires dans le résultat (TKO, UWM), ou dans les capitaux si le
+      résultat est absent ou trop petit pour parler (i3 Verticals : moins de 1 % des capitaux). Des rachats d'actions réduisent les capitaux
+      sans rien dire des associés (Expedia).
+    Avec une page de garde, des minoritaires dans des filiales ne changent rien au nombre d'actions (AT&T, Freeport, Williams)."""
     p = periode(rapport)
+    au_bilan = lambda e: valeur(rapport, [e], None, p[1])
+    capitaux, ensemble, parts = au_bilan(CAPITAUX), au_bilan(CAPITAUX_TOTAL), au_bilan(PARTS)
+    part = parts / (parts + max(capitaux, 0)) if parts and parts > 0 and capitaux is not None else 0
+    if page_de_garde(rapport):
+        return part
+    minoritaires = au_bilan(MINORITAIRES)
+    if minoritaires is None and capitaux is not None and ensemble is not None:
+        minoritaires = ensemble - capitaux
+    if ensemble is None and capitaux is not None:
+        ensemble = capitaux + (minoritaires or 0)
+    # des capitaux non publiés ne valent pas zéro : Robinhood ne donne que l'ensemble et les minoritaires
+    des_capitaux = (minoritaires / ensemble if ensemble > 0 else 1) if minoritaires and minoritaires > 0 and ensemble is not None else 0
     groupe, total = valeur(rapport, [NET_GROUPE], *p), valeur(rapport, [NET_TOTAL], *p)
-    if groupe is not None and total:
-        return abs(total - groupe) / abs(total)
-    capitaux, minoritaires = (abs(valeur(rapport, [e], None, p[1]) or 0) for e in (CAPITAUX, MINORITAIRES))
-    return minoritaires / (capitaux + minoritaires) if minoritaires else 0
+    if groupe is None or not total:
+        return max(part, des_capitaux)
+    if ensemble is not None and abs(total) < 0.01 * abs(ensemble):
+        return max(part, abs(total - groupe) / abs(total), des_capitaux)
+    # une grande part du résultat, mais presque rien des capitaux : une filiale très rentable, pas des associés (News Corp et REA)
+    return max(part, des_capitaux if 0 < des_capitaux < 0.10 else abs(total - groupe) / abs(total))
 
 
 def nombre(d, numero, seance):
@@ -130,10 +151,12 @@ def nombre(d, numero, seance):
         n, le = garde
         if ecart(le, seance) > AGE:
             return None, le, 'dernier rapport lisible trop ancien'
+        if part_hors_bourse(r) > HORS_BOURSE:
+            return None, le, 'une part de la société hors des actions cotées'
         return (n, le, None) if confirme(n) else (None, le, 'les deux chemins ne concordent pas')
     if ecart(fin, seance) > AGE:
         return None, fin, 'dernier rapport lisible trop ancien'
-    if part_des_associes(r) > 0.10:
+    if part_hors_bourse(r) > HORS_BOURSE:
         return None, fin, 'une part de la société hors des actions cotées'
     n = valeur(r, [AU_BILAN], None, fin)
     if n and confirme(n):
