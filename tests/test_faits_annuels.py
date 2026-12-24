@@ -1,0 +1,218 @@
+"""La lecture des comptes annuels américains, rapport par rapport (edgar/faits_annuels.py).
+
+Les cas nommés viennent des données de la SEC du 24/12/2026 (tests/donnees/companyfacts-cas.json.gz : rapports annuels et circulaires
+d'assemblée de 26 sociétés, réduits aux étiquettes lues) ; les montants attendus sont ceux de leurs rapports, en millions de dollars."""
+import functools
+import gzip
+import json
+import os
+import sys
+
+import pytest
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'edgar'))
+import faits_annuels as fa  # noqa: E402
+
+M = 1_000_000
+
+
+@functools.lru_cache
+def cas():
+    with gzip.open(os.path.join(ICI, 'donnees', 'companyfacts-cas.json.gz')) as f:
+        return json.load(f)
+
+
+@functools.lru_cache
+def lire(symbole, *anciens):
+    """{date de clôture: exercice} d'une société figée."""
+    r = [fa.rapports(cas()[s]) for s in (symbole, *anciens)]
+    return {x['fin']: x for x in fa.lire_exercices(*r)}
+
+
+def rapport(depot, exercices, dates=None):
+    """Un rapport construit, montants en millions : exercices {fin: {étiquette: montant}}, dates {jour: {étiquette: montant}}."""
+    m = lambda d: {f: {e: v * M for e, v in p.items()} for f, p in (d or {}).items()}
+    return {'depot': depot, 'exercices': m(exercices), 'dates': m(dates)}
+
+
+def ventes_de(raps):
+    return {x['fin'][:4]: x['v'].get('ca', 0) / M if 'ca' in x['v'] else None for x in fa.lire_exercices(raps)}
+
+
+# --- Le chiffre d'affaires et le résultat net de vraies sociétés ----------------------------------------------------------
+
+@pytest.mark.parametrize('symbole, fin, ventes, net', [
+    ('ANET', '2025-12-31', 9005.7, 3511.4),   # une circulaire d'assemblée redonne ce résultat net un million de fois trop petit
+    ('ANET', '2023-12-31', 5860.2, 2087.3),
+    ('GIS', '2020-05-31', 17626.6, 2181.2),   # General Mills : l'étiquette de vente change en 2019
+    ('GIS', '2016-05-29', 16563.1, 1697.4),
+    ('TAP', '2014-12-31', 4146.3, 514.0),     # Molson Coors : l'étiquette porte les ventes avant droits d'accise (5 928)
+    ('MTB', '2024-12-31', 9279.0, 2588.0),    # une banque : intérêts nets (6 852) + autres produits (2 427)
+    ('AXP', '2024-12-31', 65949.0, 10129.0),  # American Express : « Revenues » n'est qu'une partie
+    ('HUM', '2025-12-31', 129664.0, 1188.0),  # Humana : résultat avant impôt + charges oublie des produits (128 398)
+    ('PLD', '2024-12-31', 8201.6, 3731.6),    # Prologis : résultat d'exploitation + charges d'exploitation donne 2 312
+    ('SNX', '2016-11-30', 14061.8, 234.9),    # Synnex : marge brute + une partie du coût donne 2 246
+    ('RDNT', '2012-12-31', 647.2, 59.8),      # RadNet : 85 sous « Revenues » dans un rapport, 647 prouvés dans les autres
+    ('IONQ', '2022-12-31', 11.1, -48.5),
+])
+def test_les_ventes_et_le_resultat_net_du_rapport(symbole, fin, ventes, net):
+    v = lire(symbole)[fin]['v']
+    assert (round(v['ca'] / M, 1), round(v['net'] / M, 1)) == (ventes, net)
+
+
+def test_sans_ventes_publiees_rien_n_est_devine():
+    # Omeros n'a plus de ventes ; un rapport qui n'en parle pas laisse la case vide, et le reste est lu
+    x = lire('OMER')['2024-12-31']
+    assert 'ca' not in x['v'] and round(x['v']['net'] / M, 1) == -156.8
+
+
+def test_une_erreur_d_echelle_ne_se_propage_pas():
+    # Universe Pharmaceuticals : un rapport multiplie tout par mille
+    assert {f[:4]: round(x['v']['ca'] / M, 1) for f, x in lire('UPC').items()} == {'2019': 33.2, '2020': 30.7, '2021': 48.0, '2022': 40.1, '2023': 32.3, '2024': 23.0}
+    # Nebius : 8 921 millions en 2023, puis 9,8 une fois Yandex sorti ; ce n'est pas une erreur d'échelle
+    assert round(lire('NBIS')['2023-12-31']['v']['ca'] / M, 1) == 9.8 and '2025-12-31' in lire('NBIS')
+
+
+# --- Le choix de l'étiquette, sur des rapports construits -----------------------------------------------------------------
+
+def test_l_etiquette_egale_au_compte_de_resultat_l_emporte():
+    r = rapport('2026-02-01', {'2025-12-31': {'Revenues': 100, 'RevenueFromContractWithCustomerExcludingAssessedTax': 1200, 'GrossProfit': 120, 'CostOfRevenue': 1080}})
+    assert ventes_de({'a': r}) == {'2025': 1200}
+
+
+def test_une_etiquette_de_metier_seule_ne_dit_pas_si_c_est_un_total():
+    assert ventes_de({'a': rapport('2013-02-01', {'2012-12-31': {'SalesRevenueGoodsNet': 60, 'NetIncomeLoss': 5}})}) == {'2012': None}
+    total = {'SalesRevenueGoodsNet': 60, 'GrossProfit': 20, 'CostOfRevenue': 40, 'NetIncomeLoss': 5}
+    assert ventes_de({'a': rapport('2013-02-01', {'2012-12-31': total})}) == {'2012': 60}
+    # prouvée une année, elle sert pour l'année d'avant du même rapport
+    assert ventes_de({'a': rapport('2013-02-01', {'2011-12-31': {'SalesRevenueGoodsNet': 55, 'NetIncomeLoss': 4}, '2012-12-31': total})}) == {'2011': 55, '2012': 60}
+
+
+def test_un_benefice_plus_grand_que_des_ventes_sans_preuve():
+    assert ventes_de({'a': rapport('2013-02-01', {'2012-12-31': {'Revenues': 3, 'NetIncomeLoss': 50}})}) == {'2012': None}
+
+
+def test_les_charges_d_exploitation_ne_font_un_total_que_si_rien_ne_l_a_dementi():
+    # la même façon de recalculer tombe juste trois ans, puis se trompe : l'étiquette publiée, toujours confirmée, l'emporte
+    an = lambda ca, expl, charges: {'Revenues': ca, 'OperatingIncomeLoss': expl, 'OperatingExpenses': charges, 'NetIncomeLoss': 1}
+    raps = {str(a): rapport(f'{a + 1}-02-01', {f'{a}-12-31': an(100, 10, 90)}) for a in range(2010, 2014)}
+    raps['2014'] = rapport('2015-02-01', {'2014-12-31': an(110, 10, 30)})
+    assert ventes_de(raps)['2014'] == 110
+
+
+# --- Quel rapport parle ---------------------------------------------------------------------------------------------------
+
+def test_seuls_les_rapports_annuels_et_les_exercices_finis_comptent():
+    f = lambda form, val, filed='2025-02-01', end='2024-12-31', start='2024-01-01': {'form': form, 'val': val, 'filed': filed, 'accn': form + filed, 'end': end, 'start': start}
+    faits = {'facts': {'us-gaap': {'NetIncomeLoss': {'units': {'USD': [
+        f('10-K', 5 * M), f('DEF 14A', 5), f('10-Q', 6 * M), f('8-K', 7 * M), f('10-K', 8 * M, end='2024-09-30', start='2024-07-01'),
+        f('10-K', 9 * M, end='2025-12-31', start='2025-01-01')]}}}}}  # un exercice clos après le dépôt : une date fausse
+    assert [(x['fin'], x['v']['net']) for x in fa.lire_exercices(fa.rapports(faits))] == [('2024-12-31', 5 * M)]
+
+
+def test_le_dernier_rapport_l_emporte_et_la_croissance_se_mesure_dans_un_seul():
+    p = lambda ca, brut: {'Revenues': ca, 'GrossProfit': brut, 'CostOfRevenue': ca - brut, 'NetIncomeLoss': 10}
+    raps = {'a': rapport('2024-02-01', {'2022-12-31': p(200, 80), '2023-12-31': p(210, 84)}),
+            'b': rapport('2025-02-01', {'2023-12-31': p(105, 42), '2024-12-31': p(126, 50)})}  # une activité vendue, 2023 retraité
+    x = {y['fin'][:4]: y for y in fa.lire_exercices(raps)}
+    assert [x[a]['v']['ca'] / M for a in ('2022', '2023', '2024')] == [200, 105, 126]
+    assert x['2023']['croissance'] == 1.05 and x['2024']['croissance'] == 1.2 and x['2022']['croissance'] is None
+
+
+def test_un_changement_de_date_de_cloture_garde_les_deux_comptes():
+    p = {'Revenues': 100, 'NetIncomeLoss': 10}
+    raps = {'a': rapport('2023-08-01', {'2022-06-30': p, '2023-06-30': p}), 'b': rapport('2025-02-01', {'2024-12-31': p})}
+    assert [x['fin'] for x in fa.lire_exercices(raps)] == ['2022-06-30', '2023-06-30', '2024-12-31']
+
+
+# --- Une autre entreprise sous le même numéro -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize('symbole, premier, ventes', [
+    ('TLRY', '2019-05-31', 179.3),  # Aphria prend la place de Tilray en 2021 : ses comptes à elle, clos en mai
+    ('KNX', '2015-12-31', 1183.0),  # Knight prend celle de Swift (4 229 en 2015)
+    ('HLMN', '2019-12-28', 1214.4),  # Hillman, introduite en bourse par une société d'acquisition
+])
+def test_apres_une_fusion_seuls_restent_les_comptes_de_l_entreprise_qui_continue(symbole, premier, ventes):
+    x = lire(symbole)
+    assert min(x) == premier and round(x[premier]['v']['ca'] / M, 1) == ventes
+
+
+def test_une_scission_ou_un_changement_de_methode_ne_coupe_rien():
+    x = lire('GE')  # GE Vernova sort en 2024 : 2022 et 2023 republiés sans elle, les années d'avant restent
+    assert [round(x[f'{a}-12-31']['v']['ca'] / M) for a in (2021, 2022, 2023, 2024)] == [56469, 29139, 35348, 38702]
+
+
+def test_les_comptes_d_une_filiale_joints_a_part_sont_ecartes():
+    # RadNet dépose chaque année les comptes d'une coentreprise, dans un 10-K/A : 12 millions de résultat, pas de ventes
+    x = lire('RDNT')
+    assert [round(x[f'{a}-12-31']['v']['net'] / M, 1) for a in (2013, 2014)] == [2.1, 1.4]
+    assert round(x['2014-12-31']['v']['capitaux_propres'] / M, 1) == 5.4
+
+
+def test_un_exercice_date_apres_le_depot_ne_fait_pas_croire_a_une_autre_entreprise():
+    assert [f[:4] for f in lire('LAKE')] == ['2021', '2022', '2023', '2024', '2025', '2026']
+
+
+# --- Le bilan -------------------------------------------------------------------------------------------------------------
+
+def test_un_bilan_date_de_deux_jours_voisins_dans_un_meme_rapport():
+    # YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1, actif courant et capitaux propres du 2/1
+    v = lire('YETI')['2026-01-03']['v']
+    assert (v['actif_ct'], v['passif_ct'], v['capitaux_propres']) == (660326000, 334339000, 650276000)
+    assert (v['dette_lt'], v['dette_ct'], v['loyers']) == (68301000, 4219000, 154989000)
+
+
+def test_le_bilan_de_la_societe_d_acquisition_n_est_pas_celui_de_l_entreprise():
+    # Hillman, clos le 26/12/2020 ; la société d'acquisition, le 31/12 : 1 million en caisse, 5 millions de capitaux propres
+    v = lire('HLMN')['2020-12-26']['v']
+    assert (v['tresorerie'], v['capitaux_propres'], v['actif_total']) == (21520000, 364587000, 2468618000)
+
+
+def test_un_poste_absent_reste_vide():
+    # Alliance Resource Partners (commandite) publie le capital des associés, pas de StockholdersEquity
+    v = lire('ARLP')['2025-12-31']['v']
+    assert 'capitaux_propres' not in v and v['ca'] == 2194811000
+
+
+def test_un_groupe_de_postes_vient_d_un_seul_rapport():
+    p = {'Revenues': 100, 'NetIncomeLoss': 10}
+    raps = {'a': rapport('2024-02-01', {'2023-12-31': p}, {'2023-12-31': {'Assets': 50, 'LongTermDebtNoncurrent': 20, 'LongTermDebtCurrent': 3, 'Goodwill': 4}}),
+            'b': rapport('2025-02-01', {'2023-12-31': p, '2024-12-31': p}, {'2023-12-31': {'Assets': 50, 'LongTermDebtNoncurrent': 18}})}
+    v = fa.lire_exercices(raps)[0]['v']
+    assert v['dette_lt'] == 18 * M and 'dette_ct' not in v and v['goodwill'] == 4 * M
+
+
+# --- La même société sous un ancien numéro --------------------------------------------------------------------------------
+
+def exercices(**ventes_et_net):
+    return [{'fin': f'{a[1:]}-12-31', 'rang': int(a[1:]), 'v': {'ca': ca * M, 'net': net * M, **({'capitaux_propres': cp[0] * M} if cp else {})}} for a, (ca, net, *cp) in ventes_et_net.items()]
+
+
+def test_ancien_numero_prouve_par_deux_annees_identiques():
+    nouveau = exercices(a2022=(17873, 5178), a2023=(17859, 5502), a2024=(20407, 6369))
+    ancien = exercices(a2020=(16205, 4932), a2021=(19374, 5901), a2022=(17873, 5178), a2023=(17859, 5502))
+    assert fa.suite_de(nouveau, ancien, False)
+    une_seule = exercices(a2021=(19374, 5901), a2023=(17859, 5502))
+    assert not fa.suite_de(nouveau, une_seule, False) and fa.suite_de(nouveau, une_seule, True)  # … sauf si le nom est le même
+
+
+def test_ancien_numero_reconnu_par_les_capitaux_propres_apres_une_scission():
+    # Ashland : 2015 republié sans Valvoline, au même résultat net et aux mêmes capitaux propres
+    nouveau = exercices(a2014=(3900, 233, 3583), a2015=(3420, 309, 3037), a2016=(3019, -29, 3165))
+    assert fa.suite_de(nouveau, exercices(a2013=(6091, 683, 4553), a2014=(6121, 233, 3583), a2015=(5387, 309, 3037)), False)
+
+
+def test_un_ancien_numero_d_une_autre_activite_ou_sans_annee_de_plus_n_est_pas_repris():
+    # Turning Point Brands et Standard Diversified, un ancien laboratoire dix fois plus petit devenu sa société de tête
+    nouveau = exercices(a2014=(200, 10), a2015=(197, 9))
+    assert not fa.suite_de(nouveau, exercices(a2013=(20, -1), a2014=(200, 10), a2015=(197, 9)), False)
+    assert not fa.suite_de(nouveau, nouveau, True)
+
+
+def test_bunge_continue_sous_un_nouveau_numero():
+    nouveau, ancien = lire('BG'), lire('BUNGE')
+    assert fa.suite_de(list(nouveau.values()), list(ancien.values()), False)
+    x = lire('BG', 'BUNGE')
+    assert [f[:4] for f in x] == [str(a) for a in range(2017, 2025)] and min(nouveau) == '2021-12-31'
+    assert x['2020-12-31']['v']['ca'] == 41404 * M and x['2024-12-31']['v']['ca'] == 53108 * M

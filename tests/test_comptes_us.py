@@ -1,185 +1,147 @@
-"""Tests du lecteur des comptes américains (EDGAR), sur de petits extraits réels des sources (tests/donnees/).
+"""Le robot des comptes américains (edgar/construire_comptes_us.py) : de l'archive de la SEC aux fichiers publiés. La lecture des
+rapports a ses propres essais (test_faits_annuels.py), sur les mêmes cas figés."""
+import gzip
+import http.client
+import io
+import json
+import os
+import sys
+import urllib.error
+import zipfile
 
-    python3 -m pytest tests/test_comptes_us.py
-
-Chaque correspondance ajoutée a son cas, et au moins un cas où le chiffre doit rester vide : un chiffre absent n'est
-jamais deviné.
-"""
-import json, os, sys
+import pytest
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-RACINE = os.path.dirname(ICI)
-sys.path.insert(0, RACINE)
-sys.path.insert(0, os.path.join(RACINE, 'edgar'))
+sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'edgar'))
 import construire_comptes_us as us  # noqa: E402
 
-DONNEES = os.path.join(ICI, 'donnees')
+M = 1_000_000
+with gzip.open(os.path.join(ICI, 'donnees', 'companyfacts-cas.json.gz')) as _f:
+    CAS = json.load(_f)
 
 
-def charger(nom):
-    with open(os.path.join(DONNEES, nom)) as f:
-        return json.load(f)
+def societe(nom, annees, **anciens):
+    """Des « companyfacts » construits : {année: {étiquette: millions}}, un rapport par année."""
+    faits = {}
+    for a, postes in annees.items():
+        for e, v in postes.items():
+            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
+                {'start': f'{a}-01-01', 'end': f'{a}-12-31', 'val': v * M, 'accn': f'{nom}-{a}', 'form': '10-K', 'filed': f'{a + 1}-02-15'})
+    return {'entityName': nom, 'facts': {'us-gaap': faits}}
 
 
-# --- EDGAR : le bilan de la clôture -------------------------------------------------------------------------------
-
-def bilans_de(frames, cik):
-    """Comme construire_comptes_us.main : {date: {grandeur: (valeur, étiquette)}}, la première étiquette l'emporte."""
-    dates = {}
-    for g, etiquettes in us.INSTANT.items():
-        for e in reversed(etiquettes):
-            for cle, faits in frames.items():
-                concept, unite, periode = cle.split('-')
-                if concept == e and unite == 'USD' and periode.endswith('I'):
-                    for f in faits:
-                        if f['cik'] == cik:
-                            dates.setdefault(f['end'], {})[g] = (f['val'], e)
-    return dates
-
-
-def test_bilan_balise_a_deux_jours_voisins_est_reuni(capsys):
-    # YETI, exercice clos le 3/1/2026 : dettes et loyers datés du 3/1, actif courant et capitaux propres du 2/1 ;
-    # la dette à long terme (68 301 000 $, pas un compte rond, plus de 1 % de l'actif courant) est la même aux deux dates
-    b = us.bilan_a_la_cloture(bilans_de(charger('edgar_frames.json')['frames'], 1670592), '2026-01-03', cik=1670592)
-    assert b['actif_ct'] == (660326000, 'AssetsCurrent')
-    assert b['passif_ct'] == (334339000, 'LiabilitiesCurrent')
-    assert b['capitaux_propres'] == (650276000, 'StockholdersEquity')
-    # les postes de la date de clôture restent prioritaires, groupe par groupe
-    assert b['dette_lt'] == (68301000, 'LongTermDebtAndCapitalLeaseObligations')
-    assert b['dette_ct'] == (4219000, 'LongTermDebtCurrent')
-    assert b['loyers'] == (154989000, 'OperatingLeaseLiability')
-    assert 'loyers_lt' not in b  # le groupe des loyers vient tout entier du 3/1
-    # chaque fusion est écrite dans le journal du robot : CIK, clôture, date voisine, preuve
-    journal = capsys.readouterr().out
-    assert 'bilan réuni' in journal and '1670592' in journal and '2026-01-02' in journal and '68301000' in journal
-
-
-def test_bilan_voisin_d_une_autre_entite_reste_vide():
-    # Hillman, exercice 2020 de l'entité reprise clos le 26/12/2020 ; au 31/12/2020, le bilan de la société d'acquisition
-    # (trésorerie 1 017 406 $ contre 21 520 000 $) : aucun poste commun de même valeur, rien n'est pris.
-    b = us.bilan_a_la_cloture(bilans_de(charger('edgar_frames.json')['frames'], 1822492), '2020-12-26')
-    assert 'actif_ct' not in b and 'capitaux_propres' not in b
-    assert b['tresorerie'] == (21520000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents')
-
-
-def test_bilan_de_la_date_exacte_avec_ses_totaux_inchange():
-    dates = {'2024-09-28': {'capitaux_propres': (2139000000, 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'),
-                            'tresorerie': (230000000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents')},
-             '2024-09-30': {'actif_ct': (586063000, 'AssetsCurrent'), 'tresorerie': (230000000, 'CashAndCashEquivalentsAtCarryingValue')}}
-    assert us.bilan_a_la_cloture(dates, '2024-09-28') == dates['2024-09-28']
-    # sans date exacte : la plus proche, comme avant
-    assert us.bilan_a_la_cloture(dates, '2024-09-27') == dates['2024-09-28']
-    assert us.bilan_a_la_cloture(dates, '2024-08-01') == {}
-
-
-# Cas construits (valeurs inventées, sauf le premier, tiré de Magnera : entité reprise au 28/9/2024, Glatfelter au 30/9/2024)
-
-def test_deux_bilans_differents_avec_la_meme_tresorerie_ronde_ne_sont_pas_reunis():
-    # sans total au 28/9, la seule trésorerie égale (230 000 000, un compte rond) ne prouve pas que c'est le même bilan
-    dates = {'2024-09-28': {'tresorerie': (230000000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'),
-                            'loyers_ct': (11000000, 'OperatingLeaseLiabilityCurrent')},
-             '2024-09-30': {'actif_ct': (586063000, 'AssetsCurrent'), 'capitaux_propres': (206700000, 'StockholdersEquity'),
-                            'tresorerie': (230000000, 'CashAndCashEquivalentsAtCarryingValue')}}
-    assert us.bilan_a_la_cloture(dates, '2024-09-28') == dates['2024-09-28']
-
-
-def test_preuve_trop_petite_pas_de_fusion():
-    # une valeur égale mais négligeable (moins de 1 % de l'actif courant repris) ne prouve rien
-    dates = {'2025-12-28': {'credit_bail': (1234567, 'FinanceLeaseLiability')},
-             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'credit_bail': (1234567, 'FinanceLeaseLiability')}}
-    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2025-12-28')
-
-
-def test_deux_postes_egaux_suffisent_meme_ronds():
-    dates = {'2025-12-28': {'dette_totale': (5000000, 'LongTermDebt'), 'loyers': (3000000, 'OperatingLeaseLiability')},
-             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'dette_totale': (5000000, 'LongTermDebt'),
-                            'loyers': (3000000, 'OperatingLeaseLiability')}}
-    assert us.bilan_a_la_cloture(dates, '2025-12-28')['actif_ct'] == (900000000, 'AssetsCurrent')
-
-
-def test_une_seule_date_voisine():
-    # la première date voisine qui prouve le même bilan est reprise (ici deux postes égaux) ; une deuxième ne l'est jamais
-    dates = {'2025-12-28': {'dette_totale': (7654321, 'LongTermDebt'), 'loyers': (2345678, 'OperatingLeaseLiability')},
-             '2025-12-30': {'credit_bail': (111111, 'FinanceLeaseLiability'), 'dette_totale': (7654321, 'LongTermDebt'),
-                            'loyers': (2345678, 'OperatingLeaseLiability')},
-             '2026-01-02': {'actif_ct': (90000000, 'AssetsCurrent'), 'dette_totale': (7654321, 'LongTermDebt'),
-                            'loyers': (2345678, 'OperatingLeaseLiability')}}
-    b = us.bilan_a_la_cloture(dates, '2025-12-28')
-    assert 'credit_bail' in b and 'actif_ct' not in b
-
-
-def comptes_us(tmp_path, monkeypatch):
-    donnees = charger('edgar_frames.json')
-
-    def lire(url, nom):
-        if 'company_tickers_exchange' in url:
-            return {'data': donnees['societes']}
-        cle = nom[:-len('.json')]
-        return {'data': donnees['frames'].get(cle, [])}
-    monkeypatch.setattr(us, 'lire', lire)
+def lancer(tmp_path, monkeypatch, societes, bourse, an=2026):
+    """societes : {cik: companyfacts} ; bourse : [[cik, nom, symbole, place]]. Renvoie (publié, historique), {symbole: {clôture: {colonne: valeur}}}."""
+    cache = tmp_path / 'cache'
+    cache.mkdir()
+    with zipfile.ZipFile(cache / 'companyfacts.zip', 'w') as z:
+        for cik, d in societes.items():
+            z.writestr(f'CIK{cik:010d}.json', json.dumps(d))
+    (cache / 'company_tickers_exchange.json').write_text(json.dumps({'data': bourse}))
+    monkeypatch.setattr(us, 'CACHE', str(cache))
     monkeypatch.setattr(us, 'RACINE', str(tmp_path))
-    monkeypatch.setattr(us, 'AN', 2026)
-    monkeypatch.setattr(us, 'ANNEES', list(range(2015, 2027)))
+    monkeypatch.setattr(us, 'AN', an)
     us.main()
-    sortie = json.load(open(tmp_path / 'comptes-us.json'))
-    col = sortie['colonnes']
-    return {s: {l[0]: dict(zip(col, l)) for l in v['exercices']} for s, v in sortie['societes'].items()}
+    res = []
+    for ch in (tmp_path / 'comptes-us.json', tmp_path / '.cache' / 'historique-us.json'):
+        d = json.loads(ch.read_text())
+        res.append({s: {l[0]: dict(zip(d['colonnes'], l)) for l in v['exercices']} for s, v in d['societes'].items()})
+    return res
 
 
-def test_comptes_us_yeti_bilan_complet(tmp_path, monkeypatch):
-    l = comptes_us(tmp_path, monkeypatch)['YETI']['2026-01-03']
-    assert l['actif_ct_m'] == 660.326 and l['cp_m'] == 650.276
-    assert l['liquidite'] == round(660326000 / 334339000, 4)
-    # ROIC : résultat d'exploitation après impôt ÷ (capitaux propres + dettes − trésorerie) ; avant, les capitaux propres
-    # non lus comptaient pour zéro et le ROIC sortait à 221 %
-    taux = 54894000 / 220281000
+def ventes(societe_):
+    return {f[:4]: l['ca_m'] for f, l in societe_.items()}
+
+
+def test_yeti_du_bilan_aux_ratios(tmp_path, monkeypatch):
+    p, _ = lancer(tmp_path, monkeypatch, {1670592: CAS['YETI']}, [[1670592, 'YETI Holdings, Inc.', 'YETI', 'NYSE']])
+    l = p['YETI']['2026-01-03']
+    assert l['actif_ct_m'] == 660.326 and l['cp_m'] == 650.276 and l['liquidite'] == round(660326000 / 334339000, 4)
+    # ROIC : résultat d'exploitation après impôt ÷ (capitaux propres + dettes − trésorerie)
     capital = 650276000 + (68301000 + 4219000) - 188342000
-    assert l['roic'] == round(213557000 * (1 - taux) / capital, 4)
+    assert l['roic'] == round(213557000 * (1 - 54894000 / 220281000) / capital, 4)
+    assert l['croissance'] == round(1868494 / 1829873 - 1, 4)
 
 
-def test_comptes_us_sans_capitaux_propres_pas_de_roic(tmp_path, monkeypatch):
-    c = comptes_us(tmp_path, monkeypatch)
-    # Alliance Resource Partners (commandite) publie le capital des associés, pas de StockholdersEquity : ni capitaux
-    # propres ni ROIC, plutôt qu'un capital investi deviné
-    arlp = c['ARLP']['2025-12-31']
-    assert arlp['cp_m'] is None and arlp['roic'] is None and arlp['dette'] is None
-    assert arlp['marge'] is not None  # le reste du compte de résultat est lu
-    # Hillman 2020 : le bilan voisin d'une autre entité n'est pas pris
-    hl = c['HLMN']['2020-12-26']
-    assert hl['actif_ct_m'] is None and hl['cp_m'] is None and hl['roic'] is None
+def test_sans_capitaux_propres_pas_de_roic(tmp_path, monkeypatch):
+    p, _ = lancer(tmp_path, monkeypatch, {1086600: CAS['ARLP']}, [[1086600, 'ALLIANCE RESOURCE PARTNERS LP', 'ARLP', 'Nasdaq']])
+    l = p['ARLP']['2025-12-31']
+    assert (l['cp_m'], l['roic'], l['dette'], l['ca_m']) == (None, None, None, 2194.811) and l['marge'] is not None
 
 
-# Relecture N-3 : deux postes égaux ne prouvent rien s'ils sont du même groupe (un seul montant sous deux étiquettes) ou
-# de même valeur (cas construits).
-
-def test_deux_etiquettes_d_un_meme_montant_ne_prouvent_rien():
-    # une obligation de 500 000 000 portée en dette à long terme et en dette totale aux deux dates ; à la date voisine,
-    # les capitaux propres d'une autre entité (5 000 010, une société d'acquisition)
-    dates = {'2024-09-28': {'dette_lt': (500000000, 'LongTermDebtNoncurrent'), 'dette_totale': (500000000, 'LongTermDebt')},
-             '2024-09-30': {'capitaux_propres': (5000010, 'StockholdersEquity'), 'actif_ct': (1123244, 'AssetsCurrent'),
-                            'dette_lt': (500000000, 'LongTermDebtNoncurrent'), 'dette_totale': (500000000, 'LongTermDebt')}}
-    assert 'capitaux_propres' not in us.bilan_a_la_cloture(dates, '2024-09-28')
+def test_alphabet_reprend_les_annees_de_google(tmp_path, monkeypatch):
+    p, t = lancer(tmp_path, monkeypatch, {1652044: CAS['GOOGL'], 1288776: CAS['GOOGLE']},
+                  [[1652044, 'Alphabet Inc.', 'GOOGL', 'Nasdaq'], [1652044, 'Alphabet Inc.', 'GOOG', 'Nasdaq']], an=2018)
+    assert ventes(t['GOOGL']) == {'2009': 23651, '2010': 29321, '2011': 37905, '2012': 46039, '2013': 55519, '2014': 66001, '2015': 74989, '2016': 90272, '2017': 110855}
+    assert json.loads((tmp_path / 'comptes-us.json').read_text())['societes']['GOOGL']['autres'] == ['GOOG']
+    assert [f[:4] for f in p['GOOGL']] == ['2012', '2013', '2014', '2015', '2016', '2017']
 
 
-def test_tresorerie_et_tresorerie_avec_placements_ne_prouvent_rien():
-    # le cas Magnera, avec en plus la trésorerie et placements égale à la trésorerie (230 000 000) aux deux dates
-    dates = {'2024-09-28': {'tresorerie': (230000000, 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents'),
-                            'treso_et_placements': (230000000, 'CashCashEquivalentsAndShortTermInvestments')},
-             '2024-09-30': {'actif_ct': (586063000, 'AssetsCurrent'), 'tresorerie': (230000000, 'CashAndCashEquivalentsAtCarryingValue'),
-                            'treso_et_placements': (230000000, 'CashCashEquivalentsAndShortTermInvestments')}}
-    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2024-09-28')
+def test_six_exercices_publies_et_tous_dans_l_historique(tmp_path, monkeypatch):
+    v = lambda a: {'Revenues': 100 + a - 2008, 'NetIncomeLoss': 10, 'NetCashProvidedByUsedInOperatingActivities': 20, 'PaymentsToAcquirePropertyPlantAndEquipment': 5}
+    p, t = lancer(tmp_path, monkeypatch, {1: societe('AAA', {a: v(a) for a in range(2008, 2026)})}, [[1, 'AAA Inc', 'AAA', 'NYSE']])
+    assert [f[:4] for f in p['AAA']] == ['2020', '2021', '2022', '2023', '2024', '2025']
+    assert [f[:4] for f in t['AAA']] == [str(a) for a in range(2008, 2026)]
+    l = t['AAA']['2008-12-31']
+    assert (l['ca_m'], l['fcf_m'], l['net_m']) == (100.0, 15.0, 10.0)
 
 
-def test_deux_postes_de_meme_valeur_ne_prouvent_rien():
-    dates = {'2025-12-28': {'dette_totale': (5000000, 'LongTermDebt'), 'loyers': (5000000, 'OperatingLeaseLiability')},
-             '2025-12-31': {'actif_ct': (900000000, 'AssetsCurrent'), 'dette_totale': (5000000, 'LongTermDebt'),
-                            'loyers': (5000000, 'OperatingLeaseLiability')}}
-    assert 'actif_ct' not in us.bilan_a_la_cloture(dates, '2025-12-28')
+def test_de_l_ancien_numero_a_l_historique(tmp_path, monkeypatch):
+    v = lambda a: {'Revenues': 100 + a, 'NetIncomeLoss': a}
+    nouveau, ancien = societe('AAA', {a: v(a) for a in range(2022, 2026)}), societe('VIEUX NOM', {a: v(a) for a in range(2012, 2024)})
+    p, t = lancer(tmp_path, monkeypatch, {1: nouveau, 2: ancien}, [[1, 'AAA Inc', 'AAA', 'NYSE']])
+    assert ventes(t['AAA']) == {str(a): 100.0 + a for a in range(2012, 2026)} and set(p) == {'AAA'} and len(p['AAA']) == 6
 
 
-def test_deux_postes_d_un_meme_groupe_ne_prouvent_rien():
-    # dette à long terme et sa part à court terme, égales aux deux dates : un seul groupe (la dette), donc une seule preuve
-    dates = {'2024-09-28': {'dette_lt': (400000000, 'LongTermDebtNoncurrent'), 'dette_ct': (100000000, 'LongTermDebtCurrent')},
-             '2024-09-30': {'capitaux_propres': (5000010, 'StockholdersEquity'), 'actif_ct': (1123244, 'AssetsCurrent'),
-                            'dette_lt': (400000000, 'LongTermDebtNoncurrent'), 'dette_ct': (100000000, 'LongTermDebtCurrent')}}
-    assert 'capitaux_propres' not in us.bilan_a_la_cloture(dates, '2024-09-28')
+def test_une_annee_sans_ventes_reste_dans_la_suite(tmp_path, monkeypatch):
+    # un laboratoire : une seule année de ventes ; les autres exercices sont publiés aussi, case vide
+    faits = {2022: {'NetIncomeLoss': -30}, 2023: {'Revenues': 5, 'NetIncomeLoss': -20}, 2024: {'NetIncomeLoss': -10}}
+    p, t = lancer(tmp_path, monkeypatch, {1: societe('AAA', faits)}, [[1, 'AAA Inc', 'AAA', 'NYSE']])
+    assert ventes(p['AAA']) == ventes(t['AAA']) == {'2022': None, '2023': 5.0, '2024': None}
+
+
+def test_ni_comptes_trop_anciens_ni_fonds_ni_coquille(tmp_path, monkeypatch):
+    v = {'Revenues': 5, 'NetIncomeLoss': 1}
+    societes = {1: societe('A', {a: v for a in range(2010, 2014)}), 2: societe('B', {2025: v}), 3: societe('C', {2025: v}), 4: societe('D', {2025: {'NetIncomeLoss': -1}}),
+                5: societe('E', {2025: v}), 6: societe('F', {2025: v})}
+    bourse = [[1, 'AAA Inc', 'AAA', 'NYSE'], [2, 'BBB Inc', 'BBB', 'NYSE'], [3, 'iShares Gold Trust', 'IAU', 'NYSE'], [4, 'Coquille Corp', 'DDD', 'Nasdaq'],
+              [5, 'Hors bourse Inc', 'EEE', 'OTC'], [6, 'Realty Income Trust', 'FFF', 'NYSE']]
+    p, t = lancer(tmp_path, monkeypatch, societes, bourse)
+    assert set(p) == set(t) == {'BBB', 'FFF'}
+    manques = json.loads((tmp_path / 'manques-us.json').read_text())['societes']
+    assert {s for s, m in manques.items() if m['raison'] == 'sans_comptes'} == {'AAA', 'IAU', 'DDD'}
+
+
+# --- Le téléchargement ----------------------------------------------------------------------------------------------------
+
+class Reponse(io.BytesIO):
+    def __init__(self, corps, annonce=None):
+        super().__init__(corps)
+        self.headers = {'Content-Length': str(annonce if annonce is not None else len(corps))}
+
+
+def test_une_coupure_ou_une_panne_passagere_se_reessaie(tmp_path, monkeypatch):
+    panne = urllib.error.HTTPError('u', 503, 'occupé', {}, None)
+    suite = [panne, Reponse(b'moi', annonce=6), http.client.IncompleteRead(b''), Reponse(b'entier')]
+
+    def urlopen(req, timeout):
+        r = suite.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(us.urllib.request, 'urlopen', urlopen)
+    monkeypatch.setattr(us.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(us, 'CACHE', str(tmp_path))
+    chemin = us.telecharger('https://exemple/x', 'x.zip')
+    assert open(chemin, 'rb').read() == b'entier' and suite == [] and os.listdir(tmp_path) == ['x.zip']
+    assert us.telecharger('https://exemple/x', 'x.zip') == chemin  # déjà là : aucune demande
+
+
+def test_un_refus_arrete_le_robot(tmp_path, monkeypatch):
+    def urlopen(req, timeout):
+        raise urllib.error.HTTPError('u', 403, 'refusé', {}, None)
+    monkeypatch.setattr(us.urllib.request, 'urlopen', urlopen)
+    monkeypatch.setattr(us, 'CACHE', str(tmp_path))
+    with pytest.raises(urllib.error.HTTPError):
+        us.telecharger('https://exemple/x', 'x.zip')
+    assert os.listdir(tmp_path) == []

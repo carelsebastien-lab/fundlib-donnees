@@ -1,8 +1,8 @@
 """Les sociétés étrangères cotées à New York (NYSE, Nasdaq) qui déposent leurs comptes annuels à la SEC (rapports 20-F ou
 40-F, en normes IFRS ou américaines, dans leur propre devise) : ASML, TSMC, Novo Nordisk, SAP, Toyota, Shell…
 
-Les frames d'EDGAR (construire_comptes_us.py) ne lisent que les comptes en dollars aux normes américaines : ces sociétés y
-manquent. Ici, une demande par société (« companyfacts » d'EDGAR, données publiques) ; les mêmes colonnes que les comptes
+construire_comptes_us.py ne lit que les comptes en dollars aux normes américaines : ces sociétés y manquent. Ici, la même
+archive (« companyfacts.zip » d'EDGAR, déjà téléchargée, données publiques) ; les mêmes colonnes que les comptes
 européens (mêmes calculs, esef/construire_comptes_europe.py), la devise des comptes en plus. À lancer après
 construire_comptes_us.py : complète comptes-us.json, manques-us.json et codes-google-us.tsv.
 
@@ -14,7 +14,7 @@ du cours.
     python3 edgar/construire_comptes_etrangers.py [dossier_cache]
     ESSAI=TSM,ASML,NVO python3 edgar/construire_comptes_etrangers.py   # quelques sociétés, écrit comptes-etrangers-essai.json
 """
-import json, os, re, sys, time, urllib.request, urllib.error
+import json, os, re, sys, zipfile
 from datetime import date, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -23,9 +23,9 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, 'esef'))
 from comptes_communs import GARDEES, chemin_historique, ecrire_historique, ecrire_manques, manques_ligne  # noqa: E402
 import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
+sys.path.insert(0, ICI)
+from construire_comptes_us import ARCHIVE, cotees, telecharger  # noqa: E402
 
-CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
-UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
 FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
 # fonds, sociétés d'acquisition (SPAC), trusts et véhicules sans activité propre : pas d'entreprise à lire
@@ -72,40 +72,12 @@ INSTANT_US = {
 DUREE_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.DUREE.items()}
 INSTANT_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.INSTANT.items()}
 
-TELECHARGES = [0]
 
-
-def lire(url, nom):
-    chemin = os.path.join(CACHE, nom)
-    if not os.path.exists(chemin):
-        os.makedirs(CACHE, exist_ok=True)
-        req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'identity'})
-        contenu = b'{}'
-        for essai in range(6):
-            try:
-                with urllib.request.urlopen(req, timeout=90) as r:
-                    contenu = r.read()
-                break
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    break
-                if e.code in (429, 503) and essai < 5:
-                    time.sleep(30 * (essai + 1))
-                    continue
-                raise
-            except (urllib.error.URLError, TimeoutError, ConnectionError):
-                if essai < 5:
-                    time.sleep(15 * (essai + 1))
-                    continue
-                raise
-        open(chemin, 'wb').write(contenu)
-        TELECHARGES[0] += 1
-        if TELECHARGES[0] % 100 == 0:
-            print(f'{TELECHARGES[0]} sociétés lues ({time.strftime("%H:%M:%S")})', flush=True)
-        time.sleep(0.15)  # sous la limite d'EDGAR (10 demandes par seconde)
+def lire_archive(archive, cik):
+    """Les « companyfacts » d'une société ; vide si elle n'a rien déposé de balisé."""
     try:
-        return json.load(open(chemin))
-    except ValueError:
+        return json.loads(archive.read(f'CIK{cik:010d}.json'))
+    except KeyError:
         return {}
 
 
@@ -185,12 +157,13 @@ def grandeurs_societe(faits, devise, duree_map, instant_map):
 
 def main():
     essai = [s.strip().upper() for s in os.environ.get('ESSAI', '').split(',') if s.strip()]
-    bourse = lire('https://www.sec.gov/files/company_tickers_exchange.json', 'company_tickers_exchange.json')
+    bourse = cotees()
+    archive = zipfile.ZipFile(telecharger(ARCHIVE, 'companyfacts.zip'))
     chemin_us = os.path.join(RACINE, 'comptes-us.json')
     us = json.load(open(chemin_us))
     deja = {s.get('cik') for s in us['societes'].values()} | {s.get('ancien_cik') for s in us['societes'].values()}
     candidats = {}
-    for cik, nom, symbole, place in bourse['data']:
+    for cik, nom, symbole, place in bourse:
         if place not in BOURSES or cik in deja or cik in candidats:
             continue
         if essai and symbole not in essai:
@@ -203,7 +176,7 @@ def main():
     i_actions = colonnes.index('actions_m')
     sortie, devises, tout = {}, {}, {}  # tout : tous les exercices lus, pour l'historique
     for cik, (symbole, nom, place) in candidats.items():
-        donnees = lire(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json', f'companyfacts-{cik}.json')
+        donnees = lire_archive(archive, cik)
         faits_ifrs = donnees.get('facts', {}).get('ifrs-full', {})
         faits_us = donnees.get('facts', {}).get('us-gaap', {})
         if faits_ifrs:
@@ -214,7 +187,7 @@ def main():
             continue
         devise = devise_des_comptes(faits)
         if not devise or (faits is faits_us and devise == 'USD'):
-            continue  # une société américaine que les frames n'ont pas lue : ce n'est pas l'objet de ce script
+            continue  # une société américaine sans comptes annuels lisibles : ce n'est pas l'objet de ce script
         lus = grandeurs_societe(faits, devise, duree, instant)
         if len(lus) < 2:
             continue
@@ -237,7 +210,7 @@ def main():
     ecrire_historique(RACINE, colonnes, dict(json.load(open(chemin_h))['societes'], **tout))
     us['societes'].update(sortie)
     us['societes'] = dict(sorted(us['societes'].items()))
-    us['source'] = 'SEC EDGAR, comptes annuels publics (10-K ; 20-F et 40-F des sociétés étrangères), frames XBRL et companyfacts'
+    us['source'] = 'SEC EDGAR, comptes annuels publics (10-K ; 20-F et 40-F des sociétés étrangères), companyfacts XBRL'
     with open(chemin_us, 'w') as f:
         json.dump(us, f, ensure_ascii=False, separators=(',', ':'))
     # les manques : une société trouvée ici n'est plus « sans comptes »

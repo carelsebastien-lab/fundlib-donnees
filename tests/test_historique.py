@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import sys
+import zipfile
 
 import pytest
 
@@ -12,7 +13,6 @@ sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, 'edgar'))
 import comptes_communs as communs  # noqa: E402
 import construire_comptes_etrangers as etr  # noqa: E402
-import construire_comptes_us as us  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location('decouper_historique', os.path.join(RACINE, 'historique', 'decouper.py'))
 h = importlib.util.module_from_spec(_spec)
@@ -104,44 +104,16 @@ def test_une_ligne_sans_aucun_chiffre_n_est_pas_un_exercice(tmp_path, monkeypatc
     assert set(e) == {'AAA'} and len(e['AAA']['exercices']) == 1
 
 
-def frames_de(annees):
-    """Une société qui publie `annees`, chiffre d'affaires et flux en hausse d'un million par an ; rien d'autre."""
-    def faits(e, unite, periode):
-        an = int(periode[2:6])
-        if periode.endswith('I') or an not in annees:
-            return []
-        v = {'Revenues': 100, 'NetIncomeLoss': 10, 'NetCashProvidedByUsedInOperatingActivities': 20, 'PaymentsToAcquirePropertyPlantAndEquipment': 5}.get(e)
-        return [] if v is None else [{'cik': 1, 'val': (v + an - 2008) * 1e6, 'end': f'{an}-12-31', 'entityName': 'AAA INC'}]
-    return faits
-
-
-def test_edgar_six_exercices_publies_tous_dans_l_historique(tmp_path, monkeypatch):
-    monkeypatch.setattr(us, 'frame', frames_de(range(2008, 2026)))
-    monkeypatch.setattr(us, 'lire', lambda url, nom: {'data': [[1, 'AAA Inc', 'AAA', 'NYSE']]})
-    monkeypatch.setattr(us, 'RACINE', str(tmp_path))
-    monkeypatch.setattr(us, 'AN', 2026)
-    monkeypatch.setattr(us, 'ANNEES', list(range(2008, 2027)))
-    us.main()
-    publie = json.load(open(tmp_path / 'comptes-us.json'))
-    tout = json.load(open(communs.chemin_historique(str(tmp_path))))
-    i = {c: k for k, c in enumerate(publie['colonnes'])}
-    p, t = publie['societes']['AAA']['exercices'], tout['societes']['AAA']['exercices']
-    assert [l[0][:4] for l in p] == ['2020', '2021', '2022', '2023', '2024', '2025']
-    assert [l[0][:4] for l in t] == [str(a) for a in range(2008, 2026)] and t[-6:] == p
-    # les montants de l'exercice, en millions, en fin de ligne ; le flux de trésorerie libre est le flux moins les investissements
-    assert publie['colonnes'][-2:] == communs.RESULTATS == ['ca_m', 'fcf_m']
-    assert (t[0][i['ca_m']], t[0][i['fcf_m']], t[0][i['net_m']]) == (100.0, 15.0, 10.0)
-    assert t[0][i['croissance']] is None and t[1][i['croissance']] == 0.01  # le premier exercice lu n'a pas de précédent
-
-
 def test_societes_etrangeres_ajoutees_a_l_historique(tmp_path, monkeypatch):
     def serie(v):
         return {'units': {'EUR': [{'form': '20-F', 'start': f'{a}-01-01', 'end': f'{a}-12-31', 'val': v * 1e6 + a} for a in range(2016, 2026)]}}
     faits = {'Revenue': serie(100), 'ProfitLoss': serie(10)}
 
-    def lire(url, nom):
-        return {'facts': {'ifrs-full': faits}} if 'companyfacts' in url else {'data': [[1, 'AAA Inc', 'AAA', 'NYSE'], [2, 'BBB NV', 'BBB', 'Nasdaq']]}
-    monkeypatch.setattr(etr, 'lire', lire)
+    archive = tmp_path / 'companyfacts.zip'
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr('CIK0000000002.json', json.dumps({'facts': {'ifrs-full': faits}}))
+    monkeypatch.setattr(etr, 'telecharger', lambda url, nom: str(archive))
+    monkeypatch.setattr(etr, 'cotees', lambda: [[1, 'AAA Inc', 'AAA', 'NYSE'], [2, 'BBB NV', 'BBB', 'Nasdaq'], [3, 'CCC NV', 'CCC', 'NYSE']])
     monkeypatch.setattr(etr, 'RACINE', str(tmp_path))
     monkeypatch.delenv('ESSAI', raising=False)
     colonnes = json.load(open(os.path.join(RACINE, 'comptes-us.json')))['colonnes']

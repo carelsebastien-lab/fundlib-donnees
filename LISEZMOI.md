@@ -6,7 +6,7 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   Colonnes : fin d'exercice, ROIC, ROE, marge nette, marge brute, marge EBITDA,
   marge de flux de trésorerie libre, croissance du chiffre d'affaires, dette ÷ capitaux propres
   (loyers compris), liquidité courante, dilution, distribution.
-- Source : SEC EDGAR, comptes annuels publics (10-K), données XBRL « frames ».
+- Source : SEC EDGAR, comptes annuels publics (10-K), données XBRL « companyfacts ».
 - `historique-paquets/00.json` à `63.json` (24/12/2026) : tous les exercices lus, et pas seulement les six derniers (les comptes
   balisés commencent en 2009 pour les plus grandes sociétés américaines, en 2010 ou 2011 pour les autres). Un paquet porte
   environ 90 sociétés, rangées comme dans `analyses-paquets/` : l'appli demande un numéro, jamais le symbole de la société
@@ -21,12 +21,17 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - `fiches-us.json` : fiche d'identité de chaque société (présentation en français, création, siège, salariés, secteur, site).
   Sources : Wikidata (données libres, CC0) et, à défaut, le siège déclaré à EDGAR.
 - Mise à jour : chaque trimestre, par `edgar/construire_comptes_us.py`.
-- Le bilan est lu à la date de clôture de l'exercice. Quand cette date ne porte aucun total du bilan (exercices de 52 ou
-  53 semaines, balisés parfois à un jour voisin), les postes d'**une** date voisine (10 jours au plus) sont repris
-  seulement si les deux dates ont deux postes communs non nuls de même valeur, pris dans deux groupes différents (la
-  dette, les loyers, la trésorerie…) et de valeurs différentes, ou un seul qui n'est pas un compte rond
-  (multiple d'un million) et pèse au moins 1 % de l'actif courant : la preuve que c'est le même bilan (12/12/2026).
-  Chaque bilan ainsi réuni est écrit dans le journal du robot (« bilan réuni »).
+- Lecture des comptes américains, depuis le 24/12/2026 (`edgar/faits_annuels.py`) : rapport par rapport, dans l'archive que la SEC
+  refait chaque nuit (« companyfacts.zip », 1,4 Go, une seule demande ; trois minutes de calcul). Les « frames » lues avant donnent la
+  dernière valeur déposée quel que soit le document : une circulaire d'assemblée ou un trimestre pouvait remplacer un chiffre annuel.
+  - Seuls les rapports annuels comptent (10-K, 20-F, 40-F et leurs corrections). Le dernier déposé l'emporte, retraitements compris.
+  - Le chiffre d'affaires est choisi sur preuve : l'étiquette égale au total que redonne le compte de résultat du même rapport, puis celle
+    que confirment les autres exercices. Sans preuve, la case reste vide.
+  - Une croissance se mesure entre deux années d'un même rapport.
+  - Un rapport qui se trompe d'échelle (mille fois trop), ou qui porte les comptes d'une filiale, est écarté.
+  - Une fusion où l'acquise prend la place de l'acquéreur (Johnson Controls et Tyco, Aphria et Tilray) : seuls restent les comptes de
+    l'entreprise qui continue. Un changement de numéro à la SEC : les années de l'ancien numéro sont reprises, sur preuve (`suite_de`).
+  - Les fonds cotés (or, pétrole, devises) n'ont pas de comptes de société : ils n'y sont pas.
 - Pas de ROIC quand les capitaux propres ne sont pas lus (aux États-Unis comme en Europe) : ils comptaient pour zéro
   avant le 12/12/2026.
 - Sociétés étrangères cotées à New York (11/12/2026) : celles qui déposent un rapport 20-F ou 40-F (ASML, TSMC, Novo

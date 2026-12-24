@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
@@ -47,10 +47,16 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           # les fichiers tout juste préparés remplacent ceux du dépôt, même si une autre préparation a publié entre-temps
           mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv /tmp/sortie/
-          git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/sortie/*.json /tmp/sortie/*.tsv .
-          # l'historique : les paquets portent aussi les sociétés européennes, donc rangés sur la dernière version du dépôt
-          python3 historique/decouper.py us
-          git add comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv historique-paquets
-          git diff --cached --quiet || git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
-          git push origin HEAD:main
+          for essai in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/sortie/*.json /tmp/sortie/*.tsv .
+            # l'historique : les paquets portent aussi les sociétés européennes, donc rangés sur la dernière version du dépôt.
+            # S'il se vidait, les paquets publiés restent ; les comptes, eux, sont publiés
+            python3 historique/decouper.py us || echo "::warning::l'historique américain n'a pas été rangé"
+            git add comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv historique-paquets
+            git diff --cached --quiet && exit 0
+            git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
+            git push origin HEAD:main && exit 0
+            sleep 20
+          done
+          exit 1
