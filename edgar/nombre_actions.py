@@ -57,6 +57,18 @@ def depots(companyfacts):
     return res
 
 
+def meme_societe(d, rapport):
+    """Ce rapport, rangé sous une autre société, est-il bien celui de la société dont voici les rapports (d) ? Au moins deux résultats nets
+    d'une même période y sont les mêmes, et la plupart. Une société dépose aussi les rapports de filiales, qui n'ont pas ses chiffres."""
+    connus = {}
+    for x in d.values():
+        for k, v in x['faits'].items():
+            if k[0] in NETS:
+                connus.setdefault(k, set()).add(v)
+    communs = [any(egal(v, w) for w in connus[k]) for k, v in rapport['faits'].items() if k in connus]
+    return sum(communs) >= 2 and sum(communs) > len(communs) / 2
+
+
 def valeur(rapport, etiquettes, debut, fin):
     return next((rapport['faits'][e, debut, fin] for e in etiquettes if (e, debut, fin) in rapport['faits']), None)
 

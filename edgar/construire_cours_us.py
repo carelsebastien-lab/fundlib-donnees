@@ -209,16 +209,53 @@ def per(d, societe, cloture, serie, voisines=()):
 
 # --- Toutes les sociétés ------------------------------------------------------------------------------------------------
 
-def _ouvrir(chemin):
-    global _ZIP
-    _ZIP = zipfile.ZipFile(chemin)
+def numeros(v):
+    """Les numéros d'une société à la SEC : celui d'aujourd'hui, et l'ancien où sont encore ses comptes (Enviri, ExxonMobil)."""
+    return [n for n in (v['cik'], v.get('ancien_cik')) if n]
 
 
-def _lire(cik):
-    try:
-        return cik, na.depots(json.loads(_ZIP.read(f'CIK{cik:010d}.json')))
-    except KeyError:
-        return cik, {}
+_DEPOSANT = re.compile(rb'"accn": ?"(\d{10})-')
+
+
+def _ouvrir(chemin, voulus=()):
+    global _ZIP, _VOULUS
+    _ZIP, _VOULUS = zipfile.ZipFile(chemin), voulus
+
+
+def _deposants(nom):
+    """(numéro de ce fichier de l'archive, les autres sociétés voulues qui ont déposé un des rapports qu'il porte)."""
+    cik = int(nom[3:13])
+    return cik, {int(x) for x in set(_DEPOSANT.findall(_ZIP.read(nom)))} & _VOULUS - {cik}
+
+
+def _lire(demande):
+    """(société, rapports) : ceux de ses numéros, puis ceux qu'elle a déposés et que l'archive range sous une autre, preuve à l'appui."""
+    cik, siens, ailleurs = demande
+    d = {}
+    for n in siens + ailleurs:
+        try:
+            lus = na.depots(json.loads(_ZIP.read(f'CIK{n:010d}.json')))
+        except KeyError:
+            continue
+        if n not in siens:
+            lus = {a: x for a, x in lus.items() if int(a[:10]) in siens and na.meme_societe(d, x)}
+        d = {**lus, **d}
+    return cik, d
+
+
+def lire_societes(chemin, demandes):
+    """(société, na.depots de tous ses rapports) pour chacune. demandes : {société: ses numéros}.
+
+    Un rapport commun à une société et à ses filiales n'est rangé que sous l'une d'elles : ceux de NextEra de juillet et d'octobre 2026 sont chez
+    Florida Power & Light. Le début du numéro d'un rapport dit souvent qui l'a déposé : toute l'archive est donc parcourue (une minute)."""
+    voulus, ailleurs = frozenset(n for l in demandes.values() for n in l), {}
+    noms = [n for n in zipfile.ZipFile(chemin).namelist() if re.fullmatch(r'CIK\d{10}\.json', n)]
+    with ProcessPoolExecutor(initializer=_ouvrir, initargs=(chemin, voulus)) as ex:
+        for cik, trouves in ex.map(_deposants, noms, chunksize=100):
+            for x in trouves:
+                ailleurs.setdefault(x, set()).add(cik)
+        lots = [(c, l, sorted({x for n in l for x in ailleurs.get(n, ())} - set(l))) for c, l in sorted(demandes.items())]
+        yield from ex.map(_lire, lots, chunksize=50)
 
 
 def cours_des_societes(comptes, series, aujourdhui, relus):
@@ -228,7 +265,7 @@ def cours_des_societes(comptes, series, aujourdhui, relus):
     i_fin, i_net = comptes['colonnes'].index('fin_exercice'), comptes['colonnes'].index('net_m')
     for principal, v in comptes['societes'].items():
         derniere = v['exercices'][-1]
-        societe = {'symbole': principal, 'nom': v['nom'], 'cik': v['cik'], 'faits': v.get('ancien_cik') or v['cik'], 'etranger': v.get('etranger') or v['devise'] != 'USD',
+        societe = {'symbole': principal, 'nom': v['nom'], 'cik': v['cik'], 'numeros': numeros(v), 'etranger': v.get('etranger') or v['devise'] != 'USD',
                    'fin': derniere[i_fin], 'net': derniere[i_net] * 1e6 if derniere[i_net] is not None else None}
         for symbole in [principal] + [x for x in v.get('autres', []) if est_action(principal, x)]:
             serie = px.sans_aberrants(series.get(px.cle(symbole), []))
@@ -293,11 +330,11 @@ def main(aujourdhui=None):
     for symbole, (societe, cloture, _) in trouves.items():
         freres.setdefault(societe['symbole'], {})[symbole] = cloture.cours
         if not societe['etranger']:
-            par_cik.setdefault(societe['faits'], []).append(symbole)
+            par_cik.setdefault(societe['cik'], []).append(symbole)
     resultat = {s: [c.seance, c.cours, None, None] for s, (_, c, _) in trouves.items()}
     sans_cap, sans_per = ({s: 'comptes étrangers (20-F, 40-F)' for s, (x, _, _) in trouves.items() if x['etranger']} for _ in range(2))
-    with ProcessPoolExecutor(initializer=_ouvrir, initargs=(archive(),)) as ex:
-        for cik, d in ex.map(_lire, sorted(par_cik), chunksize=50):
+    if par_cik:
+        for cik, d in lire_societes(archive(), {c: trouves[l[0]][0]['numeros'] for c, l in par_cik.items()}):
             for symbole in par_cik[cik]:
                 societe, cloture, serie = trouves[symbole]
                 if certificat(cloture, d):

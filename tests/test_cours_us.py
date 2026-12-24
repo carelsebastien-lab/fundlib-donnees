@@ -7,6 +7,7 @@ import gzip
 import json
 import os
 import sys
+import tempfile
 import urllib.error
 import zipfile
 from datetime import date
@@ -183,6 +184,42 @@ def test_anciens_noms_illisibles_le_robot_continue(monkeypatch, capsys):
         raise urllib.error.HTTPError('x', 403, 'Forbidden', {}, None)
     monkeypatch.setattr(robot, 'fichier', refuse)
     assert robot.anciens_noms(21344) == [] and '403' in capsys.readouterr().out
+
+
+# --- Les rapports d'une société ------------------------------------------------------------------------------------------
+
+def rapports(symbole, faits=None):
+    """Tous les rapports d'une société dans l'archive figée, comme le robot les réunit."""
+    with tempfile.TemporaryDirectory() as dossier:
+        chemin = os.path.join(dossier, 'companyfacts.zip')
+        with zipfile.ZipFile(chemin, 'w') as z:
+            for cik, d in (faits or CAS['faits']).items():
+                z.writestr(f'CIK{int(cik):010d}.json', json.dumps(d))
+        numeros = robot.numeros(CAS['comptes']['societes'][symbole])
+        (_, d), = robot.lire_societes(chemin, {numeros[0]: numeros})
+    return d
+
+
+def test_les_deux_numeros_d_une_societe(tout):
+    """Enviri : ses comptes sont sous l'ancien numéro, ses rapports d'après la scission sous le nouveau, avec trois fois moins d'actions."""
+    _, s = tout
+    assert na.nombre(rapports('NVRI'), na.dernier(rapports('NVRI'), '2026-11-27'), '2026-11-27')[:2] == (28192502, '2026-10-30')
+    assert s['NVRI']['capitalisation_m'] == round(s['NVRI']['cours'] * 28.192502, 1) and s['NVRI']['per'] is None
+    assert s['XOM']['capitalisation_m'] > 600000
+
+
+def test_un_rapport_range_sous_une_filiale(tout):
+    """NextEra : ses rapports de juillet et d'octobre 2026, communs avec Florida Power & Light, ne sont dans l'archive que sous celle-ci."""
+    _, s = tout
+    assert na.dernier(rapports('NEE'), '2026-11-27').startswith('0000753308-26')
+    assert s['NEE']['capitalisation_m'] == round(s['NEE']['cours'] * 2097.306049, 1)
+
+
+def test_le_rapport_d_une_filiale_n_est_pas_celui_de_la_societe():
+    """Ameriprise dépose aussi, avec son propre numéro, les rapports d'une filiale de 100 000 actions : aucun chiffre commun avec les siens."""
+    d = rapports('AMP')
+    assert {na.page_de_garde(x)[0] for x in d.values() if na.page_de_garde(x)}.isdisjoint({100000}) and len(d) >= 5
+    assert any(int(f['accn'][:10]) == 820027 for f in CAS['faits']['727892']['facts']['dei'][na.GARDE]['units']['shares'])
 
 
 # --- La capitalisation et le PER ----------------------------------------------------------------------------------------
