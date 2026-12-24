@@ -11,7 +11,9 @@ faux est pire qu'une case vide : la capitalisation et le PER restent vides au pr
 - Les autres catégories d'actions (GOOG, HEI-A) ont leur ligne, avec leur propre cours.
 - Certificats (ADR, ADS), comptes en devise ou aux normes étrangères : le cours seul.
 - Le nombre d'actions est celui du dernier rapport, confirmé par un second chemin ; voir nombre_actions.py.
-- Une division d'actions depuis les comptes se lit dans les rapports ; après le dernier rapport, un saut du cours vide les deux cases.
+- Une division d'actions depuis les comptes se lit dans les rapports ; après le compte d'actions, un saut du cours vide les deux cases.
+- Pas de capitalisation après une fusion payée en actions que ce compte ne contient pas (evenements_sec.py : index trimestriels et liste des
+  dépôts de la SEC), ni quand plus d'un quart de la société est hors des actions cotées. Sans réponse de la SEC, rien n'est remplacé.
 
     python3 edgar/construire_cours_us.py                  # télécharge ce qui manque dans .cache/
     python3 edgar/construire_cours_us.py dossier_cache    # sans internet : seulement les fichiers de ce dossier
@@ -134,8 +136,8 @@ def deposants_de_fusion(ciks, seance):
 # --- Le cours d'une société ---------------------------------------------------------------------------------------------
 
 def titre_de(symbole, societe, serie, relus):
-    """(la série sous le bon titre, None), ou (None, raison) ; `titre` y devient « certificat », « action » (le nom le dit) ou « titre ». Une clôture sous un titre que rien ne relie à la société
-    n'est pas la sienne ; les autres clôtures du symbole restent dans la série complète, pour y voir une division."""
+    """(la série sous le bon titre, None), ou (None, raison) ; `titre` y devient « certificat », « action » (le nom le dit) ou « titre ».
+    Une clôture sous un titre que rien ne relie à la société n'est pas la sienne ; les autres clôtures du symbole restent dans la série complète, pour y voir une division."""
     if preference(symbole):
         return None, 'action de préférence ou bon'
     bons, genres = [], set()

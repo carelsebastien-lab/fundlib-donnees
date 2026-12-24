@@ -743,7 +743,7 @@ def test_le_workflow():
     texte = open(chemin, encoding='utf-8').read()
     assert "REFAIRE: ${{ github.event_name == 'push' && '1' || '' }}" in texte and "FORCER: ${{ inputs.forcer && '1' || '' }}" in texte
     assert 'secrets.EDGAR_UA' in texte and '@gmail' not in texte and texte.index('pytest') < texte.index('run: python3 edgar/construire_cours_us.py\n')
-    for chemin in ('edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/titres-relus.tsv', 'tests/test_cours_us.py'):
+    for chemin in ('edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/evenements_sec.py', 'edgar/titres-relus.tsv', 'tests/test_cours_us.py'):
         assert chemin in texte and os.path.exists(os.path.join(os.path.dirname(ICI), chemin))
 
 

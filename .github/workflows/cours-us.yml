@@ -14,7 +14,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/titres-relus.tsv']
+    paths: ['edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/evenements_sec.py', 'edgar/titres-relus.tsv']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
