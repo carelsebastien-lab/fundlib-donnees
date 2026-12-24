@@ -26,6 +26,8 @@ def societe(nom, annees, **anciens):
     faits = {}
     for a, postes in annees.items():
         for e, v in postes.items():
+            if v is None:
+                continue
             faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
                 {'start': f'{a}-01-01', 'end': f'{a}-12-31', 'val': v * M, 'accn': f'{nom}-{a}', 'form': '10-K', 'filed': f'{a + 1}-02-15'})
     return {'entityName': nom, 'facts': {'us-gaap': faits}}
@@ -119,6 +121,43 @@ def test_la_dette_totale_quand_la_part_a_long_terme_n_est_pas_balisee(tmp_path, 
     assert p['EXC']['2025-12-31']['dette_fin_m'] > 49000 and p['EXC']['2025-12-31']['dette'] > 1.5
 
 
+@pytest.mark.parametrize('symbole, fin, dette', [
+    ('PYPL', '2025-12-31', 11476.0),     # PayPal : la part à moins d'un an n'est que dans le total
+    ('NFLX', '2019-12-31', 14759.26),    # Netflix : le total comprend les intérêts à venir (20 723)
+    ('NFLX', '2020-12-31', 16308.973),
+    ('TSLA', '2025-12-31', 8376.0),      # Tesla : « LongTermDebt » n'est que la part à plus d'un an
+    ('GGG', '2025-12-26', None),         # Graco : seule la part à moins d'un an est balisée (1,6)
+    ('PPC', '2021-12-26', 3191.161),     # Pilgrim's Pride : le total, crédit-bail compris, sous une étiquette moins courante
+    ('NNN', '2025-12-31', 4472.324),     # NNN REIT : une étiquette moins courante, NotesPayable
+    ('OPRT', '2025-12-31', None),        # Oportun : la dette lue (268) n'explique pas les intérêts payés (195)
+    ('GM', '2025-12-31', None),          # General Motors : des intérêts payés, aucune dette balisée ; ce n'est pas zéro
+    ('RS', '2022-12-31', 1659.6),        # Reliance : le total de tous les emprunts (1 139 à plus d'un an)
+    ('GE2016', '2016-12-31', 135794.0),  # General Electric : les emprunts à court terme ne comptent qu'une fois
+    ('VSTM', '2017-12-31', 14.828),      # Verastem : 15 000 millions au total, une erreur d'échelle
+    ('TNL', '2014-12-31', 5053.0),       # Wyndham : les obligations seules, 2 423
+    ('ANET', '2025-12-31', 0.0),         # Arista : ni dette ni intérêts
+])
+def test_la_dette_lue_entiere_ou_laissee_vide(symbole, fin, dette):
+    lignes = us.lignes_societe(us.fa.lire_exercices(us.fa.rapports(CAS[symbole])))
+    l = next(dict(zip(us.COLONNES, l)) for l in lignes if l[0] == fin)
+    assert l['dette_fin_m'] == dette
+    if dette is None:
+        assert l['dette'] is l['roic'] is l[us.COUVERTURE[0]] is None
+
+
+def test_la_caisse_d_une_chambre_de_compensation_n_est_pas_sa_tresorerie():
+    # Intercontinental Exchange : en 2021, seule la trésorerie avec les dépôts de garantie de ses clients est balisée
+    lignes = [dict(zip(us.COLONNES, l)) for l in us.lignes_societe(us.fa.lire_exercices(us.fa.rapports(CAS['ICE'])))]
+    assert {l['fin_exercice'][:4]: l['treso_m'] for l in lignes}['2021'] is None and lignes[-1]['treso_m'] == 837.0
+
+
+def test_une_ligne_de_credit_n_est_qu_une_partie_de_la_dette():
+    x = {'fin': '2025-12-31', 'rang': 2025, 'croissance': None, 'actions_avant': None, 'preuve_ca': 3,
+         'v': {'ca': 100 * M, 'net': 5 * M, 'dette_lt': 10 * M, 'dette_totale': 60 * M, 'emprunts_ct': 2 * M},
+         'etiquettes': {'dette_lt': 'LongTermLineOfCredit', 'dette_totale': 'LongTermDebt'}}
+    assert dict(zip(us.COLONNES, us.lignes_societe([x])[0]))['dette_fin_m'] == 62.0
+
+
 def test_la_croissance_sur_cinq_ans_ne_melange_pas_deux_perimetres(tmp_path, monkeypatch):
     # une activité vendue en 2023 : 2022 republié à 60 ; chaque croissance se mesure dans un seul rapport (+10 % par an)
     v = lambda ca: {'Revenues': ca, 'NetIncomeLoss': 5}
@@ -145,6 +184,16 @@ def test_des_comptes_qui_se_vident_ne_remplacent_rien(tmp_path, monkeypatch, cap
     with pytest.raises(SystemExit):
         us.main()
     assert (tmp_path / 'comptes-us.json').read_bytes() == avant and '9 sociétés au lieu de 10' in capsys.readouterr().out
+    # autant de sociétés, mais le résultat net d'une sur dix en moins
+    with zipfile.ZipFile(tmp_path / 'cache' / 'companyfacts.zip', 'w') as z:
+        for i in range(1, 11):
+            z.writestr(f'CIK{i:010d}.json', json.dumps(societe(f'S{i}', {2025: {**v, 'NetIncomeLoss': None} if i == 1 else v})))
+    with pytest.raises(SystemExit):
+        us.main()
+    assert (tmp_path / 'comptes-us.json').read_bytes() == avant and 'net_m rempli à 90% au lieu de 100%' in capsys.readouterr().out
+    with zipfile.ZipFile(tmp_path / 'cache' / 'companyfacts.zip', 'w') as z:
+        for i in range(1, 10):
+            z.writestr(f'CIK{i:010d}.json', json.dumps(societe(f'S{i}', {2025: v})))
     monkeypatch.setenv('FORCER', '1')
     us.main()
     assert len(json.loads((tmp_path / 'comptes-us.json').read_text())['societes']) == 9

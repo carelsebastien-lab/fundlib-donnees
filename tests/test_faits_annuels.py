@@ -1,7 +1,7 @@
 """La lecture des comptes annuels américains, rapport par rapport (edgar/faits_annuels.py).
 
 Les cas nommés viennent des données de la SEC du 24/12/2026 (tests/donnees/companyfacts-cas.json.gz : rapports annuels et circulaires
-d'assemblée d'une quarantaine de sociétés, réduits aux étiquettes lues) ; les montants attendus sont ceux de leurs rapports, en millions de dollars."""
+d'assemblée d'une soixantaine de sociétés, réduits aux étiquettes lues) ; les montants attendus sont ceux de leurs rapports, en millions de dollars."""
 import functools
 import gzip
 import json
@@ -64,6 +64,11 @@ def ventes_de(raps):
     ('MO', '2021-12-31', 21111.0, 2475.0),    # … y compris les années où leur montant n'est pas balisé
     ('FCX', '2025-12-31', 25915.0, 2204.0),   # Freeport : 4 152 avec les minoritaires
     ('IBKR', '2025-12-31', 6205.0, 984.0),    # Interactive Brokers : 4 357 avec les minoritaires
+    ('ARES', '2025-12-31', 5601.5, 527.4),    # Ares : avant impôt + charges - produits hors exploitation ; « Revenues » n'en est qu'une partie
+    ('BKV', '2025-12-31', 1530.6, 179.2),     # deux totaux d'accord, contre une étiquette démentie les autres années (1 140,8)
+    ('PM', '2014-12-31', 29767.0, 7493.0),    # Philip Morris : 80 106 avec les droits d'accise
+    ('ALLY', '2015-12-31', 4861.0, 1289.0),   # Ally : le résultat des actions ordinaires est négatif, le résultat net ne l'est pas
+    ('FCX2019', '2019-12-31', 14402.0, -239.0),  # Freeport : les minoritaires balisés avec le signe contraire
     ('SEAT', '2025-12-31', 450.5, -292.2),    # Vivid Seats : +806 sous l'étiquette du groupe, pour une perte de 721 au total
 ])
 def test_les_ventes_et_le_resultat_net_du_rapport(symbole, fin, ventes, net):
@@ -232,9 +237,28 @@ def test_le_bilan_vient_d_un_rapport_qui_porte_ce_bilan():
     assert (v['tresorerie'] + v['placements']) / M == 43210
 
 
+    # Marsh : une note sectorielle d'un rapport plus récent n'a que l'actif, sur un autre périmètre
+    v = lire('MRSH')['2021-12-31']['v']
+    assert (v['goodwill'] + v['incorporels']) / M == 19127 and v['passif_total'] == 34388 * M
+
+
+def test_la_tresorerie_et_les_placements_publies_a_part():
+    assert lire('F')['2014-12-31']['v']['treso_et_placements'] == 31150 * M  # Ford : les deux ensemble, dans un rapport plus récent
+    v = lire('MMM')['2020-12-31']['v']  # 3M : un rapport plus récent n'a que les placements
+    assert (v['tresorerie'] + v['placements']) / M == 5038
+
+
+def test_des_capitaux_propres_negatifs_sans_minoritaires():
+    assert lire('QUAD')['2025-12-31']['v']['capitaux_propres'] == 128600000  # Quad : -59,5 sous l'étiquette du groupe
+    assert lire('MAS')['2025-12-31']['v']['capitaux_propres'] == -185 * M    # Masco : de vrais minoritaires, donc bien négatifs
+
+
 def test_le_nombre_d_actions_a_la_bonne_echelle():
     # McDonald's balise 716,4 au lieu de 716 400 000 ; le bénéfice par action le montre
     assert round(lire('MCD')['2025-12-31']['v']['actions'] / M, 1) == 716.4
+    postes = lambda actions: {'EarningsPerShareBasic': 2.0, 'WeightedAverageNumberOfSharesOutstandingBasic': actions}
+    assert fa.nombre_d_actions(postes(50000), 100 * M) == 50 * M
+    assert fa.nombre_d_actions(postes(35000), 100 * M) == 35000  # 1 429 fois : ce n'est pas une affaire d'échelle
 
 
 # --- La même société sous un ancien numéro --------------------------------------------------------------------------------
@@ -265,6 +289,12 @@ def test_un_ancien_numero_d_une_autre_activite_ou_sans_annee_de_plus_n_est_pas_r
     # Kraft Heinz et Kraft : deux années identiques, mais le premier exercice commun est celui d'une autre entreprise
     kraft_heinz = exercices(a2014=(10922, 657, 7336), a2015=(18338, 634, 57871), a2016=(26300, 3596, 57460))
     assert not fa.suite_de(kraft_heinz, exercices(a2013=(18218, 2715, 5187), a2014=(18205, 1043, 4365), a2015=(18338, 634, 57871), a2016=(26300, 3596, 57460)), False)
+
+
+def test_une_filiale_qui_publie_encore_ne_remplace_pas_sa_mere():
+    # Norwegian Cruise Line et sa filiale NCL Corporation (623,7 en 2025, -122,7 en 2023)
+    x = lire('NCLH', 'NCL')
+    assert [round(x[f'{a}-12-31']['v']['net'] / M, 1) for a in (2023, 2024, 2025)] == [166.2, 910.3, 423.2]
 
 
 def test_bunge_continue_sous_un_nouveau_numero():

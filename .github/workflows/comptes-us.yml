@@ -5,6 +5,11 @@ on:
     # le 20 de février, mai, août et novembre, 4 h 17 (UTC) : après la saison des rapports
     - cron: '17 4 20 2,5,8,11 *'
   workflow_dispatch:
+    inputs:
+      forcer:
+        description: 'Remplacer les comptes même si des cases se vident (après lecture du message)'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
@@ -28,6 +33,7 @@ jobs:
       - name: Préparer comptes-us.json
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          FORCER: ${{ inputs.forcer && '1' || '' }}
         run: python3 edgar/construire_comptes_us.py
       - name: Ajouter les sociétés étrangères cotées à New York (rapports 20-F et 40-F)
         env:

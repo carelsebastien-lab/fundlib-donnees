@@ -130,8 +130,28 @@ def _lire_lot(ciks):
 
 # --- Calculer ------------------------------------------------------------------------------------------------------------
 
+DETTE_ENTIERE = ('LongTermDebt', 'DebtInstrumentCarryingAmount')  # part à moins d'un an comprise
+
+
+def emprunts_a_court_terme(v):
+    return v('emprunts_ct') if v('emprunts_ct') is not None else (v('papier_commercial') or 0) + (v('autres_emprunts_ct') or 0)
+
+
+def totaux_de_dette_dementis(exos):
+    """Les étiquettes de dette totale qui, un autre exercice, dépassent la dette à long terme et tous les emprunts à court terme connus :
+    la société y met autre chose, comme les intérêts à venir (Netflix, Roblox)."""
+    res = set()
+    for x in exos:
+        v = x['v'].get
+        court = (v('dette_ct') or 0) + emprunts_a_court_terme(v)
+        if v('dette_lt') and v('dette_totale') and court and v('dette_totale') > 1.08 * (v('dette_lt') + court):
+            res.add(x['etiquettes']['dette_totale'])
+    return res
+
+
 def lignes_societe(exos):
     """Une ligne de COLONNES par exercice (fa.lire_exercices)."""
+    dementis = totaux_de_dette_dementis(exos)
     serie, facteurs = {}, {}
     for x in exos:
         v = x['v'].get
@@ -143,21 +163,50 @@ def lignes_societe(exos):
         an, v = x['rang'], x['v'].get
         ca, net, expl, cp, fcf = v('ca'), v('net'), v('exploitation'), v('capitaux_propres'), serie[an]['fcf']
         brut = v('brut') if v('brut') is not None else (ca - v('cout_ventes') if ca is not None and v('cout_ventes') is not None else None)
+        dettes = v('dettes_totales')
+        if dettes is None and v('passif_total') is not None and v('capitaux_totaux') is not None:
+            dettes = v('passif_total') - v('capitaux_totaux')
+        courte = emprunts_a_court_terme(v)
+        totale, part_ct = v('dette_totale') or 0, v('dette_ct') or 0
         if v('dette_lt') is not None:
-            longue = v('dette_lt') + (v('dette_ct') or 0)
+            longue = v('dette_lt') + part_ct
             if x['etiquettes']['dette_lt'] in ('LongTermLineOfCredit', 'LongTermNotesPayable'):
-                longue = max(longue, v('dette_totale') or 0)  # une partie de la dette seulement
+                longue = max(longue, totale)  # une partie de la dette seulement
+            elif v('dette_ct') is None and x['etiquettes'].get('dette_totale') not in dementis:
+                # la part à moins d'un an n'est que dans le total : tous les emprunts (Goldman Sachs), ou la dette à long terme d'une société
+                # sans emprunt à court terme (PayPal)
+                e = x['etiquettes'].get('dette_totale')
+                entiere = totale - courte if e == 'DebtLongtermAndShorttermCombinedAmount' else totale if e in DETTE_ENTIERE and not courte else 0
+                if entiere > 1.08 * longue and entiere - longue <= (v('passif_ct') or 2 * longue):  # au-delà, une erreur d'échelle (Verastem)
+                    longue = entiere
+        elif totale:
+            longue = max(totale, part_ct)  # la dette totale comprend la part à moins d'un an…
+            if x['etiquettes']['dette_totale'] not in (*DETTE_ENTIERE, 'DebtLongtermAndShorttermCombinedAmount'):
+                longue = max(longue, v('dette_portee') or 0)  # des obligations seules, à côté du montant de tous les emprunts (Wyndham)
+            if part_ct and v('dette_portee') and fa.egal(v('dette_portee'), totale + part_ct, 0.03) and not fa.egal(v('dette_portee'), totale, 0.03):
+                longue = totale + part_ct  # … sauf quand le montant total des emprunts dit le contraire (Tesla)
         else:
-            longue = max(v('dette_totale') or 0, v('dette_ct') or 0)  # la dette totale comprend la part à moins d'un an
-        courte = v('emprunts_ct') if v('emprunts_ct') is not None else (v('papier_commercial') or 0) + (v('autres_emprunts_ct') or 0)
+            longue, interets = part_ct, v('interets_payes') or 0
+            rare = max([v(e) or 0 for e in fa.DETTES_RARES] + [sum(v(e) or 0 for e in fa.CONVERTIBLES)])
+            if part_ct + courte < rare <= (dettes or rare) and interets <= 0.2 * rare:
+                longue = rare - courte  # une étiquette moins courante, si elle explique les intérêts payés (NNN REIT ; pas Oportun)
+                part_ct = max(part_ct, v('ConvertibleDebtCurrent') or 0)
+            elif part_ct and x['etiquettes']['dette_ct'].startswith('LongTermDebt'):
+                # seule la part à moins d'un an d'une dette à long terme : le reste n'est pas lu, la dette est inconnue (Pilgrim's Pride),
+                # sauf si le passif à plus d'un an, sans les loyers, n'a pas la place d'une autre dette
+                reste = dettes - v('passif_ct') - (v('loyers_lt') or 0) - (v('credit_bail_lt') or 0) if dettes and v('passif_ct') else None
+                if reste is None or reste > 0.1 * dettes:
+                    longue = None
+            elif not part_ct and not courte and not v('interets_nets') and interets > 0.005 * max(cp or 0, 0):
+                longue = None  # des intérêts payés (hors banques) sans aucune dette lue : elle est publiée autrement (General Motors)
         loyers = v('loyers') if v('loyers') is not None else (v('loyers_lt') or 0) + (v('loyers_ct') or 0)
         bail = v('credit_bail') if v('credit_bail') is not None else (v('credit_bail_lt') or 0) + (v('credit_bail_ct') or 0)
-        if x['etiquettes'].get('dette_lt') == 'LongTermDebtAndCapitalLeaseObligations':
+        if x['etiquettes'].get('dette_lt') == 'LongTermDebtAndCapitalLeaseObligations' or longue and longue + courte == v('DebtAndCapitalLeaseObligations'):
             bail = 0  # déjà compris dans la dette
         taux = v('impot') / v('avant_impot') if v('impot') is not None and v('avant_impot') else None
         taux = min(max(taux, 0), 0.5) if taux is not None else 0.21
         # sans les loyers ; capitaux propres non lus : pas de capital investi, pas de ROIC (rien n'est deviné)
-        capital = cp + longue + courte - (v('tresorerie') or 0) if cp is not None else 0
+        capital = cp + longue + courte - (v('tresorerie') or 0) if cp is not None and longue is not None else 0
         # bilan : actif net tangible, net-net, trésorerie nette (les cours sont dans l'appli)
         goodwill, inc = v('goodwill'), v('incorporels')
         if inc is None:
@@ -171,17 +220,16 @@ def lignes_societe(exos):
                 inc = (fini or 0) + (indefini or 0)
         if goodwill is None and inc is None and v('incorporels_et_ecart') is not None:
             goodwill = v('incorporels_et_ecart')
-        dettes = v('dettes_totales')
-        if dettes is None and v('passif_total') is not None and v('capitaux_totaux') is not None:
-            dettes = v('passif_total') - v('capitaux_totaux')
         if v('treso_et_placements') is not None:
             treso = v('treso_et_placements')
         else:
             treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
             if treso and x['etiquettes']['tresorerie'].startswith('CashCash') and (v('actif_total') or 0) > 1e10 and treso > v('actif_total') / 2:
                 treso = None  # les dépôts de garantie des clients d'une chambre de compensation (ICE), pas sa trésorerie
-        dette_lt = v('dette_lt') if v('dette_lt') is not None else max((v('dette_totale') or 0) - (v('dette_ct') or 0), 0)
-        couverture, montants = bilan(cp, goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, longue + courte + bail, dette_lt, v('actions'))
+        dette_lt = None if longue is None else v('dette_lt') if v('dette_lt') is not None else max(longue - part_ct, 0)
+        couverture, montants = bilan(cp, goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, longue + courte + bail if longue is not None else None, dette_lt, v('actions'))
+        if longue is None:
+            couverture = None  # « pas de dette à long terme publiée » serait faux
         r = {
             'roic': expl * (1 - taux) / capital if expl is not None and capital > 0 else None,
             'roe': net / cp if net is not None and cp and cp > 0 else None,
@@ -190,7 +238,7 @@ def lignes_societe(exos):
             'marge_ebitda': (expl + v('amortissements')) / ca if expl is not None and v('amortissements') is not None and ca else None,
             'marge_fcf': fcf / ca if fcf is not None and ca else None,
             'croissance': x['croissance'] - 1 if x['croissance'] is not None and ca else None,
-            'dette': (longue + courte + loyers + bail) / cp if cp and cp > 0 else None,
+            'dette': (longue + courte + loyers + bail) / cp if cp and cp > 0 and longue is not None else None,
             'liquidite': v('actif_ct') / v('passif_ct') if v('actif_ct') and v('passif_ct') else None,
             'dilution': v('actions') / x['actions_avant'] - 1 if v('actions') and x['actions_avant'] else None,
             'distribution': abs(v('dividendes')) / net if v('dividendes') is not None and net and net > 0 else None,

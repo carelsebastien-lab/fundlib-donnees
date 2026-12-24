@@ -38,6 +38,8 @@ DUREE = {
     'charges_totales': ['CostsAndExpenses'],
     'charges_exploitation': ['OperatingExpenses'],
     'charges_assurance': ['BenefitsLossesAndExpenses'],
+    'hors_exploitation': ['NonoperatingIncomeExpense'],
+    'interets_payes': ['InterestExpense', 'InterestExpenseNonoperating', 'InterestExpenseDebt', 'InterestPaidNet', 'InterestPaid'],
     'net_groupe': ['NetIncomeLoss'],
     'net_total': ['ProfitLoss'],
     'net_ordinaires': ['NetIncomeLossAvailableToCommonStockholdersBasic'],
@@ -55,11 +57,13 @@ PAR_ACTION = ['EarningsPerShareBasic', 'EarningsPerShareBasicAndDiluted', 'Earni
 ACTIONS = ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic']
 INSTANT = {
     'capitaux_propres': ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
+    'minoritaires_bilan': ['MinorityInterest'],
     'dette_lt': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations', 'LongTermLineOfCredit', 'LongTermNotesPayable'],
     'dette_ct': ['LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'DebtCurrent'],
     # les dernières : une société qui n'a que des obligations les publie parfois sous leur seul nom
     'dette_totale': ['LongTermDebt', 'DebtLongtermAndShorttermCombinedAmount', 'SeniorNotes', 'UnsecuredLongTermDebt', 'UnsecuredDebt',
                      'SeniorLongTermNotes', 'ConvertibleLongTermNotesPayable', 'ConvertibleNotesPayableNoncurrent', 'DebtInstrumentCarryingAmount'],
+    'dette_portee': ['DebtInstrumentCarryingAmount'],
     'emprunts_ct': ['ShortTermBorrowings'],
     'papier_commercial': ['CommercialPaper'],
     'autres_emprunts_ct': ['OtherShortTermBorrowings'],
@@ -93,10 +97,16 @@ INSTANT = {
     'reserves': ['RetainedEarningsAccumulatedDeficit'],
     'immobilisations': ['PropertyPlantAndEquipmentNet'],
 }
+# Des étiquettes de dette moins courantes, tantôt toute la dette, tantôt une partie : lues seulement quand les autres manquent toutes
+DETTES_RARES = ['DebtAndCapitalLeaseObligations', 'NotesAndLoansPayable', 'NotesPayable', 'LoansPayable', 'SecuredLongTermDebt', 'SecuredDebt',
+                'ConvertibleDebt', 'ConvertibleNotesPayable']
+CONVERTIBLES = ['ConvertibleDebtNoncurrent', 'ConvertibleDebtCurrent']  # à additionner
+INSTANT.update({e: [e] for e in DETTES_RARES + CONVERTIBLES})
 # Les postes du bilan qui se combinent dans un même calcul (dette, loyers, trésorerie…) : toujours pris ensemble, dans un même rapport.
 GROUPES_BILAN = [
-    ('dette_lt', 'dette_ct', 'dette_totale'),
+    ('dette_lt', 'dette_ct', 'dette_totale', 'dette_portee'),
     ('emprunts_ct', 'papier_commercial', 'autres_emprunts_ct'),
+    tuple(DETTES_RARES + CONVERTIBLES),
     ('loyers', 'loyers_lt', 'loyers_ct'),
     ('credit_bail', 'credit_bail_lt', 'credit_bail_ct'),
     ('tresorerie', 'placements', 'treso_et_placements'),
@@ -210,7 +220,11 @@ def prouvees(postes):
     """[(étiquette, valeur)] des ventes égales à un total du compte de résultat, la mieux prouvée d'abord."""
     t = list(totaux(postes).values())
     c = candidates(postes)
-    notes = [(-sum(1 for x in t if egal(v, x)), VENTES.index(e) if e in VENTES else 99, e, v) for e, v in c.items()]
+    g = {k: x[0] for k, x in grandeurs(postes, DUREE).items()}
+    charges = g.get('charges_totales') or g.get('charges_exploitation')
+    # avant impôt + charges - produits hors exploitation (Ares) : trois postes, donc un accord au demi-millième seulement
+    exact = g['avant_impot'] + charges - g['hors_exploitation'] if charges and 'avant_impot' in g and 'hors_exploitation' in g else 0
+    notes = [(-sum(1 for x in t if egal(v, x)) - (exact > 0 and egal(v, exact, 0.0005)), VENTES.index(e) if e in VENTES else 99, e, v) for e, v in c.items()]
     return [(e, v) for n, _, e, v in sorted(notes) if n]
 
 
@@ -264,7 +278,7 @@ def ventes(postes, usages):
         return banque, 'intérêts nets + autres produits', 3  # deux lignes publiées, additionnées comme dans le rapport d'une banque
     # une société qui publie ses ventes avant droits d'accise (Molson Coors, Altria) : le compte de résultat donne celles qui restent
     for k in sorted(accises & set(t)):
-        if any(0.4 * v < t[k] < v for v in c.values()):
+        if any(0.3 * v < t[k] < v for v in c.values()):
             return t[k], k, 3
     marge = 'marge brute + coût des ventes'
     if bonnes:
@@ -288,6 +302,10 @@ def ventes(postes, usages):
             e = max(bonnes, key=lambda k: (bonnes[k], -VENTES.index(k)))  # un sous-total est plus petit que le total
             if 'Revenues' in bonnes and bonnes['Revenues'] >= 0.6 * bonnes[e]:
                 e = 'Revenues'  # les contrats avant pertes de couverture dépassent le total (Vistra)
+        if contre(e) > pour(e):  # une étiquette déjà démentie cède à deux totaux indépendants d'accord (BKV)
+            accord = [k for k, x in t.items() if x > 0 and any(egal(x, y, 0.0005) for k2, y in t.items() if k2 != k)]
+            if accord:
+                return t[accord[0]], accord[0], 3
         metiers = [k for k in c if k not in VENTES and pour(k) > contre(k) and c[k] > 2 * bonnes[e]]
         if metiers:  # des loyers toujours confirmés, à côté de quelques contrats (Camden)
             e = max(metiers, key=pour)
@@ -405,9 +423,9 @@ def nets(postes):
             elif source == 'net_groupe' and 'net_total' in g and 'minoritaires' in g:
                 soutenu = soutenu or egal(abs(g['net_total'] - x), abs(g['minoritaires']), 0.1)
         if source == 'net_groupe':
-            # de grands minoritaires éloignent la part du groupe de tous les autres postes ; seul un signe contraire, pour un montant
+            # de grands minoritaires éloignent la part du groupe de tous les autres postes ; seul un signe contraire à tous, pour un montant
             # comparable, dit que l'étiquette se trompe (Vivid Seats 2025)
-            credible = soutenu is not False or not any(x * y < 0 and abs(x) > abs(y) / 2 for y in autres.values())
+            credible = soutenu is not False or not all(x * y < 0 and abs(x) > abs(y) / 2 for y in autres.values())
         elif credible:
             soutenu = False
         res.append((x, sur, soutenu))
@@ -458,8 +476,10 @@ def bilan_du(raps, fin):
                 postes.setdefault(e, v)
         if postes:
             vus.append(postes)
-    total = lambda p: p.get('LiabilitiesAndStockholdersEquity') or p.get('Assets')
-    reference = next((total(p) for p in vus if total(p)), None)
+    # « Assets » seul peut venir d'une note sectorielle, sur un autre périmètre (Marsh 2021)
+    passif = next((x for p in vus if (x := p.get('LiabilitiesAndStockholdersEquity'))), None)
+    total = lambda p: p.get('LiabilitiesAndStockholdersEquity') if passif else p.get('Assets')
+    reference = passif or next((x for p in vus if (x := total(p))), None)
     if reference:
         memes = [p for p in vus if total(p) and egal(total(p), reference, 0.001)]
         vus = [{e: v for p in reversed(memes) for e, v in p.items()}] + [p for p in vus if p not in memes]
@@ -470,8 +490,15 @@ def bilan_du(raps, fin):
     groupe = {g: set(gr) for gr in GROUPES_BILAN for g in gr}
     res = {}
     for g in trouves:
-        pris = set().union(*(groupe.get(k, {k}) for k in res)) if res else set()
+        # des placements sans leur trésorerie ne ferment pas le groupe (3M 2020)
+        pris = set().union(*(groupe.get(k, {k}) for k in res if k != 'placements' or 'tresorerie' in res)) if res else set()
         res.update({k: x for k, x in g.items() if k not in pris})
+    if 'tresorerie' in res and not {'placements', 'treso_et_placements'} & set(res):
+        # la trésorerie et les placements ensemble, publiés plus tard à côté de la même trésorerie (Ford 2014)
+        for g in trouves:
+            if 'treso_et_placements' in g and 'tresorerie' in g and g['tresorerie'][0] == res['tresorerie'][0] <= g['treso_et_placements'][0]:
+                res['treso_et_placements'] = g['treso_et_placements']
+                break
     return res
 
 
@@ -621,7 +648,11 @@ def lire_exercices(raps, *anciens, dire=None):
     anciens : les rapports publiés sous d'autres numéros, un dictionnaire par numéro ; chacun s'épure seul."""
     raps, usages = epurer(raps, dire)
     if anciens:
-        raps = {n: r for a in (*anciens, raps) for n, r in (epurer(a)[0] if a is not raps else a).items()}
+        clos = lambda r: max((f for f, p in r['exercices'].items() if _parle(p)), default=None)
+        siens = [f for r in raps.values() if (f := clos(r))]
+        # une filiale qui publie encore sous l'ancien numéro (NCL Corporation, Apache) : les exercices clos sous le nouveau n'en viennent pas
+        libre = lambda r: (f := clos(r)) is None or all(abs((jour(f) - jour(g)).days) > 10 for g in siens)
+        raps = {**{n: r for a in anciens for n, r in epurer(a)[0].items() if libre(r)}, **raps}
         usages = habitudes([(f, p) for r in raps.values() for f, p in r['exercices'].items()])
     if not raps:
         return []
@@ -656,6 +687,8 @@ def lire_exercices(raps, *anciens, dire=None):
             v['ca'], etiquettes['ca'] = ca[0], ca[1]  # un bénéfice plus grand que des ventes sans preuve : ce n'est qu'une partie des ventes
         for nom, (x, e) in bilan_du(raps, fin).items():
             v[nom], etiquettes[nom] = x, e
+        if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires'):
+            v['capitaux_propres'] = v['capitaux_totaux']  # une réserve négative sous l'étiquette du groupe, sans aucun minoritaire (Quad)
         date_lue = next((d for i in ordre if (d := _cloture(recents[i], fin))), fin)  # celle du rapport dont viennent les chiffres
         ex = {'fin': date_lue, 'rang': rang(date_lue), 'v': v, 'etiquettes': etiquettes, 'preuve_ca': ca[2] if 'ca' in v else None, 'croissance': None, 'actions_avant': None}
         avant = fins[k - 1] if k and 340 <= (jour(fin) - jour(fins[k - 1])).days <= 390 else None
