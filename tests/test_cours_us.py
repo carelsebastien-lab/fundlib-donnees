@@ -6,6 +6,8 @@ import copy
 import gzip
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import urllib.error
@@ -238,7 +240,8 @@ def test_les_deux_numeros_d_une_societe(tout):
     _, s = tout
     assert na.nombre(rapports('NVRI'), na.dernier(rapports('NVRI'), '2026-11-27'), '2026-11-27')[:2] == (28192502, '2026-10-30')
     assert s['NVRI']['capitalisation_m'] == round(s['NVRI']['cours'] * 28.192502, 1) and s['NVRI']['per'] is None
-    assert s['XOM']['capitalisation_m'] > 600000
+    # ExxonMobil : ses comptes de 2025 sous l'ancien numéro, son compte d'actions sous le nouveau
+    assert s['XOM']['capitalisation_m'] == round(160.18 * 4079.222444, 1) and s['XOM']['per'] == round(160.18 / 6.7, 2)
 
 
 def test_un_rapport_range_sous_une_filiale(tout):
@@ -510,6 +513,64 @@ def test_un_benefice_de_quelques_centimes_n_a_pas_de_per():
         assert robot.per(x, {'fin': '2025-12-31', 'net': par_action * 4313e6}, serie[-1], serie) == attendu
 
 
+def pourquoi(symbole, seance='2026-11-27', cours=50.0):
+    """(raison sans capitalisation, raison sans PER) d'une société figée, à un cours sans histoire."""
+    v = CAS['comptes']['societes'][symbole]
+    societe = {'fin': v['exercices'][0][0], 'net': v['exercices'][0][2] * 1e6}
+    jours = ['2026-01-05', '2026-02-02', '2026-04-01', '2026-06-30', '2026-09-30', '2026-10-15', '2026-10-30', '2026-11-13', '2026-11-26', seance]
+    serie = [px.Cloture(j, cours, '1', 'action') for j in jours if j <= seance]
+    d = rapports(symbole)
+    return robot.capitalisation(d, serie[-1], serie, [])[1], robot.per(d, societe, serie[-1], serie)[1]
+
+
+def test_loin_de_la_valeur_en_bourse_du_rapport_annuel(tout):
+    """Republic Airways : 978 millions pour 33 déclarés un an plus tôt. Rien ne dit qui a raison."""
+    _, s = tout
+    assert s['RJET']['cours'] and s['RJET']['capitalisation_m'] is None and pourquoi('RJET', cours=20.92)[0] == 'loin de la valeur en bourse du rapport annuel'
+    flottant = lambda x: {'a': {'depot': '2026-02-20', 'faits': {(na.FLOTTANT, None, '2025-06-30'): x}}}
+    assert not robot.hors_flottant(flottant(6792425456000), 3.9e9)  # Universal Display : mille fois trop, une erreur de sa page de garde
+    assert robot.hors_flottant(flottant(4e9), 100e9) and not robot.hors_flottant(flottant(4e9), 70e9) and not robot.hors_flottant({}, 1e9)
+
+
+def test_des_comptes_trop_anciens():
+    assert pourquoi('HUBG')[1] == 'comptes trop anciens'  # Hub Group : dernier exercice lu clos fin 2024
+
+
+def test_grande_activite_vendue_depuis_les_comptes(tout):
+    _, s = tout  # Honeywell sans Solstice ni l'aéronautique : ses ventes de 2025, republiées en 2026, n'ont plus rien à voir
+    assert s['HON']['per'] is None and pourquoi('HON')[1] == 'grande activité vendue ou séparée depuis les comptes'
+
+
+def test_benefice_par_action_dementi_par_les_comptes(tout):
+    _, s = tout  # Hamilton : 5,55 $ par action publiés, 8,09 d'après son résultat et son nombre moyen d'actions
+    assert s['HG']['cours'] and s['HG']['per'] is None and pourquoi('HG')[1] == 'bénéfice par action démenti par les comptes'
+
+
+def test_un_certificat_que_son_nom_ne_dit_pas(tout):
+    """New Oriental : un 20-F, un numéro de titre américain, un nom coupé avant « ADS ». Magna, elle, a écrit COM : c'est l'action."""
+    _, s = tout
+    assert s['EDU']['cours'] and s['EDU']['per'] is None and s['MGA']['per']
+
+
+def test_droits_differents_pas_de_per():
+    d = rapports('KO')
+    serie = [px.Cloture(j, 97.4, '1', 'action') for j in ('2026-02-02', '2026-09-30', '2026-10-26', '2026-11-25', '2026-11-27')]
+    per = lambda voisine: robot.per(d, {'fin': '2025-12-31', 'net': 13107e6}, serie[-1], serie, [voisine])
+    assert per(97.4 * 1.3)[0] == 32.04 and per(97.4 / 5) == per(97.4 * 1500) == (None, "catégories d'actions aux droits différents")
+
+
+def test_un_benefice_minuscule_ne_confirme_rien():
+    d = rapports('DOC')  # Healthpeak : 0,05 $ au trimestre, à un demi-centime près
+    x = d[na.dernier(d, '2026-11-27')]
+    assert 0 < na.valeur(x, na.BPA, *na.periode(x)) < 0.10 and na.temoins(x) == (689509000, [])
+
+
+def test_une_page_de_garde_datee_dans_le_futur():
+    d = rapports('AAL')  # American Airlines : le rapport de juillet 2026 compte ses actions au 17/07/2027, une faute de frappe
+    fautif = next(a for a, x in d.items() if x['depot'] == '2026-07-23')
+    assert na.date_du_nombre(d[fautif]) == '2027-07-17' and na.dernier(d, '2026-08-31') not in (None, fautif)
+
+
 # --- Les divisions d'actions --------------------------------------------------------------------------------------------
 
 def test_division_apres_la_cloture_des_comptes(tout):
@@ -530,6 +591,10 @@ def test_facteur_d_une_division_ou_d_un_regroupement():
     d = na.depots(CAS['faits']['773840'])
     a, b = na.bpa(d, '2025-12-31')[1], na.dernier(d, '2026-11-27')
     assert na.facteur(d, a, b, 317.4 / 642.7) == 0.5
+    # des millions pris pour des unités dans l'un des deux : pas une division
+    deux = lambda x, y: na._rapport_de({'faits': {('WeightedAverageNumberOfSharesOutstandingBasic', '2025-07-01', '2025-09-30'): x}},
+                                       {'faits': {('WeightedAverageNumberOfSharesOutstandingBasic', '2025-07-01', '2025-09-30'): y}})
+    assert deux(713.6, 713600000) is None and deux(713.6e6, 713.6e3) is None and deux(713.6e6, 1427.2e6) == 2
     assert na.facteur(d, a, b) is None and na.facteur(d, a, b, 0.7) is None  # sans lui, ou s'il ne tranche pas
     assert na.facteur(d, a, b, 0.98) is None and na.facteur(d, a, b, 0.98, sans_saut=True) == 1  # la division d'avant le rapport annuel
     assert [na.simple(x) for x in (25.01, 0.5, 1.5, 1.05, 1.009, 1 / 12, 2.37, 1.0874, 0)] == [25, 0.5, 1.5, 1.05, 1, 1 / 12, None, None, None]
@@ -578,6 +643,18 @@ def test_cours_aberrant_un_seul_jour(tout):
     assert px.rupture(px.sans_aberrants(serie(50, 51, 5.1, 50, 49)), '2026-11-09') is None
 
 
+def test_les_sauts_qui_peuvent_etre_une_division():
+    """De vrais cours : StoneX (3 pour 2), Rush (3 pour 2), Mueller (2 pour 1). Une baisse de 29 % reste une baisse."""
+    saute = lambda a, b, cusip='1': px.rupture([serie(a)[0], px.Cloture('2026-11-10', b, cusip, 'AAA')], '2026-11-09') is not None
+    assert all(saute(a, b) for a, b in ((57.24, 39.45), (102.99, 70.71), (76.83, 48.75), (122.93, 56.84))) and not saute(100, 71)
+    # une hausse sans nouveau numéro de titre : un regroupement que la SEC n'a pas encore renuméroté ; en dessous de 80 %, une vraie hausse
+    assert saute(1, 1.85) and not saute(1, 1.75)
+    # avec un nouveau numéro, un regroupement de trois en deux suffit ; ExxonMobil, elle, a seulement changé de société de tête
+    assert saute(10, 15, '2') and not saute(10, 15) and not saute(136.28, 137.09, '2')
+    # aucun cours autour de la date de départ : ce qui s'est passé avant le premier ne se sait pas
+    assert px.rupture(serie(50, 51), '2026-10-15') and not px.rupture(serie(50, 51), '2026-10-25')
+
+
 def test_le_dernier_jour_doit_ressembler_a_la_veille():
     assert px.dernier_cours(serie(50, 51, 510)).cours == 51
     assert px.dernier_cours(serie(50, 51, 510, 505)).cours == 505
@@ -596,6 +673,10 @@ def test_titre_ou_symbole_change_depuis_le_rapport():
     assert not px.nouveau_titre(lignes, '2026-11-10')
     assert px.nouveau_titre(lignes[:2] + serie(1, 1, 52, cusip='2')[2:], '2026-11-10')  # une nouvelle société de tête : Weatherford
     assert px.nouveau_titre(lignes, '2026-11-01')  # un symbole qui n'existait pas : Bright Horizon, après Black Hills
+    d = rapports('KO')
+    jours = ('2026-09-30', '2026-10-26', '2026-10-29', '2026-11-25', '2026-11-27')
+    cap = lambda *cusips: robot.capitalisation(d, *(lambda s: (s[-1], s))([px.Cloture(j, 97.4, c, 'action') for j, c in zip(jours, cusips)]), [])
+    assert cap(*'11111')[0] and cap(*'11122') == (None, 'titre ou symbole changé depuis le dernier rapport')
 
 
 def test_societe_sans_aucune_ligne(tmp_path, monkeypatch):
@@ -641,11 +722,26 @@ def test_la_seance_est_elle_attendue(tmp_path, monkeypatch):
     assert robot.attendue(date(2026, 12, 16))
 
 
+def test_ce_que_lit_la_premiere_etape_du_workflow(tmp_path):
+    """La ligne « attendue=oui » ou « attendue=non », telle que GitHub la lit. Une copie du dépôt sans cours-us.json, puis avec une séance future."""
+    racine = os.path.dirname(ICI)
+    for dossier in ('edgar', 'indice'):
+        shutil.copytree(os.path.join(racine, dossier), tmp_path / dossier, ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copy(os.path.join(racine, 'comptes_communs.py'), tmp_path)
+    env = {k: v for k, v in os.environ.items() if k not in ('FORCER', 'REFAIRE')}
+    dire = lambda **plus: subprocess.run([sys.executable, '-B', str(tmp_path / 'edgar' / 'construire_cours_us.py'), '--attendue'],
+                                         env={**env, **plus}, capture_output=True, text=True, check=True).stdout
+    assert dire() == 'attendue=oui\n'
+    (tmp_path / 'cours-us.json').write_text('{"seance": "2099-01-02", "societes": {}}')
+    assert dire() == 'attendue=non\n' and dire(REFAIRE='1') == 'attendue=oui\n'
+
+
 def test_le_workflow():
     chemin = os.path.join(os.path.dirname(ICI), '.github', 'workflows', 'cours-us.yml')
     if not os.path.exists(chemin):
         pytest.skip('les workflows ne sont pas dans cette copie du dépôt')
     texte = open(chemin, encoding='utf-8').read()
+    assert "REFAIRE: ${{ github.event_name == 'push' && '1' || '' }}" in texte and "FORCER: ${{ inputs.forcer && '1' || '' }}" in texte
     assert 'secrets.EDGAR_UA' in texte and '@gmail' not in texte and texte.index('pytest') < texte.index('run: python3 edgar/construire_cours_us.py\n')
     for chemin in ('edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/titres-relus.tsv', 'tests/test_cours_us.py'):
         assert chemin in texte and os.path.exists(os.path.join(os.path.dirname(ICI), chemin))
