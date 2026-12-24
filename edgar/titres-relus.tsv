@@ -1,0 +1,24 @@
+# Titres que le nom de la SEC ne suffit pas à reconnaître, relus à la main (24/12/2026) : symbole, numéro du titre (CUSIP), constat, raison.
+# meme_societe : ce titre est bien l'action de la société ; certificat : ADR, ADS ou reçu de dépôt, donc un cours seul.
+# Un titre dont le numéro change n'est plus reconnu : à relire.
+AKO-A	29081P204	certificat	Embotelladora Andina, nommée « Andina Bottling » à la SEC
+ASR	40051E202	certificat	Grupo Aeroportuario del Sureste
+BRBR	07831C103	meme_societe	BellRing Distribution LLC, ancien nom de BellRing Brands ; cours vérifié ailleurs
+BVN	204448104	certificat	Compañía de Minas Buenaventura
+CCU	204429104	certificat	Compañía Cervecerías Unidas
+CIG	204409601	certificat	Cemig
+EDN	29244A102	certificat	Edenor
+ELPC	20441B704	certificat	Copel
+FMX	344419106	certificat	Fomento Económico Mexicano (Femsa)
+GE	369604301	meme_societe	GE Aerospace, nommée « General Electric » à la SEC ; cours vérifié ailleurs
+KWR	747316107	meme_societe	Quaker Houghton, nommée « Quaker Chemical » à la SEC ; cours vérifié ailleurs
+MCBS	59165J105	meme_societe	MetroCity Bankshares, sous un nom faux dans le fichier de la SEC ; cours vérifié ailleurs
+NEGG	G6483G209	meme_societe	Newegg Commerce, nom coupé
+NEN	644206104	certificat	New England Realty Associates : un reçu de dépôt vaut un trentième de part
+OKE	30609A109	meme_societe	Falcon Topco, nouvelle société de tête d'ONEOK depuis le 14/09/2026 (même symbole, même numéro à la SEC, cours continu, vérifié ailleurs)
+OMAB	400501102	certificat	Grupo Aeroportuario del Centro Norte
+PAC	400506101	certificat	Grupo Aeroportuario del Pacífico
+PAM	697660207	certificat	Pampa Energía
+SID	20440W105	certificat	Companhia Siderúrgica Nacional
+SQM	833635105	certificat	Sociedad Química y Minera de Chile
+ZLAB	98887Q104	certificat	Zai Lab : un ADS vaut dix actions, le nom de la SEC ne le dit pas

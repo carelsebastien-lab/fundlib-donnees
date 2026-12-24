@@ -1,0 +1,375 @@
+"""La dernière clôture publiée par la SEC, la capitalisation et le PER des sociétés américaines de comptes-us.json.
+
+Source : les fichiers « Fails-to-Deliver » de la SEC (prix_sec.py), deux par mois, gratuits, avec deux à cinq semaines de retard ; et pour le
+nombre d'actions et le bénéfice par action, l'archive « companyfacts.zip » du robot des comptes (nombre_actions.py).
+
+Sortie : cours-us.json, une ligne par société : [date de la séance, cours en dollars, capitalisation en millions de dollars, PER]. Un cours
+faux est pire qu'une case vide : la capitalisation et le PER restent vides au premier doute, et une société sans cours sûr n'a pas de ligne.
+- Le bon titre : même symbole, et le nom de la SEC reconnaît la société (son nom, un ancien nom déclaré à la SEC, ou un titre relu à la main
+  dans titres-relus.tsv) ; jamais une action de préférence, un bon, une dette cotée.
+- Les autres catégories d'actions (GOOG, HEI-A) ont leur ligne, avec leur propre cours.
+- Certificats (ADR, ADS), comptes en devise ou aux normes étrangères : le cours seul.
+- Le nombre d'actions est celui du dernier rapport, confirmé par un second chemin ; voir nombre_actions.py.
+- Une division d'actions depuis les comptes se lit dans les rapports ; après le dernier rapport, un saut du cours vide les deux cases.
+
+    python3 edgar/construire_cours_us.py                  # télécharge ce qui manque dans .cache/
+    python3 edgar/construire_cours_us.py dossier_cache    # sans internet : seulement les fichiers de ce dossier
+    python3 edgar/construire_cours_us.py --attendue       # dit seulement s'il y a une séance à publier, sans rien demander
+    REFAIRE=1 python3 edgar/construire_cours_us.py        # refait une séance déjà publiée
+    FORCER=1 python3 edgar/construire_cours_us.py         # la refait, et passe outre le garde-fou (après lecture du message)
+"""
+import json
+import os
+import re
+import sys
+import urllib.error
+import zipfile
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date, timedelta
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+sys.path.insert(0, RACINE)
+sys.path.insert(0, ICI)
+import construire_comptes_us as us  # noqa: E402  (l'archive et les téléchargements)
+import nombre_actions as na  # noqa: E402
+import prix_sec as px  # noqa: E402
+from construire_societes_us import est_action  # noqa: E402
+
+CACHE, HORS_LIGNE = us.CACHE, len(sys.argv) > 1
+COLONNES = ['date', 'cours', 'capitalisation_m', 'per']
+FICHIERS = 24           # un an : de quoi voir une division depuis le dernier rapport annuel
+AGE_MAX = 45            # jours, d'une clôture au jour de la préparation
+PER = (1, 1000)
+DROITS = 1.5            # entre les mêmes cours ; au-delà, les deux actions n'ont pas les mêmes droits (Berkshire, Biglari, Donegal)
+CATEGORIES = 0.05       # entre les cours de deux catégories d'actions ; au-delà, un seul cours ne donne pas la capitalisation
+FLOTTANT = (1 / 20, 20)  # capitalisation ÷ valeur en bourse déclarée dans le rapport annuel (à peu près un an plus tôt)
+
+
+# --- Les fichiers -------------------------------------------------------------------------------------------------------
+
+def fichier(nom, adresse):
+    """Le chemin d'un fichier de la SEC, téléchargé s'il le faut ; None s'il n'est pas publié, ou absent du dossier sans internet."""
+    chemin = os.path.join(CACHE, nom)
+    if os.path.exists(chemin) or HORS_LIGNE:
+        return chemin if os.path.exists(chemin) else None
+    try:
+        return us.telecharger(adresse, nom)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def obtenir(nom):
+    return fichier(f'{nom}.zip', f'{px.ADRESSE}{nom}.zip')
+
+
+def lisible(chemin):
+    """Vrai si le fichier se lit en entier ; sinon il est effacé de ce qui a été téléchargé, pour être redemandé."""
+    try:
+        px.lire_fichier(chemin)
+        return True
+    except px.FichierIllisible as e:
+        print(e, flush=True)
+        if not HORS_LIGNE:
+            os.remove(chemin)
+        return False
+
+
+def archive():
+    return fichier('companyfacts.zip', us.ARCHIVE)
+
+
+def lire_relus():
+    """{(symbole, numéro du titre): constat} des titres relus à la main."""
+    with open(os.path.join(ICI, 'titres-relus.tsv'), encoding='utf-8') as f:
+        lignes = [l.rstrip('\n').split('\t') for l in f if l.strip() and not l.startswith('#')]
+    return {(l[0], l[1]): l[2] for l in lignes}
+
+
+def anciens_noms(cik):
+    """Les noms que la société a déclarés à la SEC avant celui d'aujourd'hui : ses fichiers de cours gardent l'ancien des mois, parfois des années."""
+    try:
+        chemin = fichier(f'submissions-{cik}.json', f'https://data.sec.gov/submissions/CIK{cik:010d}.json')
+    except OSError as e:  # une société de moins, pas un robot arrêté
+        print(f'anciens noms de {cik} : {e}', flush=True)
+        chemin = None
+    if chemin is None:
+        return []
+    with open(chemin) as f:
+        return [x.get('name') or '' for x in json.load(f).get('formerNames') or []]
+
+
+# --- Le cours d'une société ---------------------------------------------------------------------------------------------
+
+def titre_de(symbole, societe, serie, relus):
+    """(la série sous le bon titre, None), ou (None, raison) ; `titre` y devient « certificat », « action » (le nom le dit) ou « titre ». Une clôture sous un titre que rien ne relie à la société
+    n'est pas la sienne ; les autres clôtures du symbole restent dans la série complète, pour y voir une division."""
+    if preference(symbole):
+        return None, 'action de préférence ou bon'
+    noms, bons, genres = None, [], set()
+    par_cusip = {}
+    for x in serie:
+        par_cusip.setdefault(x.cusip, set()).add(x.titre)
+    for cusip, titres in par_cusip.items():
+        constat = relus.get((symbole, cusip))
+        sortes = {px.genre(t) for t in titres}
+        # DUKB, une dette de Duke Energy : une lettre collée au symbole n'est une catégorie d'actions que si le nom le dit
+        colle = symbole != societe['symbole'] and re.fullmatch(re.escape(societe['symbole']) + '[A-Z]', symbole) and not any(map(px.dit_action, titres))
+        if constat is None:
+            if sortes == {'autre'} or colle:
+                genres.add('autre')
+                continue
+            if not any(px.meme_nom(societe['nom'], t, symbole) for t in titres):
+                noms = anciens_noms(societe['cik']) if noms is None else noms
+                if not any(px.meme_nom(n, t) for n in noms for t in titres):
+                    continue
+        genre = 'certificat' if constat == 'certificat' or 'certificat' in sortes else 'action' if any(map(px.dit_action, titres)) else 'titre'
+        bons += [x._replace(titre=genre) for x in serie if x.cusip == cusip]
+    if not bons:
+        return None, 'dette ou action de préférence cotée' if genres else 'le nom de la SEC ne reconnaît pas la société'
+    return sorted(bons), None
+
+
+def preference(symbole):
+    """« AHL-PD » : une société dont seules les actions de préférence sont cotées."""
+    return '-' in symbole and len(symbole.split('-')[1]) > 1 or symbole.endswith('-P')
+
+
+def certificat(cloture, d):
+    """Un certificat étranger : le nom de la SEC le dit ; ou, pour une société dont le dernier rapport annuel est un 20-F ou un 40-F, le numéro du
+    titre commence par un chiffre (il est américain ou canadien), et rien ne dit que c'est l'action elle-même."""
+    annuels = [(x['depot'], x['forme']) for x in d.values() if x['forme'] in na.FORMES]
+    return cloture.titre == 'certificat' or bool(annuels and cloture.titre == 'titre' and max(annuels)[1][:2] in ('20', '40') and cloture.cusip[0].isdigit())
+
+
+def borner(per):
+    return round(per, 2) if per is not None and PER[0] <= per <= PER[1] else None
+
+
+def capitalisation(d, cloture, serie, voisines):
+    """(capitalisation en dollars, None), ou (None, raison). d : na.depots ; serie : toutes les clôtures du symbole ; voisines : les cours des
+    autres catégories d'actions."""
+    n, le, raison = na.nombre(d, na.dernier(d, cloture.seance), cloture.seance)
+    if n is None:
+        return None, raison
+    if px.rupture(serie, le, cloture.seance):
+        return None, 'saut du cours depuis le dernier rapport'
+    if any(abs(v / cloture.cours - 1) > CATEGORIES for v in voisines):
+        return None, "catégories d'actions à des cours différents"
+    if hors_flottant(d, n * cloture.cours):
+        return None, 'loin de la valeur en bourse du rapport annuel'
+    return n * cloture.cours, None
+
+
+def hors_flottant(d, cap):
+    """La seule vérification où le cours compte : la valeur en bourse des actions du public, déclarée en page de garde du rapport annuel."""
+    declares = [(x['depot'], v) for x in d.values() for (e, _, _), v in x['faits'].items() if e == na.FLOTTANT and v > 0]
+    if not declares:
+        return False
+    r = cap / max(declares)[1]
+    return not any(FLOTTANT[0] <= r * k <= FLOTTANT[1] for k in (1, 1e3, 1e-3))  # beaucoup se trompent d'un facteur mille dans cette case
+
+
+def per(d, societe, cloture, serie, voisines=()):
+    """(PER, None), ou (None, raison) : cours ÷ bénéfice dilué par action du dernier exercice de comptes-us.json."""
+    fin, net = societe['fin'], societe['net']
+    par_action, a = na.bpa(d, fin)
+    if na.ecart(fin, cloture.seance) > na.EXERCICE:
+        return None, 'comptes trop anciens'
+    if net is not None and net <= 0 or par_action is not None and par_action <= 0:
+        return None, 'perte'
+    if par_action is None:
+        return None, 'bénéfice dilué par action non lu'
+    if net is None or not na.bpa_confirme(d[a], par_action, net, fin):
+        return None, 'bénéfice par action démenti par les comptes'
+    if any(not 1 / DROITS <= v / cloture.cours <= DROITS for v in voisines):
+        return None, "catégories d'actions aux droits différents"
+    nombre = lambda x: (na.page_de_garde(d[x]) or na.temoins(d[x]))[0]
+    b = na.dernier(d, cloture.seance)
+    if b is None or d[b]['depot'] < d[a]['depot']:
+        # des comptes déposés après la séance comptent peut-être une division que le cours ne connaît pas
+        if d[a]['depot'] > cloture.seance and (b is None or na.facteur(d, b, a, nombre(a) / nombre(b) if nombre(a) and nombre(b) else None, True) != 1):
+            return None, "division d'actions possible depuis la séance"
+        b = a
+    # une division, ou une scission (Corteva, 77,65 puis 12,57 $) : depuis la clôture du dernier rapport, le cours seul la montre
+    if px.rupture(serie, na.periode(d[b])[1], cloture.seance):
+        return None, 'saut du cours depuis le dernier rapport'
+    avant, apres = na.nombre_annuel(d[a], fin), nombre(b)
+    k = na.facteur(d, a, b, apres / avant if avant and apres else None, px.rupture(serie, d[a]['depot'], d[b]['depot']) is None)
+    if k is None:
+        return None, "division d'actions possible depuis les comptes"
+    if na.perimetre_change(d, a, b):
+        return None, 'grande activité vendue ou séparée depuis les comptes'
+    x = borner(cloture.cours * k / par_action)
+    return x, None if x is not None else 'PER hors des bornes'
+
+
+# --- Toutes les sociétés ------------------------------------------------------------------------------------------------
+
+def _ouvrir(chemin):
+    global _ZIP
+    _ZIP = zipfile.ZipFile(chemin)
+
+
+def _lire(cik):
+    try:
+        return cik, na.depots(json.loads(_ZIP.read(f'CIK{cik:010d}.json')))
+    except KeyError:
+        return cik, {}
+
+
+def cours_des_societes(comptes, series, aujourdhui, relus):
+    """({symbole: (société, clôture, série)}, {symbole: raison}) : une clôture sûre par symbole, de 45 jours au plus."""
+    limite = (aujourdhui - timedelta(days=AGE_MAX)).isoformat()
+    trouves, sans = {}, {}
+    i_fin, i_net = comptes['colonnes'].index('fin_exercice'), comptes['colonnes'].index('net_m')
+    for principal, v in comptes['societes'].items():
+        derniere = v['exercices'][-1]
+        societe = {'symbole': principal, 'nom': v['nom'], 'cik': v['cik'], 'faits': v.get('ancien_cik') or v['cik'], 'etranger': v.get('etranger') or v['devise'] != 'USD',
+                   'fin': derniere[i_fin], 'net': derniere[i_net] * 1e6 if derniere[i_net] is not None else None}
+        for symbole in [principal] + [x for x in v.get('autres', []) if est_action(principal, x)]:
+            serie = px.sans_aberrants(series.get(px.cle(symbole), []))
+            if not serie:
+                sans[symbole] = 'aucune ligne en un an'
+                continue
+            bons, raison = titre_de(symbole, societe, serie, relus)
+            if bons is None:
+                sans[symbole] = raison
+                continue
+            cloture = px.dernier_cours(bons)
+            if cloture is None:
+                sans[symbole] = 'un cours que rien ne confirme'
+            elif cloture.seance < limite:
+                sans[symbole] = f'dernier cours de plus de {AGE_MAX} jours'
+            else:
+                trouves[symbole] = (societe, cloture, serie)
+    return trouves, {s: r for s, r in sans.items() if s in comptes['societes']}
+
+
+def seance_publiee(sortie):
+    """La séance du fichier déjà publié ; vide s'il n'y en a pas, ou s'il faut la refaire."""
+    if not os.path.exists(sortie) or '1' in (os.environ.get('FORCER'), os.environ.get('REFAIRE')):
+        return ''
+    with open(sortie) as f:
+        return json.load(f)['seance']
+
+
+def attendue(aujourdhui=None):
+    """Vrai si la dernière quinzaine que la SEC doit avoir publiée n'est pas encore dans cours-us.json."""
+    nom, = px.fichiers(aujourdhui or date.today(), 1)
+    return seance_publiee(os.path.join(RACINE, 'cours-us.json')) < px.premiere_seance(nom, px.fermetures())
+
+
+def main(aujourdhui=None):
+    aujourdhui = aujourdhui or date.today()
+    fermes, sortie = px.fermetures(), os.path.join(RACINE, 'cours-us.json')
+    publiee = seance_publiee(sortie)
+    chemins = []
+    for i, nom in enumerate(px.fichiers(aujourdhui, FICHIERS)):
+        if not chemins and publiee >= px.premiere_seance(nom, fermes):
+            print(f'{nom} : séance du {publiee} déjà publiée, rien à refaire')
+            return
+        chemin = obtenir(nom)
+        if chemin is None:
+            print(f'{nom} : ' + ('absent de la SEC' if chemins else 'pas encore publié'), flush=True)
+        elif lisible(chemin):
+            chemins.append(chemin)
+        elif not chemins:
+            raise SystemExit(f"{nom} est illisible : cours-us.json n'est pas remplacé, à redemander demain")
+        if i >= 3 and not chemins:
+            raise SystemExit('aucun fichier récent de la SEC : les adresses ont peut-être changé')
+    with open(os.path.join(RACINE, 'comptes-us.json')) as f:
+        comptes = json.load(f)
+    voulus = {px.cle(s) for p, v in comptes['societes'].items() for s in [p] + v.get('autres', [])}
+    series = px.series(chemins, voulus, fermes)
+    seance = max(x[-1].seance for x in px.series(chemins[:1], voulus, fermes).values())
+    trouves, sans_cours = cours_des_societes(comptes, series, aujourdhui, lire_relus())
+    print(f'séance du {seance} : {len(trouves)} cours, {len(chemins)} fichiers lus', flush=True)
+
+    par_cik, freres = {}, {}
+    for symbole, (societe, cloture, _) in trouves.items():
+        freres.setdefault(societe['symbole'], {})[symbole] = cloture.cours
+        if not societe['etranger']:
+            par_cik.setdefault(societe['faits'], []).append(symbole)
+    resultat = {s: [c.seance, c.cours, None, None] for s, (_, c, _) in trouves.items()}
+    sans_cap, sans_per = ({s: 'comptes étrangers (20-F, 40-F)' for s, (x, _, _) in trouves.items() if x['etranger']} for _ in range(2))
+    with ProcessPoolExecutor(initializer=_ouvrir, initargs=(archive(),)) as ex:
+        for cik, d in ex.map(_lire, sorted(par_cik), chunksize=50):
+            for symbole in par_cik[cik]:
+                societe, cloture, serie = trouves[symbole]
+                if certificat(cloture, d):
+                    sans_cap[symbole] = sans_per[symbole] = 'certificat étranger (ADR, ADS)'
+                    continue
+                voisines = [c for s, c in freres[societe['symbole']].items() if s != symbole]
+                cap, raison = capitalisation(d, cloture, serie, voisines)
+                if raison:
+                    sans_cap[symbole] = raison
+                else:
+                    resultat[symbole][2] = round(cap / 1e6, 1 if cap >= 1e8 else 3)
+                resultat[symbole][3], raison = per(d, societe, cloture, serie, voisines)
+                if raison:
+                    sans_per[symbole] = raison
+    resultat = memes_capitalisations(resultat, trouves)
+    journal(comptes, resultat, sans_cours, sans_cap, sans_per)
+    verifier(sortie, resultat)
+    with open(sortie, 'w') as f:
+        json.dump({'source': 'SEC, Fails-to-Deliver Data', 'prepare_le': aujourdhui.isoformat(), 'seance': seance, 'colonnes': COLONNES,
+                   'societes': dict(sorted(resultat.items()))}, f, ensure_ascii=False, separators=(',', ':'))
+    print(f'cours-us.json : {len(resultat)} lignes, {os.path.getsize(sortie) / 1e3:.0f} ko')
+
+
+def memes_capitalisations(resultat, trouves):
+    """GOOG a la capitalisation de GOOGL : c'est la même société, comptée au cours de son titre principal."""
+    for symbole, (societe, _, _) in trouves.items():
+        principal = resultat.get(societe['symbole'])
+        if symbole != societe['symbole'] and principal:
+            resultat[symbole][2] = principal[2] if resultat[symbole][2] is not None else None
+    return resultat
+
+
+def journal(comptes, resultat, sans_cours, sans_cap, sans_per):
+    """Combien de sociétés ont chaque chiffre, et pourquoi les autres ne l'ont pas ; les plus grandes sont nommées, pour être relues."""
+    i_ca = comptes['colonnes'].index('ca_m')
+    ventes = {s: v['exercices'][-1][i_ca] or 0 for s, v in comptes['societes'].items() if v['devise'] == 'USD'}
+    societes = [l for s, l in resultat.items() if s in comptes['societes']]
+    for quoi, n, raisons in (('un cours', len(societes), sans_cours), ('une capitalisation', sum(l[2] is not None for l in societes), sans_cap),
+                             ('un PER', sum(l[3] is not None for l in societes), sans_per)):
+        print(f'{n} sociétés sur {len(comptes["societes"])} ont {quoi}')
+        raisons = {s: r for s, r in raisons.items() if s in comptes['societes']}
+        for raison, combien in Counter(raisons.values()).most_common():
+            grandes = sorted((s for s, r in raisons.items() if r == raison), key=lambda s: -ventes.get(s, 0))[:12]
+            print(f'  sans {quoi[3:].strip()}, {raison} : {combien} ({", ".join(grandes)})')
+
+
+def verifier(chemin, resultat):
+    """Arrête le robot si le fichier se vide ou change trop par rapport à celui publié : moins de 90 % des sociétés ou des
+    capitalisations, ou la moitié des capitalisations changées de plus de 40 %. FORCER=1 passe outre, après lecture du message."""
+    if not os.path.exists(chemin):
+        return
+    with open(chemin) as f:
+        avant = json.load(f)['societes']
+    alertes = []
+    if len(resultat) < 0.9 * len(avant):
+        alertes.append(f'{len(resultat)} sociétés au lieu de {len(avant)}')
+    caps = lambda x: {s: l[2] for s, l in x.items() if l[2] is not None}
+    a, b = caps(avant), caps(resultat)
+    if len(b) < 0.9 * len(a):
+        alertes.append(f'{len(b)} capitalisations au lieu de {len(a)}')
+    communes = [b[s] / a[s] for s in a if s in b]
+    changees = sum(not 0.6 <= r <= 1.4 for r in communes)
+    if communes and changees >= len(communes) / 2:
+        alertes.append(f'{changees} capitalisations sur {len(communes)} changées de plus de 40 %')
+    if alertes:
+        print('Les cours changent trop : ' + ' ; '.join(alertes), flush=True)
+        if os.environ.get('FORCER') != '1':
+            raise SystemExit("cours-us.json n'est pas remplacé (FORCER=1 pour passer outre)")
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--attendue']:
+        print('attendue=' + ('oui' if attendue() else 'non'))
+    else:
+        main()

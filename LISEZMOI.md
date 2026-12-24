@@ -88,6 +88,20 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
   `edgar/construire_calendrier_us.py`.
 
+- `cours-us.json` (24/12/2026) : pour chaque société de `comptes-us.json`, la dernière clôture publiée par la SEC, avec sa date, la
+  capitalisation (en millions de dollars) et le PER (cours ÷ bénéfice dilué par action du dernier exercice). Source : les fichiers
+  « Fails-to-Deliver » de la SEC, deux par mois, gratuits, avec deux à cinq semaines de retard : ce n'est jamais le cours du jour.
+  Préparé par `edgar/construire_cours_us.py` le 2 et le 17 de chaque mois, puis chaque jour tant que la quinzaine attendue n'est pas parue.
+  - Une ligne par symbole, écrit comme dans `comptes-us.json` ; les autres catégories d'actions (GOOG, HEI-A) ont la leur.
+  - Une société sans cours sûr n'a pas de ligne : cours de plus de 45 jours, nom que la SEC ne confirme pas, action de préférence ou
+    dette cotée. Un titre qu'il a fallu relire à la main est dans `edgar/titres-relus.tsv`, avec la raison.
+  - La capitalisation et le PER restent vides au moindre doute : certificats étrangers (ADR, ADS), comptes d'une autre devise, nombre
+    d'actions que le dernier rapport ne confirme pas par un second calcul, saut du cours depuis ce rapport (une division d'actions, ou un
+    krach : le cours seul ne le dit pas), grande activité vendue depuis les comptes. Une perte n'a pas de PER.
+  - Le journal du robot (onglet Actions) dit combien de sociétés ont chaque chiffre et pourquoi les autres ne l'ont pas.
+  - Garde-fou : 10 % de sociétés ou de capitalisations en moins, ou la moitié des capitalisations changées de plus de 40 %, et rien n'est
+    remplacé (case « forcer » de `cours-us.yml`, après lecture du message).
+
 - `analyses-ia.json` : sept phrases sans chiffre par société, écrites par une IA (Claude, Anthropic). `ia/decouper.py` les range
   deux fois : `analyses-paquets/00.json` à `63.json` (23/12/2026 ; environ 90 sociétés par fichier, le numéro est un calcul
   sur le symbole), que lit l'appli depuis l'essai 144, pour ne jamais dire à GitHub quelle société est affichée ; et

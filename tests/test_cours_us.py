@@ -1,0 +1,467 @@
+"""Le robot des clôtures américaines (edgar/construire_cours_us.py) : des fichiers « Fails-to-Deliver » de la SEC à cours-us.json.
+
+Les cas viennent des vrais fichiers de 2026 et des vrais rapports, réduits aux lignes et aux étiquettes utiles
+(donnees/cours-us-cas.json.gz). Un cas inventé porte un nom inventé."""
+import copy
+import gzip
+import json
+import os
+import sys
+import urllib.error
+import zipfile
+from datetime import date
+
+import pytest
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'edgar'))
+import construire_cours_us as robot  # noqa: E402
+import nombre_actions as na  # noqa: E402
+import prix_sec as px  # noqa: E402
+
+with gzip.open(os.path.join(ICI, 'donnees', 'cours-us-cas.json.gz')) as _f:
+    CAS = json.load(_f)
+FERMES = px.fermetures()
+PREPARE = date(2026, 12, 24)
+
+
+def ecrire_zip(chemin, lignes, fin=None):
+    """Un fichier comme ceux de la SEC : l'en-tête, les lignes, puis les deux lignes de contrôle."""
+    texte = '\r\n'.join([px.EN_TETE] + lignes + ([f'Trailer record count {len(lignes)}', 'Trailer total quantity of shares 1'] if fin is None else fin))
+    with zipfile.ZipFile(chemin, 'w') as z:
+        z.writestr(os.path.basename(chemin)[:-4], texte.encode('latin-1'))
+
+
+def lancer(tmp_path, monkeypatch, symboles=None, lignes=None, comptes=None, faits=None, jour=PREPARE, forcer=False, sauf=()):
+    """Le robot en entier, sans internet, sur les cas figés. Renvoie cours-us.json, une société : {colonne: valeur}."""
+    cache = tmp_path / 'cache'
+    cache.mkdir(exist_ok=True)
+    comptes = comptes or CAS['comptes']
+    if symboles:
+        comptes = dict(comptes, societes={s: comptes['societes'][s] for s in symboles})
+    (tmp_path / 'comptes-us.json').write_text(json.dumps(dict(comptes, prepare_le='2026-12-24')))
+    for nom, l in (lignes or CAS['lignes']).items():
+        if nom not in sauf:
+            ecrire_zip(cache / f'{nom}.zip', l)
+    with zipfile.ZipFile(cache / 'companyfacts.zip', 'w') as z:
+        for cik, d in (faits or CAS['faits']).items():
+            z.writestr(f'CIK{int(cik):010d}.json', json.dumps(d))
+    monkeypatch.setattr(robot, 'CACHE', str(cache))
+    monkeypatch.setattr(robot, 'HORS_LIGNE', True)
+    monkeypatch.setattr(robot, 'RACINE', str(tmp_path))
+    monkeypatch.setenv('FORCER', '1' if forcer else '')
+    monkeypatch.setenv('REFAIRE', '')
+    robot.main(jour)
+    d = json.loads((tmp_path / 'cours-us.json').read_text())
+    return d, {s: dict(zip(d['colonnes'], l)) for s, l in d['societes'].items()}
+
+
+@pytest.fixture(scope='module')
+def tout(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as m:
+        return lancer(tmp_path_factory.mktemp('cours'), m)
+
+
+# --- La séance ----------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('ligne, seance', [
+    ('2026-11-30', '2026-11-27'),  # un lundi : le vendredi
+    ('2026-11-27', '2026-11-25'),  # le lendemain de Thanksgiving
+    ('2026-11-12', '2026-11-11'),  # le 11 novembre, la bourse est ouverte, mais aucun titre n'est livré : pas de ligne ce jour-là
+    ('2026-07-06', '2026-07-02'),  # le 3 juillet 2026, fermé pour le 4
+    ('2027-01-04', '2026-12-31'),
+    ('2026-01-02', '2025-12-31'),
+])
+def test_le_prix_d_une_ligne_est_la_cloture_de_la_seance_d_avant(ligne, seance):
+    assert px.seance_avant(date.fromisoformat(ligne), FERMES).isoformat() == seance
+
+
+def test_au_dela_de_la_liste_des_jours_fermes_le_robot_s_arrete():
+    with pytest.raises(ValueError, match='jours-fermes'):
+        px.seance_avant(date(2028, 1, 4), FERMES)
+
+
+@pytest.mark.parametrize('jour, nom', [('2026-12-24', 'cnsfails202611b'), ('2026-12-17', 'cnsfails202611b'), ('2026-12-16', 'cnsfails202611a'),
+                                       ('2026-12-02', 'cnsfails202611a'), ('2026-12-01', 'cnsfails202610b'), ('2027-01-02', 'cnsfails202612a'),
+                                       ('2027-01-01', 'cnsfails202611b')])
+def test_le_fichier_attendu_ce_jour_la(jour, nom):
+    assert px.fichiers(date.fromisoformat(jour), 2)[0] == nom
+
+
+def test_les_fichiers_d_avant():
+    assert px.fichiers(date(2027, 1, 17), 4) == ['cnsfails202612b', 'cnsfails202612a', 'cnsfails202611b', 'cnsfails202611a']
+
+
+# --- Le fichier ---------------------------------------------------------------------------------------------------------
+
+def test_fichier_coupe_page_html_ou_autres_colonnes(tmp_path):
+    lignes = CAS['lignes']['cnsfails202611b'][:20]
+    bon = tmp_path / 'cnsfails202611b.zip'
+    ecrire_zip(bon, lignes)
+    assert len(px.lire_fichier(str(bon))) == 20
+    contenu = bon.read_bytes()
+    (tmp_path / 'coupe.zip').write_bytes(contenu[:len(contenu) // 2])
+    (tmp_path / 'page.zip').write_text('<!DOCTYPE html>\n<html lang="en"><title>SEC.gov | Oops! Page Not Found.</title>')
+    (tmp_path / 'vide.zip').write_bytes(b'')
+    ecrire_zip(tmp_path / 'sans_fin.zip', lignes, fin=[])  # le texte s'arrête avant ses lignes de contrôle
+    ecrire_zip(tmp_path / 'manque.zip', lignes[:15], fin=['Trailer record count 20', 'Trailer total quantity of shares 1'])
+    for nom in ('coupe', 'page', 'vide', 'sans_fin', 'manque'):
+        with pytest.raises(px.FichierIllisible):
+            px.lire_fichier(str(tmp_path / f'{nom}.zip'))
+    with zipfile.ZipFile(tmp_path / 'colonnes.zip', 'w') as z:
+        z.writestr('x', 'SETTLEMENT DATE|CUSIP|SYMBOL|PRICE\r\n20261130|1|KO|97.40\r\nTrailer record count 1')
+    with pytest.raises(px.FichierIllisible):
+        px.lire_fichier(str(tmp_path / 'colonnes.zip'))
+
+
+def test_un_prix_absent_n_est_pas_un_prix(tmp_path):
+    ecrire_zip(tmp_path / 'x.zip', ['20261124|191216100|KO|5|COCA-COLA CO|95.88', '20261130|191216100|KO|5|COCA-COLA CO|.', '20261130|1|KOZ|5|AUTRE|0.00'])
+    series = px.series([str(tmp_path / 'x.zip')], {'KO', 'KOZ'}, FERMES)
+    assert [(x.seance, x.cours) for x in series['KO']] == [('2026-11-23', 95.88)] and 'KOZ' not in series
+
+
+# --- Le bon titre -------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize('nom, description', [
+    ('COCA COLA CO', 'COCA-COLA CO'), ('BERKSHIRE HATHAWAY INC', 'BERKSHIRE HATHWY INC(HLDG CO)B'), ('FNB CORP/PA/', 'F N B CORP (PA)'),
+    ('AAR CORP', 'A A R CORP'), ('C3.ai, Inc.', 'C3 AI INC CL A (DE)'), ('JD.com, Inc.', 'JD COM INC SPON ADS REPSTG COM'), ('ST JOE Co', 'ST.JOE COMPANY(THE)'),
+    ('US BANCORP \\DE\\', 'U.S.BANCORP (NEW)'), ('INTERNATIONAL BUSINESS MACHINES CORP', 'INTL BUS MACHS CORP'), ('BROWN FORMAN CORP', 'BROWN-FORMAN CORP CL-A'),
+    ('Check Point Software Technologies Ltd', 'CHECK POINT SOFTWR TECHNLS LTD'), ('APTARGROUP, INC.', 'APTAGROUP INC')])
+def test_le_nom_de_la_sec_reconnait_la_societe(nom, description):
+    assert px.meme_nom(nom, description)
+
+
+@pytest.mark.parametrize('nom, description', [
+    ('ONEOK INC /NEW/', 'FALCON TOPCO INC COM'), ('MetroCity Bankshares, Inc.', 'SEFTON RESOURCES INC ORDINARY'), ('CREDIT SUISSE AG', 'UBS AG ETRACS GOLD SHS CVD CAL'),
+    ('AMERICAN AIRLINES GROUP INC', 'AMERICAN BATTERY TECH CO COM'), ('First Solar, Inc.', 'FIRST FINL CORP COM')])
+def test_un_symbole_qui_a_change_de_mains(nom, description):
+    assert not px.meme_nom(nom, description)
+
+
+@pytest.mark.parametrize('description, genre', [
+    ('COCA-COLA CO', 'action'), ('BROOKFIELD FIN INC SUB NT 4.62', 'autre'), ('CHS INC PFD CL B SER 4', 'autre'), ('REZOLVE AI PLC WT EXP (GBR) 08', 'autre'),
+    ('CXAPP INC. WARRANT', 'autre'), ('JPMORGAN CHASE& CO DEP SHS REP', 'autre'), ('APEX TECH ACQUISITION INC. USD RT', 'autre'), ('CHURCHILL CAP CORP UNIT 1 COM', 'autre'),
+    ('CROSSAMERICA PARTNERS LP UNIT', 'action'), ('MACH NAT RES LP COM UNIT LTD P', 'action'), ('BANK OF NT BUTTERFIELD & SON', 'action'),
+    ('WARRIOR MET COAL INC COM', 'action'), ('PREFORMED LINE PRODS CO', 'action'),
+    ('ALIBABA GROUP HLDG LTD SPONSOR', 'certificat'), ('IMMUNOCORE HLDGS PLC ADS', 'certificat'), ('BEONE MEDICINES LTD. AMERICAN', 'certificat'),
+    ('NANO DIMENSION LTD SPONSORED A', 'certificat'), ('NEW ENGLAND RLTY L.P. DEP RECP', 'certificat'), ('BANCO BRADESCO ADS REP ONE PFD', 'certificat'),
+    ('SPONSORED BRANDS INC COM', 'action'), ('BANK OF AMERICA CORP', 'action')])
+def test_action_preference_bon_ou_certificat(description, genre):
+    assert px.genre(description) == genre
+
+
+def test_symboles_de_preference_et_note_cotee_jamais_a_la_place_de_l_action(tout):
+    _, s = tout
+    assert 'AHL-PD' not in s  # Aspen Insurance : seules ses actions de préférence sont cotées
+    assert 'BNH' not in s     # une dette cotée, rangée sous le nom de Brookfield
+
+
+def test_symbole_passe_a_une_autre_societe(tmp_path, monkeypatch):
+    """Falcon Topco sous le symbole d'ONEOK : sans relecture à la main, pas de cours."""
+    monkeypatch.setattr(robot, 'lire_relus', lambda: {})
+    _, s = lancer(tmp_path, monkeypatch, ['OKE', 'KO', 'MCBS'])
+    assert set(s) == {'KO'}
+
+
+def test_titre_relu_a_la_main(tout):
+    _, s = tout
+    assert s['OKE']['cours'] == 87.74 and s['MCBS']['cours'] == 35.18 and s['GE']['cours'] == 323.94
+
+
+def test_ancien_nom_declare_a_la_sec(tmp_path, monkeypatch):
+    lignes = {n: [x.replace('COCA-COLA CO', 'PEMBERTON TONIC CO') for x in l] for n, l in CAS['lignes'].items()}
+    (tmp_path / 'cache').mkdir()
+    _, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], lignes=lignes)
+    assert set(s) == {'MA'}
+    (tmp_path / 'cache' / 'submissions-21344.json').write_text(json.dumps({'formerNames': [{'name': 'PEMBERTON TONIC CO', 'from': '2005-01-01', 'to': '2026-10-01'}]}))
+    _, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], lignes=lignes, forcer=True)
+    assert s['KO']['cours'] == 97.4
+
+
+def test_anciens_noms_illisibles_le_robot_continue(monkeypatch, capsys):
+    def refuse(*a):
+        raise urllib.error.HTTPError('x', 403, 'Forbidden', {}, None)
+    monkeypatch.setattr(robot, 'fichier', refuse)
+    assert robot.anciens_noms(21344) == [] and '403' in capsys.readouterr().out
+
+
+# --- La capitalisation et le PER ----------------------------------------------------------------------------------------
+
+def test_coca_cola(tout):
+    d, s = tout
+    assert (d['source'], d['prepare_le'], d['seance']) == ('SEC, Fails-to-Deliver Data', '2026-12-24', '2026-11-27')
+    assert d['colonnes'] == ['date', 'cours', 'capitalisation_m', 'per'] and set(d) == {'source', 'prepare_le', 'seance', 'colonnes', 'societes'}
+    # 4 301 902 335 actions au 26/10 ; bénéfice dilué par action 2025 : 3,04 $
+    assert d['societes']['KO'] == ['2026-11-27', 97.4, round(97.4 * 4301.902335, 1), round(97.4 / 3.04, 2)]
+
+
+def test_alphabet_deux_categories_au_meme_prix(tout):
+    _, s = tout
+    # la page de garde compte chaque catégorie à part : c'est le bilan au 30/09 qui donne le total, 12 294 millions
+    assert s['GOOGL']['cours'] == 274.96 and s['GOOGL']['capitalisation_m'] == round(274.96 * 12294, 1)
+    assert s['GOOG']['cours'] == 272.44 and s['GOOG']['capitalisation_m'] == s['GOOGL']['capitalisation_m']
+    assert s['GOOGL']['per'] == round(274.96 / 10.81, 2) and s['GOOG']['per'] == round(272.44 / 10.81, 2)
+
+
+def test_berkshire_un_cours_et_rien_d_autre(tout):
+    _, s = tout  # une action A vaut 1 500 B, et les comptes ne donnent ni nombre ni bénéfice par action sans dire de laquelle
+    assert s['BRK-B'] == {'date': '2026-11-27', 'cours': 580.79, 'capitalisation_m': None, 'per': None}
+    assert 'BRK-A' not in s  # aucune ligne
+
+
+def test_brown_forman_et_heico(tout):
+    _, s = tout
+    # A et B à 4 % d'écart : le nombre moyen du trimestre, confirmé par résultat ÷ bénéfice par action
+    assert s['BF-B']['cours'] == 29.28 and abs(s['BF-B']['capitalisation_m'] / (29.28 * 459.5) - 1) < 0.01 and s['BF-B']['per'] == round(29.28 / 1.53, 2)
+    # HEICO : ses deux actions sont à 25 % d'écart, un seul prix fausserait la capitalisation
+    assert s['HEI']['capitalisation_m'] is None and s['HEI-A']['capitalisation_m'] is None and s['HEI']['cours'] == 331.26
+
+
+def test_deux_actions_aux_droits_differents(tout):
+    _, s = tout  # Biglari : l'action A vaut cinq B ; le bénéfice par action publié ne va qu'à l'une
+    assert s['BH-A']['cours'] == 1841.16 and s['BH']['cours'] == 363.98
+    assert all((s[x]['capitalisation_m'], s[x]['per']) == (None, None) for x in ('BH-A', 'BH'))
+
+
+def test_une_dette_collee_au_symbole_n_est_pas_une_autre_action(tout):
+    _, s = tout  # DUKB (« DUKE ENERGY CORP NEW JR SUB DE ») et CMSA (« CMS ENERGY CORP ») : des obligations cotées
+    assert 'DUK' in s and 'CMS' in s and 'DUKB' not in s and 'CMSA' not in s
+
+
+def test_le_public_n_a_qu_une_part_de_la_societe(tout):
+    _, s = tout  # Interactive Brokers : les trois quarts appartiennent à une société de tête, hors des actions cotées
+    assert s['IBKR']['cours'] and s['IBKR']['capitalisation_m'] is None
+
+
+def test_benefice_par_action_sous_une_autre_etiquette(tout):
+    _, s = tout
+    assert s['FCX']['per'] == round(s['FCX']['cours'] / 1.52, 2)  # celui des activités poursuivies, le seul publié
+    assert s['EPD']['per'] == round(s['EPD']['cours'] / 2.66, 2)  # une société en commandite : par part
+
+
+def test_desaccord_entre_les_deux_chemins(tout):
+    _, s = tout
+    # Tesla : 3 953 millions d'actions en page de garde, 3 240 dans le bénéfice par action (les actions promises à son dirigeant)
+    assert s['TSLA']['cours'] == 400.0 and s['TSLA']['capitalisation_m'] is None and s['TSLA']['per'] == round(400 / 1.08, 2)
+
+
+def test_une_fusion_n_est_pas_un_desaccord(tout):
+    _, s = tout  # Devon a payé Coterra en actions en 2026 : le dernier trimestre confirme le nouveau nombre
+    assert s['DVN']['capitalisation_m'] == round(40.95 * 1139.71431, 1)
+
+
+def test_page_de_garde_en_milliers_ou_en_millions():
+    d = na.depots(CAS['faits']['75677'])  # Packaging Corp of America
+    k = next(a for a, x in d.items() if x['depot'] == '2026-02-26')
+    assert d[k]['faits'][(na.GARDE, None, '2026-02-20')] == 89213394000  # 89 milliards au lieu de 89 millions, dans le vrai rapport
+    assert na.nombre(d, k, '2026-03-13')[0] is None
+    n, le, _ = na.nombre(d, na.dernier(d, '2026-11-27'), '2026-11-27')
+    assert (n, le) == (89094661, '2026-10-30')
+
+
+def test_mcdonald_s_des_millions_pris_pour_des_unites(tout):
+    _, s = tout  # son nombre moyen est publié en millions sans le dire : la page de garde et le bénéfice par action suffisent
+    assert s['MCD']['capitalisation_m'] == round(282.62 * 705.784744, 1) and s['MCD']['per'] == round(282.62 / 11.95, 2)
+
+
+def test_une_perte_n_a_pas_de_per(tout):
+    _, s = tout
+    assert s['INTC']['per'] is None and s['INTC']['capitalisation_m'] == round(57.4 * 5315, 1)
+
+
+def test_per_hors_bornes():
+    assert [robot.borner(x) for x in (0.99, 1, 32.04, 1000, 1000.1, -5, None)] == [None, 1, 32.04, 1000, None, None, None]
+
+
+def test_certificats_et_devises(tout):
+    _, s = tout
+    for x in ('TSM', 'BABA', 'ONC', 'ZLAB', 'NEN', 'CCM'):
+        assert s[x]['cours'] and (s[x]['capitalisation_m'], s[x]['per']) == (None, None), x
+
+
+def test_un_rapport_par_an_pas_de_capitalisation(tout):
+    _, s = tout  # Check Point ne donne son nombre d'actions qu'une fois par an (31/12/2025) ; ses actions, elles, sont cotées sans certificat
+    assert s['CHKP']['capitalisation_m'] is None and s['CHKP']['per'] == round(168.57 / 9.62, 2)
+
+
+def test_scission_apres_les_comptes(tout):
+    _, s = tout  # Corteva s'est séparée en deux après ses comptes de 2025 : son bénéfice d'alors n'est plus celui de ce qui est coté
+    assert s['CTVA']['cours'] == 8.26 and s['CTVA']['per'] is None
+
+
+# --- Les divisions d'actions --------------------------------------------------------------------------------------------
+
+def test_division_apres_la_cloture_des_comptes(tout):
+    _, s = tout
+    # Booking, 25 pour 1 en avril 2026 : 165,57 $ par action en 2025, donc 6,62 $
+    assert s['BKNG']['capitalisation_m'] == round(150.39 * 743.701257, 1) and s['BKNG']['per'] == round(150.39 / (165.57 / 25), 2)
+    # IES, 2 pour 1 en août, avant la clôture de septembre
+    assert s['IESC']['capitalisation_m'] == round(171.98 * 39.911931, 1) and s['IESC']['per'] == round(171.98 / 13.24, 2)
+
+
+def test_facteur_d_une_division_ou_d_un_regroupement():
+    # Mueller (2 pour 1, son bilan de décembre republié), Coca-Cola, ServiceNow (5 pour 1, mais avant ses comptes)
+    for cik, fin, attendu in ((89439, '2025-12-27', 2), (21344, '2025-12-31', 1), (1373715, '2025-12-31', 1)):
+        d = na.depots(CAS['faits'][str(cik)])
+        assert na.facteur(d, na.bpa(d, fin)[1], na.dernier(d, '2026-11-27')) == attendu, cik
+    # Honeywell : ses rapports annuel et trimestriels ne republient aucune période commune. Le trimestre de 2025, republié en 2026, dit deux
+    # pour une ; le nombre d'actions dit que c'est après le rapport annuel
+    d = na.depots(CAS['faits']['773840'])
+    a, b = na.bpa(d, '2025-12-31')[1], na.dernier(d, '2026-11-27')
+    assert na.facteur(d, a, b, 317.4 / 642.7) == 0.5
+    assert na.facteur(d, a, b) is None and na.facteur(d, a, b, 0.7) is None  # sans lui, ou s'il ne tranche pas
+    assert na.facteur(d, a, b, 0.98) is None and na.facteur(d, a, b, 0.98, sans_saut=True) == 1  # la division d'avant le rapport annuel
+    assert [na.simple(x) for x in (25.01, 0.5, 1.5, 1.05, 1.009, 1 / 12, 2.37, 1.0874, 0)] == [25, 0.5, 1.5, 1.05, 1, 1 / 12, None, None, None]
+
+
+def test_division_apres_le_dernier_rapport(tout):
+    _, s = tout
+    # Sandisk : 755,16 puis 79,24 $. Le cours seul ferait croire à 10 pour 1 ; c'était 8 pour 1. Rien de publié ne tranche : vides.
+    assert s['SNDK'] == {'date': '2026-11-27', 'cours': 85.36, 'capitalisation_m': None, 'per': None}
+
+
+def test_division_apres_la_seance_deja_dans_les_comptes(tmp_path, monkeypatch):
+    """Les comptes d'HEICO clos le 31/10 sont déposés le 17/12, après la séance. Une division entre les deux les aurait mis à la nouvelle
+    échelle, et pas le cours : ici, les mêmes comptes, comme si HEICO avait divisé ses actions par deux le 10/12."""
+    _, s = lancer(tmp_path, monkeypatch, ['HEI'])
+    assert s['HEI']['per'] == round(331.26 / 6.45, 2)
+    faits = copy.deepcopy(CAS['faits']['46619'])
+    for e, contenu in faits['facts']['us-gaap'].items():
+        for unite, liste in contenu['units'].items():
+            for f in liste:
+                if f['filed'] == '2026-12-17' and unite in ('shares', 'USD/shares'):
+                    f['val'] = f['val'] * 2 if unite == 'shares' else f['val'] / 2
+    _, s = lancer(tmp_path, monkeypatch, ['HEI'], faits={'46619': faits}, forcer=True)
+    assert s['HEI']['cours'] == 331.26 and s['HEI']['per'] is None
+
+
+def test_regroupement_entre_deux_dates_du_fichier(tout):
+    _, s = tout
+    assert s['SPWR'] == {'date': '2026-11-27', 'cours': 1.88, 'capitalisation_m': None, 'per': None}
+    # SGLY : 0,35 puis 4,03 $ au dernier jour, sous un nouveau numéro de titre : rien ne confirme encore ce cours, celui d'avant est daté
+    assert s['SGLY']['cours'] == 0.35 and s['SGLY']['date'] == '2026-11-24' and s['SGLY']['capitalisation_m'] is None
+
+
+# --- La série -----------------------------------------------------------------------------------------------------------
+
+def serie(*cours, cusip='1'):
+    return [px.Cloture(f'2026-11-{i + 9:02d}', c, cusip, 'AAA INC COM') for i, c in enumerate(cours)]
+
+
+def test_cours_aberrant_un_seul_jour(tout):
+    # WETO, vrai cas : 0,50, 0,16, 0,54 ; la ligne du 23/11 ne ressemble ni à la veille ni au lendemain
+    lignes = [l.split('|') for l in CAS['lignes']['cnsfails202611b'] if '|WETO|' in l]
+    vus = [px.Cloture(l[0], float(l[5]), l[1], l[4]) for l in lignes]
+    assert 0.16 in [x.cours for x in vus] and 0.16 not in [x.cours for x in px.sans_aberrants(vus)]
+    assert px.dernier_cours(px.sans_aberrants(serie(50, 51, 5.1, 50))).cours == 50
+    assert px.rupture(px.sans_aberrants(serie(50, 51, 5.1, 50, 49)), '2026-11-09') is None
+
+
+def test_le_dernier_jour_doit_ressembler_a_la_veille():
+    assert px.dernier_cours(serie(50, 51, 510)).cours == 51
+    assert px.dernier_cours(serie(50, 51, 510, 505)).cours == 505
+    assert px.dernier_cours(serie(50)) is None and px.dernier_cours([]) is None
+
+
+def test_societe_sans_aucune_ligne(tmp_path, monkeypatch):
+    comptes = copy.deepcopy(CAS['comptes'])
+    comptes['societes']['ZZZZ'] = dict(comptes['societes']['KO'], nom='SANS LIGNE INC')
+    _, s = lancer(tmp_path, monkeypatch, ['KO', 'ZZZZ'], comptes=comptes)
+    assert set(s) == {'KO'}
+
+
+def test_cours_de_plus_de_45_jours(tmp_path, monkeypatch):
+    _, s = lancer(tmp_path, monkeypatch, ['KO', 'NEN', 'PKG'], jour=date(2026, 12, 26), sauf=())
+    assert set(s) == {'KO', 'PKG'}  # NEN : sa dernière ligne est du 10/11, donc la clôture du 9
+
+
+# --- Le passage du robot ------------------------------------------------------------------------------------------------
+
+def test_fichier_attendu_absent_on_garde_le_precedent(tmp_path, monkeypatch):
+    d, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], sauf=('cnsfails202611b',))
+    assert d['seance'] == '2026-11-12' and s['KO'] == {'date': '2026-11-12', 'cours': 97.44, 'capitalisation_m': round(97.44 * 4301.902335, 1), 'per': round(97.44 / 3.04, 2)}
+
+
+def test_rien_a_refaire_si_la_seance_n_a_pas_change(tmp_path, monkeypatch, capsys):
+    lancer(tmp_path, monkeypatch, ['KO', 'MA'])
+    avant = (tmp_path / 'cours-us.json').stat().st_mtime_ns
+    monkeypatch.setattr(robot, 'archive', lambda: pytest.fail("l'archive ne doit pas être demandée"))
+    robot.main(date(2026, 12, 25))
+    assert (tmp_path / 'cours-us.json').stat().st_mtime_ns == avant and 'rien à refaire' in capsys.readouterr().out
+    # le 2 janvier, la quinzaine suivante est attendue mais pas encore publiée
+    robot.main(date(2027, 1, 2))
+    assert (tmp_path / 'cours-us.json').stat().st_mtime_ns == avant and 'pas encore publié' in capsys.readouterr().out
+
+
+def test_la_seance_est_elle_attendue(tmp_path, monkeypatch):
+    monkeypatch.setattr(robot, 'RACINE', str(tmp_path))
+    monkeypatch.setenv('FORCER', '')
+    monkeypatch.setenv('REFAIRE', '')
+    assert robot.attendue(date(2026, 12, 24))  # rien n'est encore publié
+    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-27"}')
+    assert [robot.attendue(date(2026, 12, 24)), robot.attendue(date(2027, 1, 1)), robot.attendue(date(2027, 1, 2))] == [False, False, True]
+    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-12"}')  # la première quinzaine de novembre
+    assert robot.attendue(date(2026, 12, 17)) and not robot.attendue(date(2026, 12, 16))
+    monkeypatch.setenv('REFAIRE', '1')
+    assert robot.attendue(date(2026, 12, 16))
+
+
+def test_le_workflow():
+    chemin = os.path.join(os.path.dirname(ICI), '.github', 'workflows', 'cours-us.yml')
+    if not os.path.exists(chemin):
+        pytest.skip('les workflows ne sont pas dans cette copie du dépôt')
+    texte = open(chemin, encoding='utf-8').read()
+    assert 'secrets.EDGAR_UA' in texte and '@gmail' not in texte and texte.index('pytest') < texte.index('run: python3 edgar/construire_cours_us.py\n')
+    for chemin in ('edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/titres-relus.tsv', 'tests/test_cours_us.py'):
+        assert chemin in texte and os.path.exists(os.path.join(os.path.dirname(ICI), chemin))
+
+
+def test_fichier_abime_rien_n_est_publie(tmp_path, monkeypatch):
+    lancer(tmp_path, monkeypatch, ['KO', 'MA'])
+    avant = (tmp_path / 'cours-us.json').read_text()
+    (tmp_path / 'cache' / 'cnsfails202612a.zip').write_text('<!DOCTYPE html><html>Request Rate Threshold Exceeded</html>')
+    monkeypatch.setattr(robot, 'HORS_LIGNE', False)  # comme sur GitHub, où la page vient d'être téléchargée à la place du zip
+    with pytest.raises(SystemExit, match='cnsfails202612a'):
+        robot.main(date(2027, 1, 2))
+    assert (tmp_path / 'cours-us.json').read_text() == avant
+    assert not (tmp_path / 'cache' / 'cnsfails202612a.zip').exists()  # redemandé au passage suivant
+
+
+def test_un_vieux_fichier_abime_ne_bloque_pas(tmp_path, monkeypatch):
+    (tmp_path / 'cache').mkdir()
+    (tmp_path / 'cache' / 'cnsfails202605a.zip').write_text('<!DOCTYPE html>')
+    _, s = lancer(tmp_path, monkeypatch, ['KO'])
+    assert s['KO']['per'] == 32.04
+
+
+def test_adresse_absente_a_la_sec(monkeypatch, tmp_path):
+    monkeypatch.setattr(robot, 'CACHE', str(tmp_path))
+    monkeypatch.setattr(robot, 'HORS_LIGNE', False)
+    monkeypatch.setattr(robot.us, 'CACHE', str(tmp_path))
+
+    def absent(req, timeout):
+        assert req.full_url == 'https://www.sec.gov/files/data/fails-deliver-data/cnsfails202612a.zip'
+        raise urllib.error.HTTPError(req.full_url, 404, 'Not Found', {}, None)
+    monkeypatch.setattr(robot.us.urllib.request, 'urlopen', absent)
+    assert robot.obtenir('cnsfails202612a') is None
+
+
+def test_garde_fou(tmp_path, monkeypatch):
+    chemin = tmp_path / 'cours-us.json'
+    publier = lambda societes: chemin.write_text(json.dumps({'colonnes': robot.COLONNES, 'societes': societes}))
+    monkeypatch.setenv('FORCER', '')
+    ancien = {f'S{i}': ['2026-11-12', 10.0, 1000.0, 15.0] for i in range(100)}
+    publier(ancien)
+    robot.verifier(str(chemin), {s: ancien[s] for s in list(ancien)[:90]})
+    with pytest.raises(SystemExit):
+        robot.verifier(str(chemin), {s: ancien[s] for s in list(ancien)[:89]})
+    monte = {s: [d, c, m * (1.5 if i < 51 else 1), p] for i, (s, (d, c, m, p)) in enumerate(ancien.items())}
+    with pytest.raises(SystemExit):
+        robot.verifier(str(chemin), monte)
+    robot.verifier(str(chemin), {s: [d, c, m * 1.3, p] for s, (d, c, m, p) in ancien.items()})
+    # des capitalisations qui disparaissent presque toutes : le nombre d'actions n'est plus lu
+    with pytest.raises(SystemExit):
+        robot.verifier(str(chemin), {s: [d, c, m if i < 40 else None, p] for i, (s, (d, c, m, p)) in enumerate(ancien.items())})
+    monkeypatch.setenv('FORCER', '1')
+    robot.verifier(str(chemin), monte)
+    robot.verifier(str(tmp_path / 'absent.json'), {})

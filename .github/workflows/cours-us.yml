@@ -1,0 +1,77 @@
+name: Clôtures des sociétés américaines (SEC)
+
+on:
+  schedule:
+    # chaque jour à 9 h 37 (UTC) : la SEC publie la première quinzaine d'un mois à la fin du mois, la seconde vers le 15 du suivant, sans
+    # date fixe. Le robot travaille le 2 et le 17, puis chaque jour tant que la quinzaine attendue n'est pas là ; les autres jours, il s'arrête
+    # à la première étape
+    - cron: '37 9 * * *'
+  workflow_dispatch:
+    inputs:
+      forcer:
+        description: 'Refaire la dernière séance et la publier même si les chiffres changent beaucoup (après lecture du message)'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['edgar/construire_cours_us.py', 'edgar/prix_sec.py', 'edgar/nombre_actions.py', 'edgar/titres-relus.tsv']
+
+# une seule préparation à la fois : deux publications du même fichier se gêneraient
+concurrency:
+  group: cours-us
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FORCER: ${{ inputs.forcer && '1' || '' }}
+      # une règle qui change refait la même séance ; le garde-fou, lui, reste
+      REFAIRE: ${{ github.event_name == 'push' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Une nouvelle séance est-elle attendue ?
+        id: seance
+        run: |
+          python3 edgar/construire_cours_us.py --attendue >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Tester les règles avant de s'en servir
+        if: steps.seance.outputs.attendue == 'oui'
+        env:
+          FORCER: ''
+          REFAIRE: ''
+        run: |
+          python3 -m pip install -q pytest
+          python3 -m pytest -q -p no:cacheprovider tests/test_cours_us.py tests/test_verifier_donnees.py
+      # sans la quinzaine attendue, ou si le garde-fou refuse, cours-us.json reste comme il est
+      - name: Préparer cours-us.json
+        if: steps.seance.outputs.attendue == 'oui'
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: python3 edgar/construire_cours_us.py
+      - name: Publier si le fichier a changé
+        if: steps.seance.outputs.attendue == 'oui'
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          git diff --quiet -- cours-us.json && exit 0
+          # le fichier tout juste préparé, posé sur la dernière version du dépôt
+          mkdir -p /tmp/sortie && cp cours-us.json /tmp/sortie/
+          seance=$(python3 -c "import json; print(json.load(open('cours-us.json'))['seance'])")
+          for essai in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp /tmp/sortie/cours-us.json .
+            git add cours-us.json
+            git diff --cached --quiet && exit 0
+            git commit -q -m "Clôtures américaines de la séance du $seance"
+            git push -q origin HEAD:main && exit 0
+            sleep 20
+          done
+          exit 1
