@@ -8,12 +8,14 @@ Les montants en exemple sont en millions de dollars."""
 import faits_annuels as fa
 
 # le total de la dette à plus d'un an, part à moins d'un an comprise, emprunts à court terme en plus
-ENTIERES = ('LongTermDebt', 'LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities', 'DebtInstrumentCarryingAmount')
+AVEC_ECHEANCES = 'LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities'
+ENTIERES = ('LongTermDebt', AVEC_ECHEANCES, 'DebtInstrumentCarryingAmount')
 COMBINEE = 'DebtLongtermAndShorttermCombinedAmount'  # emprunts à court terme compris
 ENSEMBLE = 'DebtAndCapitalLeaseObligations'  # emprunts à court terme et crédit-bail compris
 TOUS_PRETS = ('NotesAndLoansPayable', 'LoansPayable')  # emprunts à court terme compris
 PARTIELLES = ('LongTermLineOfCredit', 'LongTermNotesPayable')  # sous « dette_lt », faute d'une étiquette plus large
-AVEC_CREDIT_BAIL = ('LongTermDebtAndCapitalLeaseObligations', 'LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities')
+AVEC_CREDIT_BAIL = ('LongTermDebtAndCapitalLeaseObligations', AVEC_ECHEANCES)
+SANS_GARANTIE = ('SeniorNotes', 'UnsecuredDebt', 'UnsecuredLongTermDebt', 'SeniorLongTermNotes')  # jamais comprises dans la dette garantie
 ECART = 1.08  # au-dessous, ce sont des frais ou une décote (la dette au nominal), pas une dette de plus
 NOTABLE = 10e6
 TAUX_MAX = 0.2  # des intérêts plus grands que cette part de la dette lue : elle n'est lue qu'en partie, ou remboursée dans l'année
@@ -21,14 +23,23 @@ TAUX_DOUTEUX = 0.12  # le même doute, quand rien d'autre que de la dette à moi
 
 
 def court_terme(x):
-    """(part à moins d'un an de la dette à long terme, emprunts à court terme). « DebtCurrent » est toute la dette à moins d'un an (Eli Lilly :
-    5 117, dont 4 338 de billets de trésorerie publiés à part) : rien ne s'y ajoute."""
-    v = x['v'].get
+    """(part à moins d'un an de la dette à long terme, emprunts à court terme), sans compter deux fois le même emprunt."""
+    v, e = x['v'].get, x['etiquettes'].get
     courte = v('emprunts_ct') if v('emprunts_ct') is not None else (v('papier_commercial') or 0) + (v('autres_emprunts_ct') or 0)
-    part_ct = v('dette_ct') or 0
-    if not courte and not part_ct:  # une étiquette qui, chez d'autres, comprend la part à moins d'un an (Colgate) : seulement si rien n'en est dit
+    part_ct, toute = v('dette_ct') or 0, v('dette_ct_toute') or 0
+    if e('dette_ct') == 'DebtCurrent':  # toute la dette à moins d'un an (Eli Lilly : 5 117, dont 4 338 de billets de trésorerie publiés à part)
+        return max(part_ct, courte), 0
+    if part_ct and e('dette_totale') == AVEC_ECHEANCES and v('dette_lt') and fa.egal(v('dette_totale'), v('dette_lt'), 0.003):
+        return 0, courte  # la dette à long terme du bilan comprend ses échéances, renouvelables (Chevron)
+    if part_ct and courte:
+        plus_grand, somme = max(part_ct, courte), part_ct + courte
+        # le même montant sous les deux noms (IBM : 6 424), ou « DebtCurrent » égal au plus grand des deux et non à leur somme (Johnson & Johnson)
+        if fa.egal(part_ct, courte, 0.003) or (fa.egal(toute, plus_grand, 0.01) and not fa.egal(toute, somme, 0.01)):
+            return plus_grand, 0
+    if not courte and not part_ct and (v('dette_lt') is not None or e('dette_totale') != 'LongTermDebt'):
+        # une étiquette qui, chez d'autres, comprend la part à moins d'un an (Colgate) : seulement si rien n'en est dit
         courte = v('ShortTermBankLoansAndNotesPayable') or 0
-    return (max(part_ct, courte), 0) if x['etiquettes'].get('dette_ct') == 'DebtCurrent' else (part_ct, courte)
+    return part_ct, courte
 
 
 def interets(x):
@@ -96,10 +107,19 @@ def dette_financiere(x, dementies, dettes):
     elif partielle and ECART * (longue + courte) < rares[rare] <= plafond and explique(rares[rare]):
         longue, lue = rares[rare] - (courte if rare in TOUS_PRETS else 0), True  # NNN REIT ; pas Oportun, dont 268 lus n'expliquent pas 195 d'intérêts
         part_ct = max(part_ct, v('ConvertibleDebtCurrent') or 0)
-    bornes = [*rares.values(), *(v(k) or 0 for k in fa.DETTES_BORNES), (v(fa.LIGNE_DE_CREDIT) or 0) if partielle else 0]
+    # deux dettes qui ne se recouvrent jamais, plus grandes ensemble que la dette lue (Rocket : 14 155 garantis, 10 423 d'obligations ; Dropbox)
+    nue, garantie = totale if sorte in SANS_GARANTIE else 0, max(rares['SecuredDebt'], rares['SecuredLongTermDebt'])
+    ligne = v('dette_lt') or 0 if e('dette_lt') == 'LongTermLineOfCredit' else 0
+    for a, b in ((nue, garantie), (ligne, convertibles)):
+        if min(a, b) > NOTABLE and ECART * (longue + courte) < a + b <= plafond:
+            return None
+    bornes = [nue, *rares.values(), *(v(k) or 0 for k in fa.DETTES_BORNES), (v(fa.LIGNE_DE_CREDIT) or 0) if partielle else 0]
     borne = max((b for b in bornes if b <= plafond), default=0)
     if borne > ECART * (longue + courte) and borne - longue - courte > NOTABLE:
         return None  # Block : 898 de ligne de crédit, et 5 716 d'autres emprunts
+
+    if lue and ensemble and fa.egal(longue + courte, ensemble, 0.002):
+        bail = True  # le même montant que l'étiquette qui comprend le crédit-bail (Duke)
 
     if not lue:
         loue = v('credit_bail') if v('credit_bail') is not None else (v('credit_bail_lt') or 0) + (v('credit_bail_ct') or 0)

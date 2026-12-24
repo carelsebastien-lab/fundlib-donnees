@@ -65,6 +65,7 @@ INSTANT = {
                       'SeniorNotes', 'UnsecuredLongTermDebt', 'UnsecuredDebt',
                      'SeniorLongTermNotes', 'ConvertibleLongTermNotesPayable', 'ConvertibleNotesPayableNoncurrent', 'DebtInstrumentCarryingAmount'],
     'dette_portee': ['DebtInstrumentCarryingAmount'],
+    'dette_ct_toute': ['DebtCurrent'],
     'emprunts_ct': ['ShortTermBorrowings'],
     'papier_commercial': ['CommercialPaper'],
     'autres_emprunts_ct': ['OtherShortTermBorrowings'],
@@ -109,7 +110,7 @@ LIGNE_DE_CREDIT = 'LineOfCredit'  # une autre, mais certains y mettent le montan
 INSTANT.update({e: [e] for e in DETTES_RARES + CONVERTIBLES + DETTES_BORNES + [LIGNE_DE_CREDIT]})
 # Les postes du bilan qui se combinent dans un même calcul (dette, loyers, trésorerie…) : toujours pris ensemble, dans un même rapport.
 GROUPES_BILAN = [
-    ('dette_lt', 'dette_ct', 'dette_totale', 'dette_portee'),
+    ('dette_lt', 'dette_ct', 'dette_totale', 'dette_portee', 'dette_ct_toute'),
     ('emprunts_ct', 'papier_commercial', 'autres_emprunts_ct'),
     tuple(DETTES_RARES + CONVERTIBLES + DETTES_BORNES + [LIGNE_DE_CREDIT]),
     ('loyers', 'loyers_lt', 'loyers_ct'),

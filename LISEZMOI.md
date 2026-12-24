@@ -31,6 +31,9 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Le bilan vient d'un rapport qui porte ce bilan, avec son total ; les rapports au même total se complètent.
   - Une croissance se mesure entre deux années d'un même rapport.
   - Chaque rapport écarté est écrit dans le journal du robot (« écarté »), avec sa raison.
+  - Dette financière (`edgar/dettes.py`, 24/12/2026) : la dette lue est au moins aussi grande que chaque dette publiée à part, tient dans le total
+    des dettes et explique les intérêts payés ; sinon la case reste vide (Berkshire Hathaway, Ford, beaucoup de banques). Un zéro veut dire
+    « pas de dette », jamais « pas lue ».
   - Garde-fou : si les comptes se vident par rapport à ceux déjà publiés, rien n'est remplacé (`FORCER=1` pour passer outre, après lecture).
   - Un rapport qui se trompe d'échelle (mille fois trop), ou qui porte les comptes d'une filiale, est écarté.
   - Une fusion où l'acquise prend la place de l'acquéreur (Johnson Controls et Tyco, Aphria et Tilray) : seuls restent les comptes de

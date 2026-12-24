@@ -136,6 +136,14 @@ def test_la_dette_totale_quand_la_part_a_long_terme_n_est_pas_balisee(tmp_path, 
     ('GS2023', '2023-12-31', 317822.0),  # Goldman Sachs : le total comprend déjà le court terme (393 767 en le comptant deux fois)
     ('LLY', '2024-12-31', 33644.2),      # Eli Lilly : « DebtCurrent » comprend déjà les billets de trésorerie (37 982)
     ('NDAQ', '2025-12-31', 9004.0),
+    ('IBM', '2025-12-31', 62413.0),      # IBM : le même montant (6 424) sous deux étiquettes, dont une comprend le crédit-bail (1 153, à part)
+    ('JNJ', '2025-12-28', 47933.0),      # Johnson & Johnson : les emprunts à court terme (8 495) comprennent la part à moins d'un an (2 000)
+    ('AMD', '2025-12-27', 3222.0),
+    ('D', '2025-12-31', 48941.0),        # Dominion : là, ils s'ajoutent
+    ('CVX', '2025-12-31', 40758.0),      # Chevron : la dette à long terme du bilan comprend ses échéances
+    ('DUK', '2025-12-31', 89836.0),      # Duke Energy : le crédit-bail déjà compris
+    ('RKT', '2025-12-31', None),         # Rocket : deux dettes qui s'ajoutent
+    ('DBX', '2025-12-31', None),         # Dropbox : une ligne de crédit et des convertibles
     ('CL', '2025-12-31', 7986.0),        # Colgate : ses « emprunts bancaires à court terme » sont la part à moins d'un an
     ('HST', '2025-12-31', 5077.0),       # Host Hotels : 1 274 sous une étiquette, 5 077 en tout sous une autre
     ('SEAT', '2025-12-31', 383.431),     # Vivid Seats : la dette lue (33) n'explique pas les intérêts, le total si
