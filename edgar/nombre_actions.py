@@ -38,7 +38,9 @@ UNITES = {**{e: 'shares' for e in [GARDE, AU_BILAN] + MOYEN_DILUE}, **{e: 'USD/s
           **{e: 'USD' for e in NETS + VENTES + [MINORITAIRES, CAPITAUX, CAPITAUX_TOTAL, PARTS, FLOTTANT]}}
 
 ECART = 0.10       # entre les deux chemins du nombre d'actions
-HORS_BOURSE = 0.25  # la part de la société hors des actions cotées ; au-delà, leur valeur n'est plus celle de la société
+# la part de la société hors des actions cotées à partir de laquelle leur valeur n'est plus celle de la société : dans les capitaux, dans le
+# résultat ; et le nombre dilué d'actions ÷ le nombre moyen
+HORS_BOURSE, HORS_RESULTAT, DILUTION = 0.25, 0.20, 4 / 3
 AGE = 150          # jours, du compte d'actions à la séance : au-delà, un rapport trimestriel au moins manque (143 au plus, le 27/11/2026)
 EXERCICE = 550     # jours : au-delà, ce n'est plus le dernier exercice
 
@@ -124,34 +126,41 @@ def temoins(rapport):
     return moyen, [n / par_action for g in NETS if (n := rapport['faits'].get((g, *p))) and n * par_action > 0]
 
 
-def part_hors_bourse(rapport):
-    """La part de la société qui appartient à des associés par des titres que ni la page de garde ni les nombres moyens ne comptent.
+def associes_hors_bourse(rapport):
+    """Vrai si une grande part de la société appartient à des associés par des titres que ni la page de garde ni les nombres moyens ne comptent.
 
-    - Les parts de la société de personnes qui détient l'activité, échangeables contre des actions, quand le bilan les isole (Blackstone, 35 %).
-    - Sans page de garde, donc à plusieurs catégories d'actions : la part des minoritaires dans le résultat (TKO, UWM), ou dans les capitaux si le
-      résultat est absent ou trop petit pour parler (i3 Verticals : moins de 1 % des capitaux). Des rachats d'actions réduisent les capitaux
-      sans rien dire des associés (Expedia).
+    - Les parts de la société de personnes qui détient l'activité, échangeables contre des actions, quand le bilan les isole : un quart
+      (Blackstone, 35 %).
+    - Sans page de garde, donc à plusieurs catégories d'actions, la part des minoritaires :
+      dans le résultat, un cinquième. Elle dit moins que la vraie part, car la société cotée paie seule l'impôt (Perella Weinberg, Fluence) ;
+      dans les capitaux, un quart, si le résultat est absent ou trop petit pour parler (i3 Verticals : moins de 1 % des capitaux). Sinon non : des
+      rachats d'actions réduisent les capitaux sans rien dire des associés (Expedia) ;
+      ou un vingtième du résultat, avec un nombre dilué d'un tiers au-dessus du nombre moyen : les parts échangées y sont comptées (Newmark).
+      Sans minoritaires qui comptent, ce tiers vient d'obligations convertibles (EZCORP).
+    Un minoritaire d'une filiale peut ainsi vider à tort une capitalisation juste : TDS et Fortress Biotech, le 27/11/2026. C'est accepté.
     Avec une page de garde, des minoritaires dans des filiales ne changent rien au nombre d'actions (AT&T, Freeport, Williams)."""
     p = periode(rapport)
     au_bilan = lambda e: valeur(rapport, [e], None, p[1])
     capitaux, ensemble, parts = au_bilan(CAPITAUX), au_bilan(CAPITAUX_TOTAL), au_bilan(PARTS)
-    part = parts / (parts + max(capitaux, 0)) if parts and parts > 0 and capitaux is not None else 0
+    if parts and parts > 0 and capitaux is not None and parts / (parts + max(capitaux, 0)) > HORS_BOURSE:
+        return True
     if page_de_garde(rapport):
-        return part
+        return False
     minoritaires = au_bilan(MINORITAIRES)
     if minoritaires is None and capitaux is not None and ensemble is not None:
         minoritaires = ensemble - capitaux
     if ensemble is None and capitaux is not None:
         ensemble = capitaux + (minoritaires or 0)
-    # des capitaux non publiés ne valent pas zéro : Robinhood ne donne que l'ensemble et les minoritaires
-    des_capitaux = (minoritaires / ensemble if ensemble > 0 else 1) if minoritaires and minoritaires > 0 and ensemble is not None else 0
     groupe, total = valeur(rapport, [NET_GROUPE], *p), valeur(rapport, [NET_TOTAL], *p)
-    if groupe is None or not total:
-        return max(part, des_capitaux)
-    if ensemble is not None and abs(total) < 0.01 * abs(ensemble):
-        return max(part, abs(total - groupe) / abs(total), des_capitaux)
-    # une grande part du résultat, mais presque rien des capitaux : une filiale très rentable, pas des associés (News Corp et REA)
-    return max(part, des_capitaux if 0 < des_capitaux < 0.10 else abs(total - groupe) / abs(total))
+    connu = groupe is not None and bool(total)
+    du_resultat = abs(total - groupe) / abs(total) if connu else 0
+    moyen, dilue = valeur(rapport, MOYEN, *p), valeur(rapport, DILUE, *p)
+    if du_resultat >= HORS_RESULTAT or du_resultat >= 0.05 and moyen and dilue and dilue / moyen > DILUTION:
+        return True
+    if connu and not (ensemble is not None and abs(total) < 0.01 * abs(ensemble)):
+        return False
+    # des capitaux non publiés ne valent pas zéro : Robinhood ne donne que l'ensemble et les minoritaires
+    return bool(minoritaires and minoritaires > 0 and ensemble is not None and (ensemble <= 0 or minoritaires / ensemble > HORS_BOURSE))
 
 
 def garde_confirmee(rapport):
@@ -174,12 +183,12 @@ def nombre(d, numero, seance):
         n, le = garde
         if ecart(le, seance) > AGE:
             return None, le, 'dernier rapport lisible trop ancien'
-        if part_hors_bourse(r) > HORS_BOURSE:
+        if associes_hors_bourse(r):
             return None, le, 'une part de la société hors des actions cotées'
         return (n, le, None) if garde_confirmee(r) else (None, le, 'les deux chemins ne concordent pas')
     if ecart(fin, seance) > AGE:
         return None, fin, 'dernier rapport lisible trop ancien'
-    if part_hors_bourse(r) > HORS_BOURSE:
+    if associes_hors_bourse(r):
         return None, fin, 'une part de la société hors des actions cotées'
     n = valeur(r, [AU_BILAN], None, fin)
     if n and confirme(n):

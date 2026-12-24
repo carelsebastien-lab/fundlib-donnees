@@ -312,30 +312,26 @@ def test_une_dette_collee_au_symbole_n_est_pas_une_autre_action(tout):
 
 @pytest.mark.parametrize('symbole, raison', [
     ('IBKR', 'résultat absent, 73 % des capitaux'), ('TKO', '64 % du résultat'), ('IIIV', "8 % d'un résultat presque nul, 30 % des capitaux"),
-    ('BX', "35 % : ses parts de société de personnes, échangeables contre des actions, alors que la page de garde ne compte que les actions")])
-def test_plus_d_un_quart_de_la_societe_n_est_pas_cote(tout, symbole, raison):
+    ('BX', "35 % : ses parts de société de personnes, échangeables contre des actions, alors que la page de garde ne compte que les actions"),
+    ('NMRK', '17 % du résultat, mais 40 % de titres en plus une fois les parts échangées'), ('FLNC', '24,9 % du résultat, 9 % des capitaux'),
+    ('PWP', '24,6 % du résultat')])
+def test_une_grande_part_de_la_societe_n_est_pas_cotee(tout, symbole, raison):
     _, s = tout
     d = rapports(symbole)
-    assert na.part_hors_bourse(d[na.dernier(d, '2026-11-27')]) > 0.25, raison
+    assert na.associes_hors_bourse(d[na.dernier(d, '2026-11-27')]), raison
     assert s[symbole]['cours'] and s[symbole]['capitalisation_m'] is None
 
 
-def test_un_gros_minoritaire_d_un_trimestre_n_est_pas_un_associe():
-    """News Corp : 26 % du résultat d'un trimestre va aux minoritaires d'une filiale (REA Group), mais 8 % des capitaux."""
-    d = rapports('NWSA')
-    x = d[na.dernier(d, '2026-11-27')]
-    p = na.periode(x)
-    assert 1 - na.valeur(x, [na.NET_GROUPE], *p) / na.valeur(x, [na.NET_TOTAL], *p) > 0.25 and na.part_hors_bourse(x) < 0.10
-
-
 @pytest.mark.parametrize('symbole, raison', [
-    ('HOOD', 'capitaux du groupe non publiés : ils ne valent pas zéro'), ('SPG', '15 % de parts échangeables'), ('T', "30 % du résultat, dans des filiales"),
+    ('HOOD', 'capitaux du groupe non publiés : ils ne valent pas zéro'), ('SPG', 'résultat du groupe non publié ; 21 % des capitaux, 15 % de parts échangeables'), ('VG', 'résultat du groupe non publié ; 24 % des capitaux'),
+    ('EZPW', '36 % de titres en plus par ses obligations convertibles, et 0,4 % du résultat aux minoritaires'),
+    ('T', "30 % du résultat, dans des filiales"),
     ('FCX', '30 % du résultat, dans des mines partagées'), ('DOC', '53 % du résultat, mais 14 % de parts échangeables'),
     ('EXPE', '43 % de capitaux très réduits par les rachats, 1 % du résultat')])
 def test_des_filiales_partagees_ne_vident_pas_la_capitalisation(tout, symbole, raison):
     _, s = tout
     d = rapports(symbole)
-    assert na.part_hors_bourse(d[na.dernier(d, '2026-11-27')]) <= 0.25, raison
+    assert not na.associes_hors_bourse(d[na.dernier(d, '2026-11-27')]), raison
     assert s[symbole]['capitalisation_m'], raison
 
 
@@ -500,7 +496,7 @@ def test_un_compte_d_actions_trop_ancien():
     d = rapports('MAA')
     b = na.dernier(d, '2026-11-27')
     assert na.date_du_nombre(d[b]) == '2026-04-27' and na.nombre(d, b, '2026-11-27') == (None, '2026-04-27', 'dernier rapport lisible trop ancien')
-    assert na.nombre(d, b, '2026-09-01')[0]
+    assert na.nombre(d, b, '2026-09-24')[0] and na.nombre(d, b, '2026-09-25')[0] is None  # 150 jours, puis 151
 
 
 def test_un_benefice_de_quelques_centimes_n_a_pas_de_per():
