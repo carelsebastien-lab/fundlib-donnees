@@ -161,7 +161,11 @@ def main():
     archive = zipfile.ZipFile(telecharger(ARCHIVE, 'companyfacts.zip'))
     chemin_us = os.path.join(RACINE, 'comptes-us.json')
     us = json.load(open(chemin_us))
-    deja = {s.get('cik') for s in us['societes'].values()} | {s.get('ancien_cik') for s in us['societes'].values()}
+    # une société lue par le robot américain, mais dont les comptes s'arrêtent il y a trois ans ou plus, est passée aux normes IFRS (Formula
+    # Systems) : elle se relit ici, et ses comptes les plus récents l'emportent
+    limite = f'{date.today().year - 2}-01-01'
+    deja = {n for s in us['societes'].values() if s['exercices'][-1][0] >= limite for n in (s.get('cik'), s.get('ancien_cik'))}
+    dernier = {s: v['exercices'][-1][0] for s, v in us['societes'].items()}
     candidats = {}
     for cik, nom, symbole, place in bourse:
         if place not in BOURSES or cik in deja or cik in candidats:
@@ -193,7 +197,7 @@ def main():
             continue
         toutes = eu.lignes_societe(lus)
         lignes = toutes[-GARDEES:]
-        if not lignes:
+        if not lignes or lignes[-1][0] <= dernier.get(symbole, ''):
             continue
         for l in toutes:
             l[i_actions] = None  # voir plus haut : le rapport entre l'action cotée à New York et l'action d'origine est inconnu

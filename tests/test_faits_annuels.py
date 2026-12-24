@@ -1,7 +1,7 @@
 """La lecture des comptes annuels américains, rapport par rapport (edgar/faits_annuels.py).
 
 Les cas nommés viennent des données de la SEC du 24/12/2026 (tests/donnees/companyfacts-cas.json.gz : rapports annuels et circulaires
-d'assemblée de 26 sociétés, réduits aux étiquettes lues) ; les montants attendus sont ceux de leurs rapports, en millions de dollars."""
+d'assemblée d'une quarantaine de sociétés, réduits aux étiquettes lues) ; les montants attendus sont ceux de leurs rapports, en millions de dollars."""
 import functools
 import gzip
 import json
@@ -55,6 +55,16 @@ def ventes_de(raps):
     ('SNX', '2016-11-30', 14061.8, 234.9),    # Synnex : marge brute + une partie du coût donne 2 246
     ('RDNT', '2012-12-31', 647.2, 59.8),      # RadNet : 85 sous « Revenues » dans un rapport, 647 prouvés dans les autres
     ('IONQ', '2022-12-31', 11.1, -48.5),
+    ('TEVA', '2009-12-31', 13899.0, 2000.0),  # le rapport de 2012 donne aussi à 2009 les ventes de 2010
+    ('VST', '2021-12-31', 12077.0, -1274.0),  # Vistra : les contrats avant pertes de couverture (17 700) dépassent le total
+    ('GATX', '2025-12-31', 1740.4, 333.3),    # « avant impôt + charges » oublie des produits (1 485)
+    ('RIG', '2014-12-31', 9185.0, -1839.0),   # Transocean : un coût dont le nom contient « Revenue » n'est pas un témoin
+    ('CWEN', '2022-12-31', 1190.0, 582.0),    # Clearway : une plus-value de 1 292 dans le résultat d'exploitation
+    ('MO', '2019-12-31', 19796.0, -1293.0),   # Altria, sans les droits d'accise…
+    ('MO', '2021-12-31', 21111.0, 2475.0),    # … y compris les années où leur montant n'est pas balisé
+    ('FCX', '2025-12-31', 25915.0, 2204.0),   # Freeport : 4 152 avec les minoritaires
+    ('IBKR', '2025-12-31', 6205.0, 984.0),    # Interactive Brokers : 4 357 avec les minoritaires
+    ('SEAT', '2025-12-31', 450.5, -292.2),    # Vivid Seats : +806 sous l'étiquette du groupe, pour une perte de 721 au total
 ])
 def test_les_ventes_et_le_resultat_net_du_rapport(symbole, fin, ventes, net):
     v = lire(symbole)[fin]['v']
@@ -167,6 +177,12 @@ def test_les_comptes_d_une_filiale_joints_a_part_sont_ecartes():
     assert round(x['2014-12-31']['v']['capitaux_propres'] / M, 1) == 5.4
 
 
+def test_des_comptes_corriges_ne_sont_pas_une_autre_entreprise():
+    # CytomX a refait ses comptes de 2019 à 2021 (57,5 de ventes devenus 26,9) : 2018, inchangé, prouve que c'est la même société
+    x = lire('CTMX')
+    assert min(x)[:4] == '2013' and round(x['2018-12-31']['v']['ca'] / M, 1) == 59.5
+
+
 def test_un_exercice_date_apres_le_depot_ne_fait_pas_croire_a_une_autre_entreprise():
     assert [f[:4] for f in lire('LAKE')] == ['2021', '2022', '2023', '2024', '2025', '2026']
 
@@ -192,12 +208,33 @@ def test_un_poste_absent_reste_vide():
     assert 'capitaux_propres' not in v and v['ca'] == 2194811000
 
 
-def test_un_groupe_de_postes_vient_d_un_seul_rapport():
+def test_un_groupe_de_postes_vient_d_un_seul_bilan():
     p = {'Revenues': 100, 'NetIncomeLoss': 10}
-    raps = {'a': rapport('2024-02-01', {'2023-12-31': p}, {'2023-12-31': {'Assets': 50, 'LongTermDebtNoncurrent': 20, 'LongTermDebtCurrent': 3, 'Goodwill': 4}}),
-            'b': rapport('2025-02-01', {'2023-12-31': p, '2024-12-31': p}, {'2023-12-31': {'Assets': 50, 'LongTermDebtNoncurrent': 18}})}
-    v = fa.lire_exercices(raps)[0]['v']
+    lu = lambda total: fa.lire_exercices({
+        'a': rapport('2024-02-01', {'2023-12-31': p}, {'2023-12-31': {'Assets': 50, 'LongTermDebtNoncurrent': 20, 'LongTermDebtCurrent': 3, 'Goodwill': 4}}),
+        'b': rapport('2025-02-01', {'2023-12-31': p, '2024-12-31': p}, {'2023-12-31': {'Assets': total, 'LongTermDebtNoncurrent': 18}})})[0]['v']
+    # un bilan retraité (un autre total) : sa dette ne se complète pas avec celle de l'ancien ; un groupe absent en vient
+    v = lu(60)
     assert v['dette_lt'] == 18 * M and 'dette_ct' not in v and v['goodwill'] == 4 * M
+    # le même bilan, moins détaillé : l'ancien rapport le complète
+    v = lu(50)
+    assert v['dette_lt'] == 18 * M and v['dette_ct'] == 3 * M
+
+
+def test_le_bilan_vient_d_un_rapport_qui_porte_ce_bilan():
+    # le rapport de 2024 redonne les capitaux propres et la trésorerie de 2022 dans d'autres tableaux, sans les placements ni les dettes
+    v = lire('ALPHABET')['2022-12-31']['v']
+    assert (v['tresorerie'] + v['placements']) / M == 113762 and v['passif_total'] - v['capitaux_totaux'] == 109120 * M
+    # Walmart : 83 754 avec les minoritaires
+    assert lire('WMT')['2023-01-31']['v']['capitaux_propres'] == 76693 * M
+    # NVIDIA : le rapport suivant garde le même total, mais ne balise plus les placements
+    v = lire('NVDA')['2025-01-26']['v']
+    assert (v['tresorerie'] + v['placements']) / M == 43210
+
+
+def test_le_nombre_d_actions_a_la_bonne_echelle():
+    # McDonald's balise 716,4 au lieu de 716 400 000 ; le bénéfice par action le montre
+    assert round(lire('MCD')['2025-12-31']['v']['actions'] / M, 1) == 716.4
 
 
 # --- La même société sous un ancien numéro --------------------------------------------------------------------------------
@@ -225,6 +262,9 @@ def test_un_ancien_numero_d_une_autre_activite_ou_sans_annee_de_plus_n_est_pas_r
     nouveau = exercices(a2014=(200, 10), a2015=(197, 9))
     assert not fa.suite_de(nouveau, exercices(a2013=(20, -1), a2014=(200, 10), a2015=(197, 9)), False)
     assert not fa.suite_de(nouveau, nouveau, True)
+    # Kraft Heinz et Kraft : deux années identiques, mais le premier exercice commun est celui d'une autre entreprise
+    kraft_heinz = exercices(a2014=(10922, 657, 7336), a2015=(18338, 634, 57871), a2016=(26300, 3596, 57460))
+    assert not fa.suite_de(kraft_heinz, exercices(a2013=(18218, 2715, 5187), a2014=(18205, 1043, 4365), a2015=(18338, 634, 57871), a2016=(26300, 3596, 57460)), False)
 
 
 def test_bunge_continue_sous_un_nouveau_numero():

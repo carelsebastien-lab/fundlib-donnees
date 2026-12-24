@@ -5,6 +5,7 @@ import http.client
 import io
 import json
 import os
+import ssl
 import sys
 import urllib.error
 import zipfile
@@ -112,6 +113,43 @@ def test_ni_comptes_trop_anciens_ni_fonds_ni_coquille(tmp_path, monkeypatch):
     assert {s for s, m in manques.items() if m['raison'] == 'sans_comptes'} == {'AAA', 'IAU', 'DDD'}
 
 
+def test_la_dette_totale_quand_la_part_a_long_terme_n_est_pas_balisee(tmp_path, monkeypatch):
+    # Exelon 2025 : seule la part à moins d'un an est balisée à côté du total ; la dette n'est pas cette part
+    p, _ = lancer(tmp_path, monkeypatch, {1109357: CAS['EXC']}, [[1109357, 'EXELON CORP', 'EXC', 'Nasdaq']])
+    assert p['EXC']['2025-12-31']['dette_fin_m'] > 49000 and p['EXC']['2025-12-31']['dette'] > 1.5
+
+
+def test_la_croissance_sur_cinq_ans_ne_melange_pas_deux_perimetres(tmp_path, monkeypatch):
+    # une activité vendue en 2023 : 2022 republié à 60 ; chaque croissance se mesure dans un seul rapport (+10 % par an)
+    v = lambda ca: {'Revenues': ca, 'NetIncomeLoss': 5}
+    d = societe('AAA', {})
+    faits = d['facts']['us-gaap']
+    ventes_ = {a: 100 * 1.1 ** (a - 2020) for a in range(2020, 2026)}
+    for depot in range(2021, 2026):
+        for a in (depot - 1, depot):
+            for e, x in v(ventes_[a] * (0.6 if depot >= 2023 else 1)).items():
+                faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
+                    {'start': f'{a}-01-01', 'end': f'{a}-12-31', 'val': round(x * M), 'accn': f'r{depot}', 'form': '10-K', 'filed': f'{depot + 1}-02-15'})
+    p, _ = lancer(tmp_path, monkeypatch, {1: d}, [[1, 'AAA Inc', 'AAA', 'NYSE']])
+    assert p['AAA']['2025-12-31']['ca_5'] == 0.1
+
+
+def test_des_comptes_qui_se_vident_ne_remplacent_rien(tmp_path, monkeypatch, capsys):
+    v = {'Revenues': 5, 'NetIncomeLoss': 1, 'StockholdersEquity': 3}
+    bourse = [[i, f'S{i} Inc', f'S{i}', 'NYSE'] for i in range(1, 11)]
+    lancer(tmp_path, monkeypatch, {i: societe(f'S{i}', {2025: v}) for i in range(1, 11)}, bourse)
+    avant = (tmp_path / 'comptes-us.json').read_bytes()
+    with zipfile.ZipFile(tmp_path / 'cache' / 'companyfacts.zip', 'w') as z:
+        for i in range(1, 10):
+            z.writestr(f'CIK{i:010d}.json', json.dumps(societe(f'S{i}', {2025: v})))
+    with pytest.raises(SystemExit):
+        us.main()
+    assert (tmp_path / 'comptes-us.json').read_bytes() == avant and '9 sociétés au lieu de 10' in capsys.readouterr().out
+    monkeypatch.setenv('FORCER', '1')
+    us.main()
+    assert len(json.loads((tmp_path / 'comptes-us.json').read_text())['societes']) == 9
+
+
 # --- Le téléchargement ----------------------------------------------------------------------------------------------------
 
 class Reponse(io.BytesIO):
@@ -122,7 +160,7 @@ class Reponse(io.BytesIO):
 
 def test_une_coupure_ou_une_panne_passagere_se_reessaie(tmp_path, monkeypatch):
     panne = urllib.error.HTTPError('u', 503, 'occupé', {}, None)
-    suite = [panne, Reponse(b'moi', annonce=6), http.client.IncompleteRead(b''), Reponse(b'entier')]
+    suite = [panne, Reponse(b'moi', annonce=6), http.client.IncompleteRead(b''), ssl.SSLError('coupure'), Reponse(b'entier')]
 
     def urlopen(req, timeout):
         r = suite.pop(0)

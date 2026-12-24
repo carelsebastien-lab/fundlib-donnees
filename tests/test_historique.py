@@ -111,14 +111,17 @@ def test_societes_etrangeres_ajoutees_a_l_historique(tmp_path, monkeypatch):
 
     archive = tmp_path / 'companyfacts.zip'
     with zipfile.ZipFile(archive, 'w') as z:
-        z.writestr('CIK0000000002.json', json.dumps({'facts': {'ifrs-full': faits}}))
+        for cik in (2, 4, 5):
+            z.writestr(f'CIK{cik:010d}.json', json.dumps({'facts': {'ifrs-full': faits}}))
     monkeypatch.setattr(etr, 'telecharger', lambda url, nom: str(archive))
-    monkeypatch.setattr(etr, 'cotees', lambda: [[1, 'AAA Inc', 'AAA', 'NYSE'], [2, 'BBB NV', 'BBB', 'Nasdaq'], [3, 'CCC NV', 'CCC', 'NYSE']])
+    monkeypatch.setattr(etr, 'cotees', lambda: [[1, 'AAA Inc', 'AAA', 'NYSE'], [2, 'BBB NV', 'BBB', 'Nasdaq'], [3, 'CCC NV', 'CCC', 'NYSE'], [4, 'DDD SA', 'DDD', 'NYSE'], [5, 'EEE SA', 'EEE', 'NYSE']])
     monkeypatch.setattr(etr, 'RACINE', str(tmp_path))
     monkeypatch.delenv('ESSAI', raising=False)
     colonnes = json.load(open(os.path.join(RACINE, 'comptes-us.json')))['colonnes']
     colonnes = colonnes + [c for c in communs.RESULTATS if c not in colonnes]
-    us_ = {'AAA': {'nom': 'AAA', 'cik': 1, 'devise': 'USD', 'exercices': [['2025-12-31'] + [None] * (len(colonnes) - 1)]}}
+    lu = lambda cik, fin: {'nom': 'X', 'cik': cik, 'devise': 'USD', 'exercices': [[fin] + [None] * (len(colonnes) - 1)]}
+    # DDD (Formula Systems) : le robot américain n'a que des comptes de 2019, d'avant les normes IFRS ; EEE est à jour
+    us_ = {'AAA': lu(1, '2025-12-31'), 'DDD': lu(4, '2019-12-31'), 'EEE': lu(5, '2025-12-31')}
     (tmp_path / 'comptes-us.json').write_text(json.dumps({'colonnes': colonnes, 'societes': us_}), encoding='utf-8')
     with pytest.raises(SystemExit):
         etr.main()  # sans l'historique américain, un historique incomplet serait publié
@@ -126,6 +129,7 @@ def test_societes_etrangeres_ajoutees_a_l_historique(tmp_path, monkeypatch):
     etr.main()
     tout = json.load(open(communs.chemin_historique(str(tmp_path))))['societes']
     publie = json.load(open(tmp_path / 'comptes-us.json'))['societes']
-    assert set(tout) == {'AAA', 'BBB'} and len(tout['BBB']['exercices']) == 10 and publie['BBB']['exercices'] == tout['BBB']['exercices'][-6:]
+    assert publie['DDD']['devise'] == 'EUR' and tout['DDD']['exercices'][-1][0] == '2025-12-31' and publie['EEE']['devise'] == 'USD'
+    assert set(tout) == {'AAA', 'BBB', 'DDD', 'EEE'} and len(tout['BBB']['exercices']) == 10 and publie['BBB']['exercices'] == tout['BBB']['exercices'][-6:]
     l = dict(zip(colonnes, tout['BBB']['exercices'][0]))
     assert l['fin_exercice'] == '2016-12-31' and l['ca_m'] == 100.002 and l['actions_m'] is None

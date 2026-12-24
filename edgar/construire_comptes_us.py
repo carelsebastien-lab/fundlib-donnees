@@ -65,16 +65,17 @@ def telecharger(url, nom):
     for essai in range(6):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept-Encoding': 'identity'})
-            with urllib.request.urlopen(req, timeout=120) as r, open(chemin + '.partiel', 'wb') as f:
+            with urllib.request.urlopen(req, timeout=120) as r:
                 attendu, recu = int(r.headers.get('Content-Length') or 0), 0
-                while bloc := r.read(1 << 20):
-                    f.write(bloc)
-                    recu += len(bloc)
+                with open(chemin + '.partiel', 'wb') as f:
+                    while bloc := r.read(1 << 20):
+                        f.write(bloc)
+                        recu += len(bloc)
             if attendu and recu != attendu:
                 raise ConnectionError(f'{recu} octets reçus sur {attendu}')
             os.replace(chemin + '.partiel', chemin)
             return chemin
-        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
+        except (OSError, http.client.HTTPException) as e:  # OSError : panne du serveur, coupure, délai, erreur de chiffrement
             code = getattr(e, 'code', None)
             if essai == 5 or (code is not None and code != 429 and code < 500):
                 raise
@@ -103,7 +104,7 @@ class Archive:
         return d.get('entityName') or '', fa.rapports(d)
 
     def toutes(self, siennes):
-        """(cik, nom, exercices) de chaque société de `siennes` ; (cik, nom, marques) des autres (fa.marques, pour les anciens numéros)."""
+        """(cik, nom, exercices) de chaque société de `siennes` ({cik: symbole}) ; (cik, nom, marques) des autres (fa.marques, pour les anciens numéros)."""
         ciks = sorted(int(n[3:13]) for n in self.zip.namelist() if re.fullmatch(r'CIK\d{10}\.json', n))
         lots = [ciks[i:i + 100] for i in range(0, len(ciks), 100)]
         with ProcessPoolExecutor(initializer=_ouvrir, initargs=(self.chemin, siennes)) as ex:
@@ -120,7 +121,8 @@ def _lire_lot(ciks):
     res = []
     for cik in ciks:
         nom, raps = _ARCHIVE.societe(cik)
-        exos = fa.lire_exercices(raps)
+        dire = lambda raison, depots: print(f'écarté : {_SIENNES[cik]} (CIK {cik}, {nom}), {raison}, rapports du {", ".join(depots)}', flush=True)
+        exos = fa.lire_exercices(raps, dire=dire if cik in _SIENNES else None)
         if exos:
             res.append((cik, nom, exos if cik in _SIENNES else fa.marques(exos)))
     return res
@@ -141,10 +143,12 @@ def lignes_societe(exos):
         an, v = x['rang'], x['v'].get
         ca, net, expl, cp, fcf = v('ca'), v('net'), v('exploitation'), v('capitaux_propres'), serie[an]['fcf']
         brut = v('brut') if v('brut') is not None else (ca - v('cout_ventes') if ca is not None and v('cout_ventes') is not None else None)
-        if v('dette_lt') is not None or v('dette_ct') is not None:
-            longue = (v('dette_lt') or 0) + (v('dette_ct') or 0)
+        if v('dette_lt') is not None:
+            longue = v('dette_lt') + (v('dette_ct') or 0)
+            if x['etiquettes']['dette_lt'] in ('LongTermLineOfCredit', 'LongTermNotesPayable'):
+                longue = max(longue, v('dette_totale') or 0)  # une partie de la dette seulement
         else:
-            longue = v('dette_totale') or 0
+            longue = max(v('dette_totale') or 0, v('dette_ct') or 0)  # la dette totale comprend la part à moins d'un an
         courte = v('emprunts_ct') if v('emprunts_ct') is not None else (v('papier_commercial') or 0) + (v('autres_emprunts_ct') or 0)
         loyers = v('loyers') if v('loyers') is not None else (v('loyers_lt') or 0) + (v('loyers_ct') or 0)
         bail = v('credit_bail') if v('credit_bail') is not None else (v('credit_bail_lt') or 0) + (v('credit_bail_ct') or 0)
@@ -174,6 +178,8 @@ def lignes_societe(exos):
             treso = v('treso_et_placements')
         else:
             treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
+            if treso and x['etiquettes']['tresorerie'].startswith('CashCash') and (v('actif_total') or 0) > 1e10 and treso > v('actif_total') / 2:
+                treso = None  # les dépôts de garantie des clients d'une chambre de compensation (ICE), pas sa trésorerie
         dette_lt = v('dette_lt') if v('dette_lt') is not None else max((v('dette_totale') or 0) - (v('dette_ct') or 0), 0)
         couverture, montants = bilan(cp, goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, longue + courte + bail, dette_lt, v('actions'))
         r = {
@@ -213,7 +219,7 @@ def lignes_societe(exos):
 
 def nom_court(n):
     mots = [m for m in ''.join(c if c.isalnum() else ' ' for c in n.lower()).split()
-            if m not in ('inc', 'corp', 'corporation', 'co', 'company', 'holdings', 'holding', 'ltd', 'plc', 'group', 'the', 'new')]
+            if m not in ('inc', 'corp', 'corporation', 'co', 'company', 'holdings', 'holding', 'ltd', 'limited', 'plc', 'llc', 'sa', 'nv', 'ag', 'group', 'the', 'new')]
     return ''.join(mots)
 
 
@@ -244,6 +250,31 @@ def anciens_numeros(cik, exos, nom, sans_symbole, par_marque, archive):
     return suite
 
 
+def verifier(chemin, sortie):
+    """Arrête le robot si les comptes se vident par rapport à ceux déjà publiés : plus de 2 % de sociétés en moins, ou une colonne remplie
+    5 points de moins souvent. FORCER=1 passe outre, après lecture du message."""
+    if not os.path.exists(chemin):
+        return
+    with open(chemin) as f:
+        publie = json.load(f)
+    avant = {s: v for s, v in publie['societes'].items() if not v.get('etranger')}
+    if not avant:
+        return
+
+    def rempli(societes, colonnes, c):
+        lignes = [l for v in societes.values() for l in v['exercices']]
+        return sum(l[colonnes.index(c)] is not None for l in lignes) / max(len(lignes), 1)
+    alertes = [f'{len(sortie)} sociétés au lieu de {len(avant)}'] if len(sortie) < 0.98 * len(avant) else []
+    for c in publie['colonnes'][1:]:
+        a, b = rempli(avant, publie['colonnes'], c), rempli(sortie, COLONNES, c) if c in COLONNES else 0
+        if b < a - 0.05:
+            alertes.append(f'{c} rempli à {b:.0%} au lieu de {a:.0%}')
+    if alertes:
+        print('Les comptes se vident : ' + ' ; '.join(alertes), flush=True)
+        if os.environ.get('FORCER') != '1':
+            raise SystemExit('comptes-us.json n\'est pas remplacé (FORCER=1 pour passer outre)')
+
+
 def main():
     bourse = cotees()
     societes, autres = {}, {}
@@ -257,7 +288,7 @@ def main():
     archive = Archive(telecharger(ARCHIVE, 'companyfacts.zip'))
     symboles = {ligne[0] for ligne in bourse}
     lus, sans_symbole = {}, {}
-    for cik, nom, contenu in archive.toutes(set(societes)):
+    for cik, nom, contenu in archive.toutes({c: s for c, (s, _) in societes.items()}):
         if cik in societes:
             lus[cik] = (nom, contenu)
         elif cik not in symboles:
@@ -313,6 +344,7 @@ def main():
         tout[symbole] = dict(sortie[symbole], exercices=lignes)
 
     chemin = os.path.join(RACINE, 'comptes-us.json')
+    verifier(chemin, sortie)
     with open(chemin, 'w') as f:
         json.dump({'source': 'SEC EDGAR, comptes annuels publics (10-K), companyfacts XBRL', 'prepare_le': date.today().isoformat(),
                    'colonnes': COLONNES, 'societes': dict(sorted(sortie.items()))}, f, ensure_ascii=False, separators=(',', ':'))

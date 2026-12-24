@@ -41,6 +41,7 @@ DUREE = {
     'net_groupe': ['NetIncomeLoss'],
     'net_total': ['ProfitLoss'],
     'net_ordinaires': ['NetIncomeLossAvailableToCommonStockholdersBasic'],
+    'minoritaires': ['NetIncomeLossAttributableToNoncontrollingInterest', 'MinorityInterestInNetIncomeLossOfConsolidatedEntities'],
     'avant_impot': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest',
                     'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],
     'impot': ['IncomeTaxExpenseBenefit'],
@@ -50,12 +51,15 @@ DUREE = {
                         'PaymentsForCapitalImprovements'],
     'dividendes': ['PaymentsOfDividends', 'PaymentsOfDividendsCommonStock'],
 }
+PAR_ACTION = ['EarningsPerShareBasic', 'EarningsPerShareBasicAndDiluted', 'EarningsPerShareDiluted']
 ACTIONS = ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic']
 INSTANT = {
     'capitaux_propres': ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
     'dette_lt': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations', 'LongTermLineOfCredit', 'LongTermNotesPayable'],
     'dette_ct': ['LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'DebtCurrent'],
-    'dette_totale': ['LongTermDebt', 'DebtLongtermAndShorttermCombinedAmount'],
+    # les dernières : une société qui n'a que des obligations les publie parfois sous leur seul nom
+    'dette_totale': ['LongTermDebt', 'DebtLongtermAndShorttermCombinedAmount', 'SeniorNotes', 'UnsecuredLongTermDebt', 'UnsecuredDebt',
+                     'SeniorLongTermNotes', 'ConvertibleLongTermNotesPayable', 'ConvertibleNotesPayableNoncurrent', 'DebtInstrumentCarryingAmount'],
     'emprunts_ct': ['ShortTermBorrowings'],
     'papier_commercial': ['CommercialPaper'],
     'autres_emprunts_ct': ['OtherShortTermBorrowings'],
@@ -105,8 +109,9 @@ TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 
 _TOUTES_VENTES = set(VENTES) | set(VENTES_D_UN_METIER)
 _ETIQUETTES_DUREE = _TOUTES_VENTES | {e for l in DUREE.values() for e in l}
 _ETIQUETTES_INSTANT = {e for l in INSTANT.values() for e in l}
-# une étiquette de vente que le robot ne connaît pas peut encore servir de second témoin à un total du compte de résultat
-_AUTRE_VENTE = re.compile(r'Revenue|Sales|Income$')
+# une étiquette de vente que le robot ne connaît pas peut encore servir de second témoin à un total du compte de résultat ; ni un coût, ni
+# une activité vendue, ni un flux de trésorerie, même quand leur nom contient « Revenue »
+_AUTRE_VENTE = re.compile(r'^(?!.*(Cost|ProForma|Deferred|DisposalGroup|Discontinued|IncreaseDecrease|Payments|Proceeds|Expense))(.*(Revenue|Sales|Taxes$)|.*Income$)')
 
 
 # --- Lire --------------------------------------------------------------------------------------------------------------
@@ -121,12 +126,12 @@ def rapports(companyfacts):
     res = {}
     faits = (companyfacts.get('facts') or {}).get('us-gaap') or {}
     for e, contenu in faits.items():
-        duree = e in _ETIQUETTES_DUREE or e in ACTIONS
+        duree = e in _ETIQUETTES_DUREE or e in ACTIONS or e in PAR_ACTION
         instant = e in _ETIQUETTES_INSTANT
         temoin = not duree and not instant and _AUTRE_VENTE.search(e)
         if not (duree or instant or temoin):
             continue
-        for f in contenu.get('units', {}).get('shares' if e in ACTIONS else 'USD', []):
+        for f in contenu.get('units', {}).get('shares' if e in ACTIONS else 'USD/shares' if e in PAR_ACTION else 'USD', []):
             if f.get('form') not in FORMES:
                 continue
             fin, debut = f['end'], f.get('start')
@@ -196,7 +201,7 @@ def candidates(postes):
     v = {g: x[0] for g, x in grandeurs(postes, DUREE).items()}
     planchers = [v['brut']] if v.get('brut') else []
     if v.get('exploitation') and any(v.get(g) for g in ('cout_ventes', 'charges_totales', 'charges_exploitation')):
-        planchers.append(v['exploitation'])  # des charges existent : les ventes dépassent le résultat d'exploitation
+        planchers.append(0.5 * v['exploitation'])  # des charges existent ; mais une plus-value peut gonfler ce résultat (Clearway 2022)
     plancher = max(planchers, default=0)
     return {e: x for e, x in c.items() if plancher <= 0 or x >= plancher * 0.995}
 
@@ -212,12 +217,13 @@ def prouvees(postes):
 def habitudes(liste):
     """Ce que les autres exercices de la société apprennent. liste : [(fin, postes)] de chaque exercice de chaque rapport.
 
-    Renvoie (étiquettes, façons), chacune {nom: (pour, contre)} en nombre d'exercices :
+    Renvoie (étiquettes, façons, accises) ; les deux premières, {nom: (pour, contre)} en nombre d'exercices :
     - étiquettes : combien de fois une étiquette de vente était le total, et combien de fois elle ne l'était pas alors qu'un autre chiffre
       l'était. Le total : celui que prouve le compte de résultat du rapport ; sans cette preuve, pour une étiquette de métier, celui que la
       société publie pour le même exercice, dans un autre rapport, sous une étiquette de ventes totales ;
-    - façons : combien de fois une façon de recalculer les ventes (totaux) retombait sur une étiquette de vente, et combien de fois non."""
-    pour, contre, facons = {}, {}, ({}, {})
+    - façons : combien de fois une façon de recalculer les ventes (totaux) retombait sur une étiquette de vente, et combien de fois non ;
+    - accises : les façons qui donnent les ventes publiées moins les droits d'accise, publiés à part au moins une fois (Altria)."""
+    pour, contre, facons, accises = {}, {}, ({}, {}), set()
     connues = {}
     for fin, postes in liste:
         connues.setdefault(fin, set()).update(v for e, v in candidates(postes).items() if e in VENTES)
@@ -229,11 +235,14 @@ def habitudes(liste):
                 (pour if any(egal(v, j, 0.02) for j in justes) else contre).setdefault(e, set()).add(fin)
             elif e not in VENTES and connues[fin] and v < 2 * max(connues[fin]):  # au-delà, c'est l'autre étiquette qui n'est qu'une partie
                 (pour if any(egal(v, j) for j in connues[fin]) else contre).setdefault(e, set()).add(fin)
+        droits = postes.get('~ExciseAndSalesTaxes')
         for k, t in totaux(postes).items():
+            if droits and droits > 0 and any(egal(v - droits, t) for v in c.values()):
+                accises.add(k)
             if c:
                 facons[0 if any(egal(v, t) for v in c.values()) else 1].setdefault(k, set()).add(fin)
     compte = lambda a, b: {e: (len(a.get(e, ())), len(b.get(e, ()))) for e in set(a) | set(b)}
-    return compte(pour, contre), compte(*facons)
+    return compte(pour, contre), compte(*facons), accises
 
 
 def ventes(postes, usages):
@@ -241,31 +250,58 @@ def ventes(postes, usages):
 
     preuve : 3, égal au compte de résultat du rapport ; 2, l'étiquette qui l'est les autres années ; 1, la seule information.
     usages : habitudes()."""
-    etiquettes, facons = usages
-    p = prouvees(postes)
-    if p:
+    etiquettes, facons, accises = usages
+    p, c, t = prouvees(postes), candidates(postes), totaux(postes)
+    pour = lambda e: etiquettes.get(e, (0, 0))[0]
+    contre = lambda e: etiquettes.get(e, (0, 0))[1]
+    # les étiquettes de ventes totales, sans celles que le compte de résultat dément d'habitude (quelques hasards ne suffisent pas)
+    bonnes = {e: x for e, x in c.items() if e in VENTES and not (contre(e) >= 4 and contre(e) > pour(e))}
+    total = max((k for k in ('Revenues', 'SalesRevenueNet') if k in bonnes), key=bonnes.get, default=None)
+    if p and not (p[0][0] not in VENTES and total and bonnes[total] > 1.015 * p[0][1]):  # les ventes de biens et leur coût : une partie
         return p[0][1], p[0][0], 3
-    c, t = candidates(postes), totaux(postes)
     banque = t.get('intérêts nets + autres produits')
     if banque:
         return banque, 'intérêts nets + autres produits', 3  # deux lignes publiées, additionnées comme dans le rapport d'une banque
-    # l'étiquette de ventes totales que tous les autres exercices confirment, sans une exception
-    sures = sorted(((etiquettes[e][0], e) for e in c if e in VENTES and e in etiquettes and etiquettes[e][0] >= 3 and not etiquettes[e][1]), reverse=True)
-    if sures:
-        return c[sures[0][1]], sures[0][1], 2
-    # des ventes avant droits d'accise (Molson Coors) : le compte de résultat donne celles qui restent, et les droits sont publiés à part
-    accise = postes.get('~ExciseAndSalesTaxes')
-    if accise and accise > 0:
-        nettes = [(x, k) for k, x in t.items() if any(egal(v - accise, x) for v in c.values())]
-        if nettes:
-            return *nettes[0], 3
-    # une façon de recalculer qui retombe presque toujours sur les ventes publiées : ici, l'étiquette publiée est autre chose. Les
-    # « charges d'exploitation » excluent souvent le coût des ventes : cette façon-là ne compte que si elle n'a jamais été démentie
+    # une société qui publie ses ventes avant droits d'accise (Molson Coors, Altria) : le compte de résultat donne celles qui restent
+    for k in sorted(accises & set(t)):
+        if any(0.4 * v < t[k] < v for v in c.values()):
+            return t[k], k, 3
+    marge = 'marge brute + coût des ventes'
+    if bonnes:
+        plus_grand = lambda x: total and bonnes[total] > 1.015 * x  # le total publié dans le même rapport dépasse : x n'est qu'une partie
+        # toujours confirmée ailleurs, sans une exception
+        sures = [e for e in bonnes if pour(e) >= 3 and not contre(e)]
+        if sures:
+            e = max(sures, key=lambda e: (pour(e), -VENTES.index(e)))
+            return (bonnes[total], total, 2) if plus_grand(bonnes[e]) else (bonnes[e], e, 2)
+        # marge brute + coût des ventes, toujours juste ailleurs : ici, l'étiquette publiée est autre chose (un carnet de commandes…)
+        if t.get(marge, 0) > 0 and marge in facons and facons[marge][0] >= 3 and not facons[marge][1]:
+            return t[marge], marge, 3
+        connues = [e for e in bonnes if pour(e) > contre(e)]
+        if connues:
+            e = max(connues, key=lambda e: (pour(e), -VENTES.index(e)))
+            if not plus_grand(bonnes[e]):
+                return bonnes[e], e, 2
+        if 'RevenuesNetOfInterestExpense' in bonnes:
+            e = 'RevenuesNetOfInterestExpense'
+        else:
+            e = max(bonnes, key=lambda k: (bonnes[k], -VENTES.index(k)))  # un sous-total est plus petit que le total
+            if 'Revenues' in bonnes and bonnes['Revenues'] >= 0.6 * bonnes[e]:
+                e = 'Revenues'  # les contrats avant pertes de couverture dépassent le total (Vistra)
+        metiers = [k for k in c if k not in VENTES and pour(k) > contre(k) and c[k] > 2 * bonnes[e]]
+        if metiers:  # des loyers toujours confirmés, à côté de quelques contrats (Camden)
+            e = max(metiers, key=pour)
+            return c[e], e, 2
+        return bonnes[e], e, 1
+    # aucune étiquette de ventes totales : une façon de recalculer qui retombe presque toujours dessus. Les « charges d'exploitation »
+    # excluent souvent le coût des ventes : cette façon-là ne compte que si elle n'a jamais été démentie
     fiables = sorted(((facons[k][0], k) for k in t if t[k] > 0 and k in facons and facons[k][0] >= max(3, 3 * facons[k][1])
                       and not (k.endswith("charges d'exploitation") and facons[k][1])), reverse=True)
     if fiables:
         return t[fiables[0][1]], fiables[0][1], 3
-    habituelles = sorted(((etiquettes[e][0], e) for e in c if e in etiquettes and etiquettes[e][0] > etiquettes[e][1]), reverse=True)
+    if t.get(marge, 0) > 0 and facons.get(marge, (0, 0))[0] >= 3:
+        return t[marge], marge, 3  # démentie seulement par une étiquette de métier, d'avant droits d'accise (Constellation Brands)
+    habituelles = sorted(((pour(e), e) for e in c if pour(e) > contre(e)), reverse=True)
     if habituelles:
         e = habituelles[0][1]
         return c[e], e, 2
@@ -275,14 +311,7 @@ def ventes(postes, usages):
         autres = [y for k2, y in t.items() if k2 != k]
         if x > 0 and (any(egal(x, y) for y in temoins) or any(egal(x, y, 0.0005) for y in autres)) and not k.endswith("charges d'exploitation"):
             return x, k, 3
-    seules = {e: x for e, x in c.items() if e in VENTES and not (e in etiquettes and etiquettes[e][1] > etiquettes[e][0])}
-    if not seules:
-        return None
-    if 'RevenuesNetOfInterestExpense' in seules:
-        e = 'RevenuesNetOfInterestExpense'
-    else:
-        e = max(seules, key=lambda k: (seules[k], -VENTES.index(k)))  # un sous-total est plus petit que le total
-    return seules[e], e, 1
+    return None
 
 
 # --- Les exercices ------------------------------------------------------------------------------------------------------
@@ -329,23 +358,97 @@ def _periode(rapport, fin):
     return rapport['exercices'].get(_cloture(rapport, fin), {})
 
 
-def resultat_net(g):
-    """Le résultat net part du groupe, contrôlé par « avant impôt - impôt » : une erreur d'échelle (mille, un million) n'est jamais montrée."""
-    attendu = g['avant_impot'][0] - g['impot'][0] if 'avant_impot' in g and 'impot' in g else None
+def nets(postes):
+    """Les résultats nets part du groupe qu'un rapport permet, le plus direct d'abord : [(montant, sûr, soutenu)].
+
+    sûr : l'étiquette de la part du groupe, ou le total moins les minoritaires. soutenu : vrai si un autre poste du même rapport dit à peu
+    près la même chose (avant impôt - impôt, total, bénéfice par action x actions), faux si tous disent autre chose, None s'il n'y en a pas.
+    Un montant qu'aucun poste ne rapproche à un facteur 300 (une erreur d'échelle) n'est pas donné."""
+    g = {k: x[0] for k, x in grandeurs(postes, DUREE).items() if k in ('net_groupe', 'net_total', 'net_ordinaires', 'minoritaires', 'avant_impot', 'impot')}
+    par_action, actions = premier(postes, PAR_ACTION), premier(postes, ACTIONS)
+    temoins = {}
+    if 'avant_impot' in g and 'impot' in g:
+        temoins['impot'] = g['avant_impot'] - g['impot']
+    if par_action and actions and abs(par_action[0]) >= 0.05:
+        temoins['action'] = par_action[0] * actions[0]
     for k in ('net_groupe', 'net_total', 'net_ordinaires'):
         if k in g:
-            x = g[k][0]
-            if attendu and x and not 1 / 300 < abs(x / attendu) < 300:
-                continue
-            return x
-    return None
+            temoins[k] = g[k]
+    pres = lambda a, b: a * b > 0 and 0.75 < a / b < 4 / 3
+    possibles = []
+    if 'net_groupe' in g:
+        possibles.append((g['net_groupe'], True, 'net_groupe'))
+    if 'net_total' in g and 'minoritaires' in g:
+        x, ordinaires = g['net_total'] - g['minoritaires'], g.get('net_ordinaires')
+        if ordinaires and not pres(x, ordinaires):
+            # les minoritaires, balisés avec le signe contraire (Freeport 2019) ; sinon, une partie seulement d'entre eux (TPG)
+            x = g['net_total'] + g['minoritaires'] if pres(g['net_total'] + g['minoritaires'], ordinaires) else None
+        if x is not None:
+            possibles.append((x, True, 'net_total'))
+    incertains = [(g[k], False, k) for k in ('net_ordinaires', 'net_total') if k in g and not (k == 'net_total' and 'minoritaires' in g)]
+    if 'action' in temoins:  # le bénéfice par action tranche (PNC 2020, dont l'un des deux oublie l'activité vendue)
+        incertains.sort(key=lambda p: not pres(p[0], temoins['action']))
+    possibles += incertains
+    res, credible = [], False
+    for x, sur, source in possibles:
+        autres = {k: y for k, y in temoins.items() if k != source and y}
+        if x and 'action' in autres and not 1 / 300 < abs(x / autres['action']) < 300:
+            del autres['action']  # le nombre d'actions est plus souvent à la mauvaise échelle que le résultat net (McDonald's)
+        if not x or not autres:
+            soutenu = None
+        elif all(not 1 / 300 < abs(x / y) < 300 for y in autres.values()):
+            continue
+        else:
+            soutenu = any(pres(x, y) for y in autres.values())
+            if source == 'net_total':  # le total, dont on retire les minoritaires, se juge avant ce retrait
+                soutenu = soutenu or pres(g['net_total'], temoins.get('impot', 0))
+            elif source == 'net_groupe' and 'net_total' in g and 'minoritaires' in g:
+                soutenu = soutenu or egal(abs(g['net_total'] - x), abs(g['minoritaires']), 0.1)
+        if source == 'net_groupe':
+            # de grands minoritaires éloignent la part du groupe de tous les autres postes ; seul un signe contraire, pour un montant
+            # comparable, dit que l'étiquette se trompe (Vivid Seats 2025)
+            credible = soutenu is not False or not any(x * y < 0 and abs(x) > abs(y) / 2 for y in autres.values())
+        elif credible:
+            soutenu = False
+        res.append((x, sur, soutenu))
+    return res
+
+
+def meilleur_net(rapports_nets):
+    """Le résultat net d'un exercice d'après ce que chaque rapport permet (nets), le rapport préféré d'abord : le premier montant qui n'est
+    pas démenti par son propre rapport, en commençant par ceux qui sont sûrs ; à défaut, le premier."""
+    tous = [(x[2] is False, not x[1], rang_, k, x[0]) for rang_, l in enumerate(rapports_nets) for k, x in enumerate(l)]
+    return min(tous)[4] if tous else None
+
+
+def resultat_net(postes):
+    """Le résultat net part du groupe d'un exercice dans un rapport ; None s'il n'y en a pas de crédible."""
+    return meilleur_net([nets(postes)])
+
+
+def nombre_d_actions(postes, net):
+    """Le nombre moyen d'actions, remis à l'échelle quand le bénéfice par action montre des milliers pris pour des unités (McDonald's)."""
+    x, par_action = premier(postes, ACTIONS), premier(postes, PAR_ACTION)
+    if not x or x[0] <= 0:
+        return None
+    if net and par_action and abs(par_action[0]) >= 0.05:
+        fois = net / par_action[0] / x[0]
+        for k in (1e3, 1e6, 1e-3, 1e-6):
+            if egal(fois, k, 0.15):
+                return x[0] * k
+    return x[0]
 
 
 def bilan_du(raps, fin):
-    """Le bilan de la clôture : {grandeur: (valeur, étiquette)}. Le dernier rapport qui en porte un total le donne ; un groupe de postes
-    qu'il ne donne pas du tout (GROUPES_BILAN) vient du rapport d'avant. Dans un rapport, un poste peut être daté d'un jour voisin de la
-    clôture (exercices de 52 ou 53 semaines) : c'est le même bilan, puisque c'est le même rapport."""
-    trouves = []
+    """Le bilan de la clôture : {grandeur: (valeur, étiquette)}.
+
+    Le dernier rapport qui porte ce bilan le donne : celui qui a un total « passif et capitaux propres » (ou « actif ») à cette date. Les
+    rapports au même total décrivent le même bilan : une étiquette que le dernier ne met plus vient des autres (les placements de NVIDIA).
+    Un rapport plus récent, sans ce total, redonne les capitaux propres et la trésorerie de cette date dans d'autres tableaux, minoritaires
+    et sommes bloquées comprises : il ne sert que pour un groupe de postes (GROUPES_BILAN) resté tout à fait vide.
+    Dans un rapport, un poste peut être daté d'un jour voisin de la clôture (exercices de 52 ou 53 semaines) : c'est le même bilan, puisque
+    c'est le même rapport."""
+    vus = []
     for r in sorted(raps.values(), key=lambda r: r['depot'], reverse=True):
         postes = {}
         for d in sorted(r['dates'], key=lambda d: (abs((jour(d) - jour(fin)).days), d)):
@@ -353,10 +456,17 @@ def bilan_du(raps, fin):
                 break
             for e, v in r['dates'][d].items():
                 postes.setdefault(e, v)
-        g = grandeurs(postes, INSTANT)
-        if g:
-            trouves.append(g)
-    trouves.sort(key=lambda g: not TOTAUX_BILAN & set(g))  # tri stable : le plus récent d'abord parmi ceux qui ont un total
+        if postes:
+            vus.append(postes)
+    total = lambda p: p.get('LiabilitiesAndStockholdersEquity') or p.get('Assets')
+    reference = next((total(p) for p in vus if total(p)), None)
+    if reference:
+        memes = [p for p in vus if total(p) and egal(total(p), reference, 0.001)]
+        vus = [{e: v for p in reversed(memes) for e, v in p.items()}] + [p for p in vus if p not in memes]
+    trouves = [g for p in vus if (g := grandeurs(p, INSTANT))]
+    trouves[1:] = sorted(trouves[1:], key=lambda g: ('passif_total' not in g, 'actif_total' not in g, not TOTAUX_BILAN & set(g)))
+    if not reference:
+        trouves.sort(key=lambda g: not TOTAUX_BILAN & set(g))
     groupe = {g: set(gr) for gr in GROUPES_BILAN for g in gr}
     res = {}
     for g in trouves:
@@ -409,7 +519,7 @@ def annees_recopiees(lus):
 def meme_taille(a, b):
     """Les deux bilans (taille) peuvent-ils être ceux d'une même entreprise au même moment ? None si rien ne permet de le dire."""
     proche = lambda i, bas, haut: any(x * y > 0 and bas < x / y < haut for x in a[i] for y in b[i]) if a[i] and b[i] else None
-    if proche(1, 0.9, 1.1):
+    if proche(1, 0.9, 1.1) or proche(0, 0.98, 1.02):  # les mêmes capitaux propres : une filiale sortie des comptes (BRT), pas une fusion
         return True
     actif, capitaux = proche(1, 2 / 3, 1.5), proche(0, 2 / 3, 1.5)
     if actif is False:
@@ -426,8 +536,8 @@ def autres_entreprises(raps, lus):
     clos à une autre date, aux ventes sans rapport ; et le bilan de cet exercice n'est pas du même ordre (un changement de norme, de méthode
     ou de date de clôture le laisse proche). Tout ce qui précède ce rapport-là est à écarter.
 
-    Une annexe : un rapport isolé (les comptes d'une filiale joints par un 10-K/A), alors qu'un autre, pour le même exercice, est confirmé
-    par la suite."""
+    Une annexe : un rapport isolé (les comptes d'une filiale joints par un 10-K/A, des comptes refaits ensuite), alors qu'un autre de la
+    même époque est confirmé par la suite."""
     numeros = sorted((n for n in lus if lus[n][1]), key=lambda n: (lus[n][0], max(lus[n][1])))
     clos = {n: max(lus[n][1]) for n in numeros}
     ecart_jours = lambda a, b: abs((jour(a) - jour(b)).days)
@@ -460,45 +570,56 @@ def autres_entreprises(raps, lus):
                 if pareil is False or (pareil is None and ecart < 200):
                     return f[c]
         return None
+
+    def suivi(i):
+        """Un exercice d'avant, au même résultat net (2 %) et à peu près aux mêmes ventes dans un rapport d'avant et dans un rapport d'après :
+        la même entreprise continue."""
+        avant, apres = numeros[:i], numeros[i + 1:]
+        connus = {(f, x) for n in avant for f, x in lus[n][1].items() if x[1]}
+        return any(egal(net, x[1], 0.02) and (not ca or not x[0] or egal(ca, x[0], 0.15))
+                   for f, (ca, net) in connus for m in apres if (x := lus[m][1].get(f)) and x[1])
     annexes, derniere = set(), None
     for i, avant in enumerate(numeros):
         vrai = next((x for k in range(i + 1, len(numeros)) if (x := dementi(avant, k))), None)
         if vrai is None:
             continue
         jumeaux = [lus[n][1][clos[n]] for n in numeros if n != avant and ecart_jours(clos[n], clos[avant]) <= 10]
-        if any((x[1] and vrai[1] and egal(x[1], vrai[1], 0.05)) or (x[0] and vrai[0] and egal(x[0], vrai[0], 0.02)) for x in jumeaux):
+        if any((x[1] and vrai[1] and egal(x[1], vrai[1], 0.05)) or (x[0] and vrai[0] and egal(x[0], vrai[0], 0.02)) for x in jumeaux) or suivi(i):
             annexes.add(avant)
         else:
             derniere = i
     return annexes, set(numeros[:derniere + 1]) if derniere is not None else set()
 
 
-def epurer(raps):
-    """(rapports, ce qu'ils apprennent sur les ventes) : sans ceux qui se trompent d'échelle ou qui parlent d'une autre entreprise."""
+def epurer(raps, dire=None):
+    """(rapports, ce qu'ils apprennent sur les ventes) : sans ceux qui se trompent d'échelle ou qui parlent d'une autre entreprise.
+    dire(raison, dépôts) : appelée pour chaque lot de rapports écartés."""
     while True:
         usages = habitudes([(f, p) for r in raps.values() for f, p in r['exercices'].items()])
-        lus = {n: (r['depot'], {f: ((x[0] if (x := ventes(p, usages)) else None), resultat_net(grandeurs(p, DUREE))) for f, p in r['exercices'].items()})
+        lus = {n: (r['depot'], {f: ((x[0] if (x := ventes(p, usages)) else None), resultat_net(p)) for f, p in r['exercices'].items()})
                for n, r in raps.items()}
         recopies = annees_recopiees(lus)
         if recopies:
             raps = {n: {**r, 'exercices': {f: p for f, p in r['exercices'].items() if (n, f) not in recopies}} for n, r in raps.items()}
             continue
         lus = {n: (depot, {f: x for f, x in lu.items() if _parle(raps[n]['exercices'][f])}) for n, (depot, lu) in lus.items()}
-        faux = a_l_echelle(lus)
+        faux, raison = a_l_echelle(lus), "erreur d'échelle"
         if not faux:
             annexes, avant_fusion = autres_entreprises(raps, lus)
-            faux = annexes or avant_fusion
+            faux, raison = (annexes, 'annexe') if annexes else (avant_fusion, 'autre entreprise avant une fusion')
         if not faux:
             return raps, usages
+        if dire:
+            dire(raison, sorted(raps[n]['depot'] for n in faux))
         raps = {n: r for n, r in raps.items() if n not in faux}
 
 
-def lire_exercices(raps, *anciens):
+def lire_exercices(raps, *anciens, dire=None):
     """Les exercices d'une société, du plus ancien au plus récent : [{'fin', 'rang', 'v': {grandeur: valeur}, 'etiquettes', 'preuve_ca',
     'croissance': ventes ÷ ventes d'avant dans un même rapport, 'actions_avant'}]. Une grandeur absente n'est pas dans 'v'.
 
     anciens : les rapports publiés sous d'autres numéros, un dictionnaire par numéro ; chacun s'épure seul."""
-    raps, usages = epurer(raps)
+    raps, usages = epurer(raps, dire)
     if anciens:
         raps = {n: r for a in (*anciens, raps) for n, r in (epurer(a)[0] if a is not raps else a).items()}
         usages = habitudes([(f, p) for r in raps.values() for f, p in r['exercices'].items()])
@@ -518,19 +639,19 @@ def lire_exercices(raps, *anciens):
             base = next((i for i, x in avec if x[2] == 3 and not 0.5 < lui / x[0] < 2), base)
         ordre = ([base] if base is not None else []) + [i for i in range(len(recents)) if i != base]
         v, etiquettes = {}, {}
+        net = meilleur_net([nets(p) for i in ordre if (p := _periode(recents[i], fin))])
+        if net is not None:
+            v['net'] = net
         ca = choix[base][fin] if base is not None else None
         for i in ordre:
             p = _periode(recents[i], fin)
             if not p:
                 continue
-            g = grandeurs(p, DUREE)
-            if 'net' not in v and (x := resultat_net(g)) is not None:
-                v['net'] = x
-            for nom, (x, e) in g.items():
+            for nom, (x, e) in grandeurs(p, DUREE).items():
                 if nom not in v:
                     v[nom], etiquettes[nom] = x, e
-            if 'actions' not in v and (x := premier(p, ACTIONS)) and x[0] > 0:
-                v['actions'] = x[0]
+            if 'actions' not in v and (x := nombre_d_actions(p, v.get('net'))):
+                v['actions'] = x
         if ca is not None and not (ca[2] == 1 and v.get('net') is not None and v['net'] > ca[0] >= 0):
             v['ca'], etiquettes['ca'] = ca[0], ca[1]  # un bénéfice plus grand que des ventes sans preuve : ce n'est qu'une partie des ventes
         for nom, (x, e) in bilan_du(raps, fin).items():

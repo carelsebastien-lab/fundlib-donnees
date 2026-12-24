@@ -27,7 +27,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Seuls les rapports annuels comptent (10-K, 20-F, 40-F et leurs corrections). Le dernier déposé l'emporte, retraitements compris.
   - Le chiffre d'affaires est choisi sur preuve : l'étiquette égale au total que redonne le compte de résultat du même rapport, puis celle
     que confirment les autres exercices. Sans preuve, la case reste vide.
+  - Le résultat net est la part du groupe, sans les minoritaires ; un montant démenti par le reste de son rapport cède la place à un autre.
+  - Le bilan vient d'un rapport qui porte ce bilan, avec son total ; les rapports au même total se complètent.
   - Une croissance se mesure entre deux années d'un même rapport.
+  - Chaque rapport écarté est écrit dans le journal du robot (« écarté »), avec sa raison.
+  - Garde-fou : si les comptes se vident par rapport à ceux déjà publiés, rien n'est remplacé (`FORCER=1` pour passer outre, après lecture).
   - Un rapport qui se trompe d'échelle (mille fois trop), ou qui porte les comptes d'une filiale, est écarté.
   - Une fusion où l'acquise prend la place de l'acquéreur (Johnson Controls et Tyco, Aphria et Tilray) : seuls restent les comptes de
     l'entreprise qui continue. Un changement de numéro à la SEC : les années de l'ancien numéro sont reprises, sur preuve (`suite_de`).
