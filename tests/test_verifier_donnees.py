@@ -1,5 +1,6 @@
 """Le contrôle de la semaine signale les sociétés européennes publiées avec leurs comptes précédents (rapport non lu)."""
-import os, sys
+import json, os, sys
+from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'outils'))
 import verifier_donnees as v  # noqa: E402
@@ -69,3 +70,33 @@ def test_une_analyse_remplacee_par_une_autre_se_voit(tmp_path, monkeypatch):
     (tmp_path / 'analyses-paquets' / f'{v.numero_paquet("AAPL"):02d}.json').write_text('{"version":1,"societes":{"AAPL":{}}}')
     (tmp_path / 'analyses' / 'MSFT.json').write_text('{}')
     assert '1 analyse(s) différente(s)' in '\n'.join(v.points_paquets())
+
+
+def cours(**autres):
+    lignes = {f'S{i}': ['2026-11-27', 10.0, 1000.0 if i % 2 else None, 15.0 if i % 3 == 0 else None] for i in range(4500)}
+    return dict({'prepare_le': '2026-12-24', 'seance': '2026-11-27', 'colonnes': ['date', 'cours', 'capitalisation_m', 'per'], 'societes': lignes}, **autres)
+
+
+def test_clotures_americaines_controlees():
+    jour = date(2026, 12, 28)
+    assert v.points_cours(cours(), jour) == []
+    faux = {'A': ['2026-11-30', 10.0, None, None],     # après la séance du fichier
+            'B': ['2026-10-01', 10.0, None, None],     # plus de 45 jours avant la préparation
+            'C': ['2026-11-27', 0, None, None], 'D': ['2026-11-27', 10.0, -5, None], 'E': ['2026-11-27', 10.0, 1e8, None],
+            'F': ['2026-11-27', 10.0, None, 0.5], 'G': ['2026-11-27', 10.0, None], 'H': ['27/11/2026', 10.0, None, None], 'I': ['2026-11-27', '10', None, None]}
+    point, = v.points_cours(cours(societes=dict(cours()['societes'], **faux)), jour)
+    assert '9 ligne(s)' in point and 'A, B, C' in point
+    assert 'colonnes' in v.points_cours(cours(colonnes=['date', 'cours']), jour)[0]
+    assert 'il y a 46 jours' in v.points_cours(cours(), date(2027, 1, 12))[0]  # la SEC n'a rien publié, ou le robot ne passe plus
+    vides = {s: l[:2] + [None, None] for s, l in cours()['societes'].items()}
+    assert '0 capitalisation' in v.points_cours(cours(societes=vides), jour)[0]
+    assert 'séance' in v.points_cours(cours(seance=None), jour)[0]
+
+
+def test_controle_du_lundi_branche_sur_les_clotures(tmp_path, monkeypatch):
+    (tmp_path / 'cours-us.json').write_text(json.dumps(cours(seance='2026-01-02')))
+    monkeypatch.setattr(v, 'RACINE', str(tmp_path))
+    monkeypatch.setattr(v.subprocess, 'run', lambda *a, **k: type('R', (), {'stdout': '[]'})())
+    v.main()
+    texte = (tmp_path / 'controle.md').read_text()
+    assert '`cours-us.json` : séance du 2026-01-02' in texte and 'cours-us.yml' in v.ROBOTS

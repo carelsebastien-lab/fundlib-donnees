@@ -26,10 +26,17 @@ ATTENDUS = {
     'societes-us.json': (100, 4000, []),
     'analyses-ia.json': (400, 5000, []),
     'taux-directeurs.json': (10, 0, []),
+    'cours-us.json': (45, 4000, ['date', 'cours', 'capitalisation_m', 'per']),
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'ouvrier-manques.yml', 'indice-quotidien.yml']
+          'ouvrier-manques.yml', 'indice-quotidien.yml', 'cours-us.yml']
+# cours-us.json : une clôture a 45 jours au plus le jour de la préparation, et la dernière séance 45 jours au plus le jour du contrôle (la SEC
+# publie deux fois par mois, avec deux à cinq semaines de retard) ; bornes d'un cours (dollars), d'une capitalisation (millions), d'un PER ;
+# nombre minimal de capitalisations et de PER
+AGE_SEANCE = 45
+BORNES_COURS = [(0.0001, 2e6), (0.001, 2e7), (1, 1000)]
+REMPLIS = [('capitalisation', 2, 2000), ('PER', 3, 1200)]
 
 
 def taille(d):
@@ -59,6 +66,35 @@ def points_rapports_non_lus(fichier, d):
     if sans_ligne:
         points.append(f'`{fichier}` : {compte(len(sans_ligne))}, leur dernier rapport ne donnant aucune ligne ({noms(sans_ligne)}) : '
                       f'à regarder dans le rapport ou les règles de lecture (une relance n\'y change rien)')
+    return points
+
+
+def points_cours(d, aujourdhui):
+    """Les clôtures américaines : la forme, les dates, les bornes et l'âge de la séance."""
+    if d.get('colonnes') != ATTENDUS['cours-us.json'][2]:
+        return [f'`cours-us.json` : colonnes {d.get("colonnes")}, l\'appli attend {ATTENDUS["cours-us.json"][2]}']
+    points, nombre = [], lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+    try:
+        seance, prepare = date.fromisoformat(d['seance']), date.fromisoformat(d['prepare_le'])
+    except (KeyError, TypeError, ValueError):
+        return ['`cours-us.json` : séance ou date de préparation absente']
+    if (aujourdhui - seance).days > AGE_SEANCE:
+        points.append(f'`cours-us.json` : séance du {seance}, il y a {(aujourdhui - seance).days} jours (au plus {AGE_SEANCE}) : la SEC a-t-elle publié la suite ?')
+
+    def bonne(l):
+        try:
+            jour = date.fromisoformat(l[0])
+        except (TypeError, ValueError, IndexError):
+            return False
+        return (len(l) == 4 and jour <= seance <= prepare and (prepare - jour).days <= AGE_SEANCE and nombre(l[1])
+                and all(x is None or nombre(x) and bas <= x <= haut for x, (bas, haut) in zip(l[1:], BORNES_COURS)))
+    fausses = sorted(s for s, l in d['societes'].items() if not isinstance(l, list) or not bonne(l))
+    if fausses:
+        points.append(f'`cours-us.json` : {len(fausses)} ligne(s) hors de la forme ou des bornes ({", ".join(fausses[:10])}{"…" if len(fausses) > 10 else ""})')
+    for nom, i, minimum in REMPLIS:
+        n = sum(isinstance(l, list) and len(l) == 4 and l[i] is not None for l in d['societes'].values())
+        if n < minimum:
+            points.append(f'`cours-us.json` : {n} {nom}(s) (au moins {minimum} attendus)')
     return points
 
 
@@ -127,6 +163,8 @@ def main():
         manquantes = [c for c in colonnes if c not in d.get('colonnes', [])]
         if manquantes:
             points.append(f'`{fichier}` : colonnes absentes {", ".join(manquantes)}')
+        elif fichier == 'cours-us.json':
+            points += points_cours(d, AUJOURDHUI)
     points += points_paquets()
     indice = os.path.join(RACINE, 'portefeuille-fundlib.json')
     if os.path.exists(indice):
