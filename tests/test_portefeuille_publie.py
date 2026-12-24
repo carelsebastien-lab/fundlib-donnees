@@ -22,7 +22,7 @@ def test_le_fichier_publie_et_les_jours_fermes_du_depot():
 
 
 def test_une_revision_une_division_ou_une_nouvelle_liste_n_arretent_pas_le_passage_du_soir(tmp_path):
-    for d in ('indice', 'tests', 'outils'):
+    for d in ('ia', 'indice', 'tests', 'outils'):
         shutil.copytree(os.path.join(RACINE, d), tmp_path / d, ignore=shutil.ignore_patterns('__pycache__'))
     # janvier : une seconde révision, une division inscrite depuis, et une liste de fermetures renouvelée, sans 2026
     p = json.load(open(os.path.join(RACINE, 'portefeuille-fundlib.json')))
