@@ -251,6 +251,7 @@ def test_la_tresorerie_et_les_placements_publies_a_part():
 def test_des_capitaux_propres_negatifs_sans_minoritaires():
     assert lire('QUAD')['2025-12-31']['v']['capitaux_propres'] == 128600000  # Quad : -59,5 sous l'étiquette du groupe
     assert lire('MAS')['2025-12-31']['v']['capitaux_propres'] == -185 * M    # Masco : de vrais minoritaires, donc bien négatifs
+    assert round(lire('STEP')['2026-03-31']['v']['capitaux_propres'] / M, 1) == -413.6  # StepStone : seuls les deux résultats nets le montrent
 
 
 def test_le_nombre_d_actions_a_la_bonne_echelle():

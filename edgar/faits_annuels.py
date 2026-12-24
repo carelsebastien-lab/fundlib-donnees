@@ -61,7 +61,8 @@ INSTANT = {
     'dette_lt': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations', 'LongTermLineOfCredit', 'LongTermNotesPayable'],
     'dette_ct': ['LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent', 'DebtCurrent'],
     # les dernières : une société qui n'a que des obligations les publie parfois sous leur seul nom
-    'dette_totale': ['LongTermDebt', 'DebtLongtermAndShorttermCombinedAmount', 'SeniorNotes', 'UnsecuredLongTermDebt', 'UnsecuredDebt',
+    'dette_totale': ['LongTermDebt', 'LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities', 'DebtLongtermAndShorttermCombinedAmount',
+                      'SeniorNotes', 'UnsecuredLongTermDebt', 'UnsecuredDebt',
                      'SeniorLongTermNotes', 'ConvertibleLongTermNotesPayable', 'ConvertibleNotesPayableNoncurrent', 'DebtInstrumentCarryingAmount'],
     'dette_portee': ['DebtInstrumentCarryingAmount'],
     'emprunts_ct': ['ShortTermBorrowings'],
@@ -97,16 +98,20 @@ INSTANT = {
     'reserves': ['RetainedEarningsAccumulatedDeficit'],
     'immobilisations': ['PropertyPlantAndEquipmentNet'],
 }
-# Des étiquettes de dette moins courantes, tantôt toute la dette, tantôt une partie : lues seulement quand les autres manquent toutes
+# Des étiquettes de dette moins courantes, tantôt toute la dette, tantôt une partie (dettes.py)
 DETTES_RARES = ['DebtAndCapitalLeaseObligations', 'NotesAndLoansPayable', 'NotesPayable', 'LoansPayable', 'SecuredLongTermDebt', 'SecuredDebt',
                 'ConvertibleDebt', 'ConvertibleNotesPayable']
 CONVERTIBLES = ['ConvertibleDebtNoncurrent', 'ConvertibleDebtCurrent']  # à additionner
-INSTANT.update({e: [e] for e in DETTES_RARES + CONVERTIBLES})
+# Toujours une partie de la dette : elles ne la donnent jamais, elles montrent seulement qu'une dette lue plus petite est incomplète
+DETTES_BORNES = ['OtherLongTermDebt', 'OtherLongTermDebtNoncurrent', 'SubordinatedDebt', 'JuniorSubordinatedNotes', 'LinesOfCreditCurrent',
+                 'ShortTermBankLoansAndNotesPayable', 'LongTermLoansPayable', 'AdvancesFromFederalHomeLoanBanks', 'WarehouseAgreementBorrowings', 'OtherBorrowings']
+LIGNE_DE_CREDIT = 'LineOfCredit'  # une autre, mais certains y mettent le montant autorisé (Simpson Manufacturing)
+INSTANT.update({e: [e] for e in DETTES_RARES + CONVERTIBLES + DETTES_BORNES + [LIGNE_DE_CREDIT]})
 # Les postes du bilan qui se combinent dans un même calcul (dette, loyers, trésorerie…) : toujours pris ensemble, dans un même rapport.
 GROUPES_BILAN = [
     ('dette_lt', 'dette_ct', 'dette_totale', 'dette_portee'),
     ('emprunts_ct', 'papier_commercial', 'autres_emprunts_ct'),
-    tuple(DETTES_RARES + CONVERTIBLES),
+    tuple(DETTES_RARES + CONVERTIBLES + DETTES_BORNES + [LIGNE_DE_CREDIT]),
     ('loyers', 'loyers_lt', 'loyers_ct'),
     ('credit_bail', 'credit_bail_lt', 'credit_bail_ct'),
     ('tresorerie', 'placements', 'treso_et_placements'),
@@ -687,7 +692,8 @@ def lire_exercices(raps, *anciens, dire=None):
             v['ca'], etiquettes['ca'] = ca[0], ca[1]  # un bénéfice plus grand que des ventes sans preuve : ce n'est qu'une partie des ventes
         for nom, (x, e) in bilan_du(raps, fin).items():
             v[nom], etiquettes[nom] = x, e
-        if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires'):
+        if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires') and (
+                'net_total' not in v or 'net_groupe' not in v or egal(v['net_total'], v['net_groupe'], 0.1)):  # StepStone : -743 en tout, -536 pour le groupe
             v['capitaux_propres'] = v['capitaux_totaux']  # une réserve négative sous l'étiquette du groupe, sans aucun minoritaire (Quad)
         date_lue = next((d for i in ordre if (d := _cloture(recents[i], fin))), fin)  # celle du rapport dont viennent les chiffres
         ex = {'fin': date_lue, 'rang': rang(date_lue), 'v': v, 'etiquettes': etiquettes, 'preuve_ca': ca[2] if 'ca' in v else None, 'croissance': None, 'actions_avant': None}

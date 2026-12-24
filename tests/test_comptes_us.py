@@ -127,12 +127,26 @@ def test_la_dette_totale_quand_la_part_a_long_terme_n_est_pas_balisee(tmp_path, 
     ('NFLX', '2020-12-31', 16308.973),
     ('TSLA', '2025-12-31', 8376.0),      # Tesla : « LongTermDebt » n'est que la part à plus d'un an
     ('GGG', '2025-12-26', None),         # Graco : seule la part à moins d'un an est balisée (1,6)
-    ('PPC', '2021-12-26', 3191.161),     # Pilgrim's Pride : le total, crédit-bail compris, sous une étiquette moins courante
+    ('PPC', '2021-12-26', 3247.358),     # Pilgrim's Pride : le total, crédit-bail compris, sous une étiquette moins courante
     ('NNN', '2025-12-31', 4472.324),     # NNN REIT : une étiquette moins courante, NotesPayable
+    ('AVA', '2025-12-31', 3183.0),       # Avista : une étiquette moins courante (2 759), les emprunts à court terme en plus (388), le crédit-bail (36)
     ('OPRT', '2025-12-31', None),        # Oportun : la dette lue (268) n'explique pas les intérêts payés (195)
-    ('GM', '2025-12-31', None),          # General Motors : des intérêts payés, aucune dette balisée ; ce n'est pas zéro
+    ('JPM', '2025-12-31', 499982.0),     # JPMorgan : 435 206 à plus d'un an, et 64 776 à court terme
+    ('GM', '2025-12-31', 131574.0),
+    ('GS2023', '2023-12-31', 317822.0),  # Goldman Sachs : le total comprend déjà le court terme (393 767 en le comptant deux fois)
+    ('LLY', '2024-12-31', 33644.2),      # Eli Lilly : « DebtCurrent » comprend déjà les billets de trésorerie (37 982)
+    ('NDAQ', '2025-12-31', 9004.0),
+    ('CL', '2025-12-31', 7986.0),        # Colgate : ses « emprunts bancaires à court terme » sont la part à moins d'un an
+    ('HST', '2025-12-31', 5077.0),       # Host Hotels : 1 274 sous une étiquette, 5 077 en tout sous une autre
+    ('SEAT', '2025-12-31', 383.431),     # Vivid Seats : la dette lue (33) n'explique pas les intérêts, le total si
+    ('XYZ', '2025-12-31', None),         # Block : une ligne de crédit (898), et 5 716 d'autres emprunts
+    ('DE', '2026-11-01', None),          # Deere : seulement la dette à moins d'un an (15 102), 2 849 d'intérêts
+    ('BRK-B', '2025-12-31', None),       # Berkshire Hathaway : des intérêts payés, aucune dette balisée ; ce n'est pas zéro
+    ('TXT', '2026-01-03', None),         # Textron : des intérêts nets négatifs disent la même chose
+    ('WSFS', '2025-12-31', None),        # une banque dont les emprunts ne sont pas lus
+    ('LSTR', '2025-12-27', 76.822),      # Landstar : le crédit-bail explique les intérêts
+    ('CHWY', '2026-02-01', 0.0),         # Chewy : des intérêts sans importance
     ('RS', '2022-12-31', 1659.6),        # Reliance : le total de tous les emprunts (1 139 à plus d'un an)
-    ('GE2016', '2016-12-31', 135794.0),  # General Electric : les emprunts à court terme ne comptent qu'une fois
     ('VSTM', '2017-12-31', 14.828),      # Verastem : 15 000 millions au total, une erreur d'échelle
     ('TNL', '2014-12-31', 5053.0),       # Wyndham : les obligations seules, 2 423
     ('ANET', '2025-12-31', 0.0),         # Arista : ni dette ni intérêts
@@ -142,7 +156,14 @@ def test_la_dette_lue_entiere_ou_laissee_vide(symbole, fin, dette):
     l = next(dict(zip(us.COLONNES, l)) for l in lignes if l[0] == fin)
     assert l['dette_fin_m'] == dette
     if dette is None:
-        assert l['dette'] is l['roic'] is l[us.COUVERTURE[0]] is None
+        assert l['dette'] is l['roic'] is l['roc_greenblatt'] is l[us.COUVERTURE[0]] is None
+        assert not l['piotroski_mesures'] or not int(l['piotroski_mesures']) >> 4 & 1  # le signal de la dette n'est pas mesuré
+
+
+def test_la_couverture_d_une_dette_publiee_sous_un_autre_nom():
+    # Dick's Sporting Goods : la ligne de crédit est à zéro, les obligations (1 905) sont ailleurs ; « 50 » voudrait dire « pas de dette »
+    l = dict(zip(us.COLONNES, us.lignes_societe(us.fa.lire_exercices(us.fa.rapports(CAS['DKS'])))[-1]))
+    assert round(l['couverture_fdr'], 2) == 1.29
 
 
 def test_la_caisse_d_une_chambre_de_compensation_n_est_pas_sa_tresorerie():
@@ -155,7 +176,13 @@ def test_une_ligne_de_credit_n_est_qu_une_partie_de_la_dette():
     x = {'fin': '2025-12-31', 'rang': 2025, 'croissance': None, 'actions_avant': None, 'preuve_ca': 3,
          'v': {'ca': 100 * M, 'net': 5 * M, 'dette_lt': 10 * M, 'dette_totale': 60 * M, 'emprunts_ct': 2 * M},
          'etiquettes': {'dette_lt': 'LongTermLineOfCredit', 'dette_totale': 'LongTermDebt'}}
-    assert dict(zip(us.COLONNES, us.lignes_societe([x])[0]))['dette_fin_m'] == 62.0
+    dette = lambda **v: dict(zip(us.COLONNES, us.lignes_societe([{**x, 'v': {**x['v'], **{k: n * M for k, n in v.items()}}}])[0]))['dette_fin_m']
+    assert dette() == 62.0
+    # une dette publiée à part, plus grande que tout ce qui est lu : la nôtre est incomplète ; à peu près la même : c'est elle
+    assert dette(SubordinatedDebt=90) is None and dette(SubordinatedDebt=64) == 62.0
+    assert dette(NotesPayable=90) == 92.0 and dette(LoansPayable=90) == 90.0 and dette(DebtAndCapitalLeaseObligations=90) == 90.0
+    # … sauf si elle dépasse le total des dettes (une erreur d'échelle)
+    assert dette(NotesPayable=9000, dettes_totales=300) == 62.0
 
 
 def test_la_croissance_sur_cinq_ans_ne_melange_pas_deux_perimetres(tmp_path, monkeypatch):
