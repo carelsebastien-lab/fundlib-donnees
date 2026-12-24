@@ -12,7 +12,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/dettes.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
