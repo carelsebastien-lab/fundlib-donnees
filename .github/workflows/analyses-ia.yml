@@ -68,6 +68,6 @@ jobs:
           cp /tmp/sortie/analyses-ia*.json . 2>/dev/null || true
           if [ -f /tmp/sortie/lot-en-cours.json ]; then cp /tmp/sortie/lot-en-cours.json ia/; else rm -f ia/lot-en-cours.json; fi
           python3 ia/decouper.py
-          git add -A analyses-ia*.json analyses ia/lot-en-cours.json
+          git add -A analyses-ia*.json analyses analyses-paquets ia/lot-en-cours.json
           git diff --cached --quiet || git commit -q -m "Analyses IA des sociétés ($(date -u +%F), ${{ inputs.action || 'lot-recuperer' }})"
           git push origin HEAD:main
