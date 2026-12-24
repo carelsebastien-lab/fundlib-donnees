@@ -260,9 +260,12 @@ def test_le_rapport_d_une_filiale_n_est_pas_celui_de_la_societe():
 def test_coca_cola(tout):
     d, s = tout
     assert (d['source'], d['prepare_le'], d['seance']) == ('SEC, Fails-to-Deliver Data', '2026-12-24', '2026-11-27')
-    assert d['colonnes'] == ['date', 'cours', 'capitalisation_m', 'per'] and set(d) == {'source', 'prepare_le', 'seance', 'colonnes', 'societes'}
+    assert d['colonnes'] == ['date', 'cours', 'capitalisation_m', 'per', 'exercice'] and set(d) == {'source', 'prepare_le', 'seance', 'colonnes', 'societes'}
     # 4 301 902 335 actions au 26/10 ; bénéfice dilué par action 2025 : 3,04 $
-    assert d['societes']['KO'] == ['2026-11-27', 97.4, round(97.4 * 4301.902335, 1), round(97.4 / 3.04, 2)]
+    assert d['societes']['KO'] == ['2026-11-27', 97.4, round(97.4 * 4301.902335, 1), round(97.4 / 3.04, 2), '2025-12-31']
+    # l'exercice du PER, tel que comptes-us.json le nomme ; rien sans PER
+    assert s['HEI']['exercice'] == '2026-10-31' and s['CRM']['exercice'] == '2026-01-31'
+    assert all((l['exercice'] is None) == (l['per'] is None) for l in s.values()) and s['INTC']['exercice'] is None
 
 
 def test_alphabet_deux_categories_au_meme_prix(tout):
@@ -275,7 +278,7 @@ def test_alphabet_deux_categories_au_meme_prix(tout):
 
 def test_berkshire_un_cours_et_rien_d_autre(tout):
     _, s = tout  # une action A vaut 1 500 B, et les comptes ne donnent ni nombre ni bénéfice par action sans dire de laquelle
-    assert s['BRK-B'] == {'date': '2026-11-27', 'cours': 580.79, 'capitalisation_m': None, 'per': None}
+    assert s['BRK-B'] == {'date': '2026-11-27', 'cours': 580.79, 'capitalisation_m': None, 'per': None, 'exercice': None}
     assert 'BRK-A' not in s  # aucune ligne
 
 
@@ -535,7 +538,7 @@ def test_facteur_d_une_division_ou_d_un_regroupement():
 def test_division_apres_le_dernier_rapport(tout):
     _, s = tout
     # Sandisk : 755,16 puis 79,24 $. Le cours seul ferait croire à 10 pour 1 ; c'était 8 pour 1. Rien de publié ne tranche : vides.
-    assert s['SNDK'] == {'date': '2026-11-27', 'cours': 85.36, 'capitalisation_m': None, 'per': None}
+    assert s['SNDK'] == {'date': '2026-11-27', 'cours': 85.36, 'capitalisation_m': None, 'per': None, 'exercice': None}
 
 
 def test_division_apres_la_seance_deja_dans_les_comptes(tmp_path, monkeypatch):
@@ -555,7 +558,7 @@ def test_division_apres_la_seance_deja_dans_les_comptes(tmp_path, monkeypatch):
 
 def test_regroupement_entre_deux_dates_du_fichier(tout):
     _, s = tout
-    assert s['SPWR'] == {'date': '2026-11-27', 'cours': 1.88, 'capitalisation_m': None, 'per': None}
+    assert s['SPWR'] == {'date': '2026-11-27', 'cours': 1.88, 'capitalisation_m': None, 'per': None, 'exercice': None}
     # SGLY : 0,35 puis 4,03 $ au dernier jour, sous un nouveau numéro de titre : rien ne confirme encore ce cours, celui d'avant est daté
     assert s['SGLY']['cours'] == 0.35 and s['SGLY']['date'] == '2026-11-24' and s['SGLY']['capitalisation_m'] is None
 
@@ -585,7 +588,7 @@ def test_un_cours_plus_recent_ecarte_vide_les_rapports_au_prix(tout):
     """Ambarella : 55,56 $ le 23/11, puis une seule ligne à 35,68 $. Le cours publié reste vrai à sa date ; la capitalisation, elle, serait celle
     d'avant la chute."""
     _, s = tout
-    assert s['AMBA'] == {'date': '2026-11-23', 'cours': 55.56, 'capitalisation_m': None, 'per': None}
+    assert s['AMBA'] == {'date': '2026-11-23', 'cours': 55.56, 'capitalisation_m': None, 'per': None, 'exercice': None}
 
 
 def test_titre_ou_symbole_change_depuis_le_rapport():
@@ -611,7 +614,7 @@ def test_cours_de_plus_de_45_jours(tmp_path, monkeypatch):
 
 def test_fichier_attendu_absent_on_garde_le_precedent(tmp_path, monkeypatch):
     d, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], sauf=('cnsfails202611b',))
-    assert d['seance'] == '2026-11-12' and s['KO'] == {'date': '2026-11-12', 'cours': 97.44, 'capitalisation_m': round(97.44 * 4301.902335, 1), 'per': round(97.44 / 3.04, 2)}
+    assert d['seance'] == '2026-11-12' and s['KO'] == {'date': '2026-11-12', 'cours': 97.44, 'capitalisation_m': round(97.44 * 4301.902335, 1), 'per': round(97.44 / 3.04, 2), 'exercice': '2025-12-31'}
 
 
 def test_rien_a_refaire_si_la_seance_n_a_pas_change(tmp_path, monkeypatch, capsys):

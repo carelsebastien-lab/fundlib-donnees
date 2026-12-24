@@ -3,7 +3,8 @@
 Source : les fichiers « Fails-to-Deliver » de la SEC (prix_sec.py), deux par mois, gratuits, avec deux à cinq semaines de retard ; et pour le
 nombre d'actions et le bénéfice par action, l'archive « companyfacts.zip » du robot des comptes (nombre_actions.py).
 
-Sortie : cours-us.json, une ligne par société : [date de la séance, cours en dollars, capitalisation en millions de dollars, PER]. Un cours
+Sortie : cours-us.json, une ligne par société : [date de la séance, cours en dollars, capitalisation en millions de dollars, PER, fin
+de l'exercice du PER]. Un cours
 faux est pire qu'une case vide : la capitalisation et le PER restent vides au premier doute, et une société sans cours sûr n'a pas de ligne.
 - Le bon titre : même symbole, et le nom de la SEC reconnaît la société (son nom, un ancien nom déclaré à la SEC, ou un titre relu à la main
   dans titres-relus.tsv) ; jamais une action de préférence, un bon, une dette cotée.
@@ -40,7 +41,7 @@ import prix_sec as px  # noqa: E402
 from construire_societes_us import est_action  # noqa: E402
 
 CACHE, HORS_LIGNE = us.CACHE, len(sys.argv) > 1
-COLONNES = ['date', 'cours', 'capitalisation_m', 'per']
+COLONNES = ['date', 'cours', 'capitalisation_m', 'per', 'exercice']
 FICHIERS = 24           # un an : de quoi voir une division depuis le dernier rapport annuel
 AGE_MAX = 45            # jours, d'une clôture au jour de la préparation
 PER = (1, 1000)
@@ -217,7 +218,7 @@ def per(d, societe, cloture, serie, voisines=(), achevees=lambda de, a: []):
     le change pas. achevees(de, a) : les acquisitions et cessions achevées entre deux jours."""
     fin, net = societe['fin'], societe['net']
     par_action, a = na.bpa(d, fin)
-    if na.ecart(fin, cloture.seance) > na.EXERCICE:
+    if not 0 <= na.ecart(fin, cloture.seance) <= na.EXERCICE:
         return None, 'comptes trop anciens'
     if net is not None and net <= 0 or par_action is not None and par_action <= 0:
         return None, 'perte'
@@ -399,7 +400,7 @@ def main(aujourdhui=None):
     for symbole, (societe, _, _) in trouves.items():
         if not societe['etranger']:
             par_cik.setdefault(societe['cik'], []).append(symbole)
-    resultat = {s: [c.seance, c.cours, None, None] for s, (_, c, _) in trouves.items()}
+    resultat = {s: [c.seance, c.cours, None, None, None] for s, (_, c, _) in trouves.items()}
     sans_cap, sans_per = ({s: 'comptes étrangers (20-F, 40-F)' for s, (x, _, _) in trouves.items() if x['etranger']} for _ in range(2))
     if par_cik:
         demandes = {c: trouves[l[0]][0]['numeros'] for c, l in par_cik.items()}
@@ -421,6 +422,8 @@ def main(aujourdhui=None):
                 resultat[symbole][3], raison = per(d, societe, cloture, serie, voisines, achevees)
                 if raison:
                     sans_per[symbole] = raison
+                else:
+                    resultat[symbole][4] = societe['fin']
     resultat = memes_capitalisations(resultat, trouves)
     journal(comptes, resultat, sans_cours, sans_cap, sans_per)
     verifier(sortie, resultat)

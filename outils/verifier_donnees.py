@@ -26,17 +26,18 @@ ATTENDUS = {
     'societes-us.json': (100, 4000, []),
     'analyses-ia.json': (400, 5000, []),
     'taux-directeurs.json': (10, 0, []),
-    'cours-us.json': (45, 4000, ['date', 'cours', 'capitalisation_m', 'per']),
+    'cours-us.json': (45, 4000, ['date', 'cours', 'capitalisation_m', 'per', 'exercice']),
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
           'ouvrier-manques.yml', 'indice-quotidien.yml', 'cours-us.yml']
 # cours-us.json : une clôture a 45 jours au plus le jour de la préparation, et la dernière séance 45 jours au plus le jour du contrôle (la SEC
 # publie deux fois par mois, avec deux à cinq semaines de retard) ; bornes d'un cours (dollars), d'une capitalisation (millions), d'un PER ;
-# nombre minimal de capitalisations et de PER
+# nombre minimal de capitalisations et de PER ; âge de l'exercice d'un PER, en jours
 AGE_SEANCE = 45
 BORNES_COURS = [(0.0001, 2e6), (0.001, 2e7), (1, 1000)]
 REMPLIS = [('capitalisation', 2, 2000), ('PER', 3, 1200)]
+AGE_EXERCICE = 550
 
 
 def taille(d):
@@ -83,16 +84,18 @@ def points_cours(d, aujourdhui):
 
     def bonne(l):
         try:
-            jour = date.fromisoformat(l[0])
+            jour, exercice = date.fromisoformat(l[0]), date.fromisoformat(l[4]) if l[4] is not None else None
         except (TypeError, ValueError, IndexError):
             return False
-        return (len(l) == 4 and jour <= seance <= prepare and (prepare - jour).days <= AGE_SEANCE and nombre(l[1])
-                and all(x is None or nombre(x) and bas <= x <= haut for x, (bas, haut) in zip(l[1:], BORNES_COURS)))
+        if (exercice is None) != (l[3] is None) or exercice and not 0 <= (jour - exercice).days <= AGE_EXERCICE:
+            return False
+        return (len(l) == 5 and jour <= seance <= prepare and (prepare - jour).days <= AGE_SEANCE and nombre(l[1])
+                and all(x is None or nombre(x) and bas <= x <= haut for x, (bas, haut) in zip(l[1:4], BORNES_COURS)))
     fausses = sorted(s for s, l in d['societes'].items() if not isinstance(l, list) or not bonne(l))
     if fausses:
         points.append(f'`cours-us.json` : {len(fausses)} ligne(s) hors de la forme ou des bornes ({", ".join(fausses[:10])}{"…" if len(fausses) > 10 else ""})')
     for nom, i, minimum in REMPLIS:
-        n = sum(isinstance(l, list) and len(l) == 4 and l[i] is not None for l in d['societes'].values())
+        n = sum(isinstance(l, list) and len(l) == 5 and l[i] is not None for l in d['societes'].values())
         if n < minimum:
             points.append(f'`cours-us.json` : {n} {nom}(s) (au moins {minimum} attendus)')
     return points

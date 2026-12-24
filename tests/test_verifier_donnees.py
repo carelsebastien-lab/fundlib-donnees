@@ -73,22 +73,28 @@ def test_une_analyse_remplacee_par_une_autre_se_voit(tmp_path, monkeypatch):
 
 
 def cours(**autres):
-    lignes = {f'S{i}': ['2026-11-27', 10.0, 1000.0 if i % 2 else None, 15.0 if i % 3 == 0 else None] for i in range(4500)}
-    return dict({'prepare_le': '2026-12-24', 'seance': '2026-11-27', 'colonnes': ['date', 'cours', 'capitalisation_m', 'per'], 'societes': lignes}, **autres)
+    lignes = {f'S{i}': ['2026-11-27', 10.0, 1000.0 if i % 2 else None, 15.0 if i % 3 == 0 else None, '2025-12-31' if i % 3 == 0 else None] for i in range(4500)}
+    return dict({'prepare_le': '2026-12-24', 'seance': '2026-11-27', 'colonnes': ['date', 'cours', 'capitalisation_m', 'per', 'exercice'], 'societes': lignes}, **autres)
 
 
 def test_clotures_americaines_controlees():
     jour = date(2026, 12, 28)
     assert v.points_cours(cours(), jour) == []
-    faux = {'A': ['2026-11-30', 10.0, None, None],     # après la séance du fichier
-            'B': ['2026-10-01', 10.0, None, None],     # plus de 45 jours avant la préparation
-            'C': ['2026-11-27', 0, None, None], 'D': ['2026-11-27', 10.0, -5, None], 'E': ['2026-11-27', 10.0, 1e8, None],
-            'F': ['2026-11-27', 10.0, None, 0.5], 'G': ['2026-11-27', 10.0, None], 'H': ['27/11/2026', 10.0, None, None], 'I': ['2026-11-27', '10', None, None]}
+    faux = {'A': ['2026-11-30', 10.0, None, None, None],     # après la séance du fichier
+            'B': ['2026-10-01', 10.0, None, None, None],     # plus de 45 jours avant la préparation
+            'C': ['2026-11-27', 0, None, None, None], 'D': ['2026-11-27', 10.0, -5, None, None], 'E': ['2026-11-27', 10.0, 1e8, None, None],
+            'F': ['2026-11-27', 10.0, None, 0.5, '2025-12-31'], 'G': ['2026-11-27', 10.0, None, None], 'H': ['27/11/2026', 10.0, None, None, None],
+            'I': ['2026-11-27', '10', None, None, None],
+            'J': ['2026-11-27', 10.0, None, 15.0, None],            # un PER sans son exercice
+            'K': ['2026-11-27', 10.0, None, None, '2025-12-31'],    # un exercice sans PER
+            'L': ['2026-11-27', 10.0, None, 15.0, '2026-12-31'],    # clos après la séance
+            'M': ['2026-11-27', 10.0, None, 15.0, '2024-12-31'],    # trop ancien
+            'N': ['2026-11-27', 10.0, None, 15.0, '2025']}
     point, = v.points_cours(cours(societes=dict(cours()['societes'], **faux)), jour)
-    assert '9 ligne(s)' in point and 'A, B, C' in point
+    assert '14 ligne(s)' in point and 'A, B, C' in point
     assert 'colonnes' in v.points_cours(cours(colonnes=['date', 'cours']), jour)[0]
     assert 'il y a 46 jours' in v.points_cours(cours(), date(2027, 1, 12))[0]  # la SEC n'a rien publié, ou le robot ne passe plus
-    vides = {s: l[:2] + [None, None] for s, l in cours()['societes'].items()}
+    vides = {s: l[:2] + [None, None, None] for s, l in cours()['societes'].items()}
     assert '0 capitalisation' in v.points_cours(cours(societes=vides), jour)[0]
     assert 'séance' in v.points_cours(cours(seance=None), jour)[0]
 
