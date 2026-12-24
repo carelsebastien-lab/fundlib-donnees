@@ -44,7 +44,7 @@ from construire_societes_us import est_action  # noqa: E402
 
 CACHE, HORS_LIGNE = us.CACHE, len(sys.argv) > 1
 COLONNES = ['date', 'cours', 'capitalisation_m', 'per', 'exercice']
-FICHIERS = 24           # un an : de quoi voir une division depuis le dernier rapport annuel
+FICHIERS = 38           # dix-neuf mois : jusqu'à la clôture du plus vieil exercice qui peut servir (nombre_actions.EXERCICE), pour y voir une division
 AGE_MAX = 45            # jours, d'une clôture au jour de la préparation
 PER = (1, 1000)
 BPA_MINIMUM = 0.05      # dollars : au-dessous, l'arrondi au centime décide du PER
@@ -324,7 +324,7 @@ def cours_des_societes(comptes, series, aujourdhui, relus):
         for symbole in [principal] + [x for x in v.get('autres', []) if est_action(principal, x)]:
             serie = px.sans_aberrants(series.get(px.cle(symbole), []))
             if not serie:
-                sans[symbole] = 'aucune ligne en un an'
+                sans[symbole] = 'aucune ligne en dix-neuf mois'
                 continue
             bons, raison = titre_de(symbole, societe, serie, relus)
             if bons is None:
@@ -383,7 +383,7 @@ def main(aujourdhui=None):
             return
         chemin = obtenir(nom)
         if chemin is None:
-            print(f'{nom} : ' + ('absent de la SEC' if chemins else 'pas encore publié'), flush=True)
+            print(f'{nom} : ' + (('absent du dossier' if HORS_LIGNE else 'absent de la SEC') if chemins else 'pas encore publié'), flush=True)
         elif lisible(chemin):
             chemins.append(chemin)
         elif not chemins:

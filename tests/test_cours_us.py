@@ -548,6 +548,28 @@ def test_un_certificat_que_son_nom_ne_dit_pas(tout):
     assert s['EDU']['cours'] and s['EDU']['per'] is None and s['MGA']['per']
 
 
+def test_un_rapport_par_an_demande_des_cours_anciens(tmp_path, monkeypatch, capsys):
+    """Teekay Tankers ne dépose qu'un 20-F : actions ordinaires, comptes en dollars. Pour savoir qu'il n'y a pas eu de division depuis la clôture de
+    ses comptes, il faut un cours d'autour du 31/12/2025. Sans les fichiers de 2025, son PER est vide ; et le journal dit ce qui manque."""
+    _, s = lancer(tmp_path, monkeypatch, ['TNK', 'KO'])
+    assert s['TNK'] == {'date': '2026-11-18', 'cours': 85.82, 'capitalisation_m': None, 'per': round(85.82 / 10.1, 2), 'exercice': '2025-12-31'}
+    capsys.readouterr()
+    for f in (tmp_path / 'cache').glob('cnsfails2025*'):
+        f.unlink()
+    _, s = lancer(tmp_path, monkeypatch, ['TNK', 'KO'], sauf=[n for n in CAS['lignes'] if n < 'cnsfails2026'], forcer=True)
+    assert s['TNK']['per'] is None and s['KO']['per'] == 32.04
+    assert 'cnsfails202512b : absent du dossier' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('jour', ['2026-12-24', '2027-01-02', '2027-01-17', '2027-04-17', '2027-12-17'])
+def test_les_fichiers_remontent_aussi_loin_qu_un_exercice_peut_servir(jour):
+    """Un PER peut reposer sur un exercice de 550 jours : les cours doivent remonter jusqu'à sa clôture. Un an ne suffisait pas : le 17 janvier,
+    le fichier de décembre 2025 sortait de la liste, et tous les PER des 20-F clos fin 2025 avec lui."""
+    noms = px.fichiers(date.fromisoformat(jour), robot.FICHIERS)
+    recent, ancien = (date(int(n[8:12]), int(n[12:14]), 16 if n[14] == 'b' else 1) for n in (noms[0], noms[-1]))
+    assert (recent - ancien).days + 14 >= na.EXERCICE
+
+
 def test_droits_differents_pas_de_per():
     d = rapports('KO')
     serie = [px.Cloture(j, 97.4, '1', 'action') for j in ('2026-02-02', '2026-09-30', '2026-10-26', '2026-11-25', '2026-11-27')]

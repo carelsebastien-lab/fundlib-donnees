@@ -20,8 +20,8 @@ ADRESSE = 'https://www.sec.gov/files/data/fails-deliver-data/'
 EN_TETE = 'SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE'
 # Les jours fermés de New York d'avant la liste d'indice/jours-fermes.json, qui commence le 25/12/2026 (l'appli lit aussi cette liste :
 # elle reste comme elle est). Le 11 novembre et le 2e lundi d'octobre, la bourse est ouverte ; seules les livraisons s'arrêtent.
-FERMES_AVANT = ['2025-11-27', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03',
-                '2026-09-07', '2026-11-26']
+FERMES_AVANT = ['2025-05-26', '2025-06-19', '2025-07-04', '2025-09-01', '2025-11-27', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16',
+                '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26']
 ECART = 1.5  # d'une clôture à la suivante ; au-delà, un seul jour ne prouve rien
 
 Cloture = namedtuple('Cloture', 'seance cours cusip titre')
