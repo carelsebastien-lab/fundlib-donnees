@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import zipfile
 from collections import Counter
@@ -33,6 +34,7 @@ RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, ICI)
 import construire_comptes_us as us  # noqa: E402  (l'archive et les téléchargements)
+import evenements_sec as ev  # noqa: E402
 import nombre_actions as na  # noqa: E402
 import prix_sec as px  # noqa: E402
 from construire_societes_us import est_action  # noqa: E402
@@ -89,17 +91,42 @@ def lire_relus():
     return {(l[0], l[1]): l[2] for l in lignes}
 
 
+def soumissions(cik):
+    """La liste des dépôts d'une société à la SEC, avec ses anciens noms. Sans réponse, le robot s'arrête : sans ce contrôle, des chiffres faux
+    passeraient, ou des sociétés disparaîtraient sans bruit."""
+    if cik not in _SOUMISSIONS:
+        nom = f'submissions-{cik}.json'
+        neuf = not os.path.exists(os.path.join(CACHE, nom))
+        try:
+            with open(fichier(nom, f'https://data.sec.gov/submissions/CIK{cik:010d}.json') or os.path.join(CACHE, nom)) as f:
+                _SOUMISSIONS[cik] = json.load(f)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"{nom} : la SEC n'a pas répondu ({e}) ; cours-us.json n'est pas remplacé") from e
+        if neuf:
+            time.sleep(0.2)  # cinq demandes par seconde au plus
+    return _SOUMISSIONS[cik]
+
+
+_SOUMISSIONS = {}
+
+
 def anciens_noms(cik):
     """Les noms que la société a déclarés à la SEC avant celui d'aujourd'hui : ses fichiers de cours gardent l'ancien des mois, parfois des années."""
-    try:
-        chemin = fichier(f'submissions-{cik}.json', f'https://data.sec.gov/submissions/CIK{cik:010d}.json')
-    except OSError as e:  # une société de moins, pas un robot arrêté
-        print(f'anciens noms de {cik} : {e}', flush=True)
-        chemin = None
-    if chemin is None:
-        return []
-    with open(chemin) as f:
-        return [x.get('name') or '' for x in json.load(f).get('formerNames') or []]
+    return [x.get('name') or '' for x in soumissions(cik).get('formerNames') or []]
+
+
+def deposants_de_fusion(ciks, seance):
+    """Les sociétés qui ont offert des actions en paiement d'une fusion dans les deux ans d'avant la séance."""
+    depuis = f'{int(seance[:4]) - 2}{seance[4:]}'
+    trouves = set()
+    for an, trimestre in ev.trimestres(depuis, seance):
+        nom = f'form-{an}-QTR{trimestre}.gz'
+        try:
+            with open(fichier(nom, ev.INDEX.format(an=an, trimestre=trimestre)) or os.path.join(CACHE, nom), 'rb') as f:
+                trouves |= ev.deposants([f.read()], ciks, depuis)
+        except (OSError, ev.IndexIllisible) as e:
+            raise SystemExit(f"{nom} : la SEC n'a pas répondu ({e}) ; cours-us.json n'est pas remplacé") from e
+    return trouves
 
 
 # --- Le cours d'une société ---------------------------------------------------------------------------------------------
@@ -109,7 +136,7 @@ def titre_de(symbole, societe, serie, relus):
     n'est pas la sienne ; les autres clôtures du symbole restent dans la série complète, pour y voir une division."""
     if preference(symbole):
         return None, 'action de préférence ou bon'
-    noms, bons, genres = None, [], set()
+    bons, genres = [], set()
     par_cusip = {}
     for x in serie:
         par_cusip.setdefault(x.cusip, set()).add(x.titre)
@@ -123,8 +150,8 @@ def titre_de(symbole, societe, serie, relus):
                 genres.add('autre')
                 continue
             if not any(px.meme_nom(societe['nom'], t, symbole) for t in titres):
-                noms = anciens_noms(societe['cik']) if noms is None else noms
-                if not any(px.meme_nom(n, t) for n in noms for t in titres):
+                # une demande à la SEC, seulement pour le titre d'aujourd'hui : un ancien porteur du symbole (BNY, un fonds jusqu'en janvier) n'en vaut pas la peine
+                if cusip != serie[-1].cusip or not any(px.meme_nom(n, t) for n in anciens_noms(societe['cik']) for t in titres):
                     continue
         genre = 'certificat' if constat == 'certificat' or 'certificat' in sortes else 'action' if any(map(px.dit_action, titres)) else 'titre'
         bons += [x._replace(titre=genre) for x in serie if x.cusip == cusip]
@@ -149,9 +176,9 @@ def borner(per):
     return round(per, 2) if per is not None and PER[0] <= per <= PER[1] else None
 
 
-def capitalisation(d, cloture, serie, voisines):
+def capitalisation(d, cloture, serie, voisines, fusions=lambda de, a: []):
     """(capitalisation en dollars, None), ou (None, raison). d : na.depots ; serie : toutes les clôtures du symbole ; voisines : les cours des
-    autres catégories d'actions."""
+    autres catégories d'actions ; fusions(de, a) : les fusions payées en actions achevées entre deux jours."""
     numero = na.dernier(d, cloture.seance)
     n, le, raison = na.nombre(d, numero, cloture.seance)
     if n is None:
@@ -166,6 +193,8 @@ def capitalisation(d, cloture, serie, voisines):
         return None, "catégories d'actions à des cours différents"
     if hors_flottant(d, n * cloture.cours):
         return None, 'loin de la valeur en bourse du rapport annuel'
+    if fusions(le, cloture.seance):
+        return None, "fusion payée en actions, achevée depuis le compte d'actions"
     return n * cloture.cours, None
 
 
@@ -313,6 +342,7 @@ def main(aujourdhui=None):
     aujourdhui = aujourdhui or date.today()
     fermes, sortie = px.fermetures(), os.path.join(RACINE, 'cours-us.json')
     publiee = seance_publiee(sortie)
+    _SOUMISSIONS.clear()
     chemins = []
     for i, nom in enumerate(px.fichiers(aujourdhui, FICHIERS)):
         if not chemins and publiee >= px.premiere_seance(nom, fermes):
@@ -342,14 +372,17 @@ def main(aujourdhui=None):
     resultat = {s: [c.seance, c.cours, None, None] for s, (_, c, _) in trouves.items()}
     sans_cap, sans_per = ({s: 'comptes étrangers (20-F, 40-F)' for s, (x, _, _) in trouves.items() if x['etranger']} for _ in range(2))
     if par_cik:
-        for cik, d in lire_societes(archive(), {c: trouves[l[0]][0]['numeros'] for c, l in par_cik.items()}):
+        demandes = {c: trouves[l[0]][0]['numeros'] for c, l in par_cik.items()}
+        offreurs = deposants_de_fusion({n for l in demandes.values() for n in l}, seance)
+        for cik, d in lire_societes(archive(), demandes):
+            fusions = lambda de, a: ev.acquisitions(soumissions(cik), de, a) if offreurs & set(demandes[cik]) else []
             for symbole in par_cik[cik]:
                 societe, cloture, serie = trouves[symbole]
                 if certificat(cloture, d):
                     sans_cap[symbole] = sans_per[symbole] = 'certificat étranger (ADR, ADS)'
                     continue
                 voisines = [c for s, c in categories[societe['symbole']].items() if s != symbole]
-                cap, raison = capitalisation(d, cloture, serie, voisines)
+                cap, raison = capitalisation(d, cloture, serie, voisines, fusions)
                 if raison:
                     sans_cap[symbole] = raison
                 else:

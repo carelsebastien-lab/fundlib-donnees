@@ -17,6 +17,7 @@ import pytest
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'edgar'))
 import construire_cours_us as robot  # noqa: E402
+import evenements_sec as ev  # noqa: E402
 import nombre_actions as na  # noqa: E402
 import prix_sec as px  # noqa: E402
 
@@ -33,6 +34,14 @@ def ecrire_zip(chemin, lignes, fin=None):
         z.writestr(os.path.basename(chemin)[:-4], texte.encode('latin-1'))
 
 
+def ecrire_index(dossier, index=None):
+    """Les index trimestriels de la SEC : leur en-tête, puis les vraies lignes des sociétés figées."""
+    for trimestre, lignes in (index or CAS['index']).items():
+        texte = '\n'.join(['Description:           Master Index of EDGAR Dissemination Feed by Form Type', '', ev.EN_TETE, '-' * 141] + lignes) + '\n'
+        with gzip.open(dossier / f'form-{trimestre[:4]}-QTR{trimestre[5]}.gz', 'wt', encoding='latin-1') as f:
+            f.write(texte)
+
+
 def lancer(tmp_path, monkeypatch, symboles=None, lignes=None, comptes=None, faits=None, jour=PREPARE, forcer=False, sauf=()):
     """Le robot en entier, sans internet, sur les cas figés. Renvoie cours-us.json, une société : {colonne: valeur}."""
     cache = tmp_path / 'cache'
@@ -47,6 +56,10 @@ def lancer(tmp_path, monkeypatch, symboles=None, lignes=None, comptes=None, fait
     with zipfile.ZipFile(cache / 'companyfacts.zip', 'w') as z:
         for cik, d in (faits or CAS['faits']).items():
             z.writestr(f'CIK{int(cik):010d}.json', json.dumps(d))
+    ecrire_index(cache)
+    for cik, d in CAS['soumissions'].items():
+        if not (cache / f'submissions-{cik}.json').exists():
+            (cache / f'submissions-{cik}.json').write_text(json.dumps(d))
     monkeypatch.setattr(robot, 'CACHE', str(cache))
     monkeypatch.setattr(robot, 'HORS_LIGNE', True)
     monkeypatch.setattr(robot, 'RACINE', str(tmp_path))
@@ -172,18 +185,29 @@ def test_titre_relu_a_la_main(tout):
 def test_ancien_nom_declare_a_la_sec(tmp_path, monkeypatch):
     lignes = {n: [x.replace('COCA-COLA CO', 'PEMBERTON TONIC CO') for x in l] for n, l in CAS['lignes'].items()}
     (tmp_path / 'cache').mkdir()
+    fiche = tmp_path / 'cache' / 'submissions-21344.json'
+    fiche.write_text('{"formerNames": []}')
     _, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], lignes=lignes)
     assert set(s) == {'MA'}
-    (tmp_path / 'cache' / 'submissions-21344.json').write_text(json.dumps({'formerNames': [{'name': 'PEMBERTON TONIC CO', 'from': '2005-01-01', 'to': '2026-10-01'}]}))
+    fiche.write_text(json.dumps({'formerNames': [{'name': 'PEMBERTON TONIC CO', 'from': '2005-01-01', 'to': '2026-10-01'}]}))
     _, s = lancer(tmp_path, monkeypatch, ['KO', 'MA'], lignes=lignes, forcer=True)
     assert s['KO']['cours'] == 97.4
 
 
-def test_anciens_noms_illisibles_le_robot_continue(monkeypatch, capsys):
+def test_une_mauvaise_reponse_sur_les_noms_arrete_le_robot(tmp_path, monkeypatch):
+    """Sans la liste de ses anciens noms, une société perdrait sa ligne sans bruit."""
+    monkeypatch.setattr(robot, 'CACHE', str(tmp_path))
+    robot._SOUMISSIONS.clear()
+
     def refuse(*a):
         raise urllib.error.HTTPError('x', 403, 'Forbidden', {}, None)
     monkeypatch.setattr(robot, 'fichier', refuse)
-    assert robot.anciens_noms(21344) == [] and '403' in capsys.readouterr().out
+    with pytest.raises(SystemExit, match='submissions-21344.*403'):
+        robot.anciens_noms(21344)
+    (tmp_path / 'submissions-21344.json').write_text('<html>Undeclared Automated Tool</html>')
+    monkeypatch.setattr(robot, 'fichier', lambda nom, adresse: str(tmp_path / nom))
+    with pytest.raises(SystemExit, match='submissions-21344'):
+        robot.anciens_noms(21344)
 
 
 # --- Les rapports d'une société ------------------------------------------------------------------------------------------
@@ -325,6 +349,52 @@ def test_le_bilan_dement_le_nombre_moyen(tout, symbole, moyen, bilan):
 def test_une_fusion_n_est_pas_un_desaccord(tout):
     _, s = tout  # Devon a payé Coterra en actions en 2026 : le dernier trimestre confirme le nouveau nombre
     assert s['DVN']['capitalisation_m'] == round(40.95 * 1139.71431, 1)
+
+
+@pytest.mark.parametrize('symbole, le', [('KMB', '2026-10-30'), ('HZN', '2026-11-13'), ('IONQ', '2026-11-03')])
+def test_fusion_payee_en_actions_apres_le_dernier_compte(tout, symbole, le):
+    """Kimberly-Clark et Kenvue, Black Hills et NorthWestern : un S-4 dans les deux ans, puis un 8-K 2.01 (« acquisition achevée ») après le
+    compte d'actions. Les actions données en paiement manquent au compte."""
+    _, s = tout
+    cik = CAS['comptes']['societes'][symbole]['cik']
+    assert le in ev.acquisitions(CAS['soumissions'][str(cik)], '2026-10-28', '2026-11-27')
+    assert s[symbole]['cours'] and s[symbole]['capitalisation_m'] is None
+
+
+def test_le_per_reste_apres_une_fusion(tout):
+    _, s = tout  # cours d'une action ÷ bénéfice par action du dernier exercice : le nombre d'actions d'aujourd'hui n'y entre pas
+    assert s['KMB']['per'] == round(109.11 / 6.07, 2)
+
+
+def test_une_acquisition_d_avant_le_compte_ne_vide_rien(tout):
+    _, s = tout  # Devon et Coterra : un S-4 en 2026, fusion achevée en mai ; le compte d'octobre la contient
+    assert ev.deposants([gzip.compress('\n'.join([ev.EN_TETE] + CAS['index']['2026Q1']).encode())], {1090012}, '2024-11-27') == {1090012}
+    assert s['DVN']['capitalisation_m']
+
+
+def test_index_trimestriels():
+    assert ev.trimestres('2024-11-27', '2026-11-27')[0] == (2024, 4) and ev.trimestres('2024-11-27', '2026-11-27')[-1] == (2026, 4)
+    assert len(ev.trimestres('2024-11-27', '2026-11-27')) == 9
+    ligne = lambda f, cik, le: f'{f:<17}{"XYZ CORP":<62}{cik:<12}{le}  edgar/data/{cik}/0000000000-26-000001.txt         '
+    lire = lambda *l: ev.deposants([gzip.compress('\n'.join([ev.EN_TETE] + list(l)).encode())], {7}, '2024-11-27')
+    assert lire(ligne('S-4', 7, '2025-01-02')) == lire(ligne('F-4/A', 7, '2025-01-02')) == lire(ligne('S-4/A', 7, '2024-11-27')) == {7}
+    # une autre société, trop ancien, un autre formulaire
+    assert lire(ligne('S-4', 8, '2025-01-02'), ligne('S-4', 7, '2024-11-26'), ligne('S-8', 7, '2025-01-02'), ligne('425', 7, '2025-01-02')) == set()
+    for abime in (b'', b'<!DOCTYPE html>', gzip.compress(b'<html>'), gzip.compress((ev.EN_TETE + '\n').encode() * 99)[:-9]):
+        with pytest.raises(ev.IndexIllisible):
+            ev.deposants([abime], {7}, '2024-11-27')
+
+
+@pytest.mark.parametrize('manque', ['form-2025-QTR3.gz', 'submissions-55785.json'])
+def test_sans_ce_controle_rien_n_est_publie(tmp_path, monkeypatch, manque):
+    """La SEC ne répond pas : le fichier d'avant reste."""
+    lancer(tmp_path, monkeypatch, ['KO', 'KMB'])
+    avant = (tmp_path / 'cours-us.json').read_text()
+    (tmp_path / 'cache' / manque).unlink()
+    monkeypatch.setenv('REFAIRE', '1')
+    with pytest.raises(SystemExit, match=manque.split('.')[0]):
+        robot.main(PREPARE)
+    assert (tmp_path / 'cours-us.json').read_text() == avant
 
 
 def test_page_de_garde_en_milliers_ou_en_millions():
