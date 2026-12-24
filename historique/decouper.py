@@ -1,0 +1,94 @@
+"""L'historique des comptes, rangé pour l'appli : historique-paquets/00.json à 63.json (24/12/2026).
+
+Un paquet porte environ 90 sociétés, avec tous leurs exercices lus. L'appli demande un numéro de paquet, jamais le symbole
+de la société affichée : GitHub ne peut pas savoir laquelle est lue (comme analyses-paquets/).
+
+    python3 historique/decouper.py us       # d'après .cache/historique-us.json, écrit par les deux robots d'EDGAR
+    python3 historique/decouper.py europe   # d'après comptes-europe.json
+
+Chaque appel ne remplace que ses sociétés : les autres gardent ce qui est publié. À lancer sur la dernière version du dépôt,
+juste avant de publier.
+
+Le nombre d'actions et la dilution n'y sont pas : les nombres publiés il y a dix ans ne tiennent pas compte des divisions
+d'actions faites depuis, et la courbe serait fausse.
+"""
+import importlib.util
+import json
+import os
+import sys
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, RACINE)
+from comptes_communs import chemin_historique  # noqa: E402
+
+# le même numéro de paquet que les analyses, donc le même calcul que l'appli ; chargé par son chemin (il a le même nom que celui-ci)
+_spec = importlib.util.spec_from_file_location('decouper_analyses', os.path.join(RACINE, 'ia', 'decouper.py'))
+_analyses = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_analyses)
+PAQUETS, SUR, numero_paquet, ranger = _analyses.PAQUETS, _analyses.SUR, _analyses.numero_paquet, _analyses.ranger
+
+DOSSIER = 'historique-paquets'
+VERSION = 1
+COLONNES = ['fin_exercice', 'ca_m', 'net_m', 'fcf_m', 'roic', 'roe', 'marge', 'marge_brute', 'marge_ebitda', 'marge_fcf',
+            'croissance', 'dette', 'liquidite', 'distribution']
+# Au-delà de 2 % de sociétés ou d'exercices en moins qu'à la dernière publication, rien n'est écrit.
+TOLERANCE = 0.02
+
+
+def choisir(fichier, source):
+    """{symbole: {'source', 'devise', 'exercices'}} : les colonnes de l'historique, une ligne par exercice ; une ligne vide est
+    retirée. Une société cotée sous plusieurs symboles (GOOGL, GOOG) est rangée sous chacun.
+
+    Le symbole est celui de l'appli et des analyses (BRK-B à EDGAR, BRK.B dans l'appli) : l'appli demande alors deux fois le
+    même numéro de paquet, et deux numéros différents ne disent rien de plus de la société affichée."""
+    rang = [fichier['colonnes'].index(c) if c in fichier['colonnes'] else None for c in COLONNES]
+    res = {}
+    for symbole, s in fichier['societes'].items():
+        lignes = [[l[i] if i is not None else None for i in rang] for l in s['exercices']]
+        lignes = [l for l in lignes if any(x is not None for x in l[1:])]
+        for nom in [symbole] + s.get('autres', []):
+            dans_l_appli = nom.replace('-', '.') if source == 'edgar' else nom
+            if lignes and SUR.match(dans_l_appli) and (nom == symbole or nom not in fichier['societes']):
+                res[dans_l_appli] = {'source': source, 'devise': s.get('devise'), 'exercices': lignes}
+    return res
+
+
+def publies(dossier):
+    res = {}
+    for n in range(PAQUETS):
+        chemin = os.path.join(dossier, f'{n:02d}.json')
+        if os.path.exists(chemin):
+            with open(chemin, encoding='utf-8') as f:
+                paquet = json.load(f)
+            if paquet.get('version') == VERSION and paquet.get('colonnes') == COLONNES:
+                res.update(paquet['societes'])
+    return res
+
+
+def compte(societes, source):
+    siennes = [s for s in societes.values() if s['source'] == source]
+    return len(siennes), sum(len(s['exercices']) for s in siennes)
+
+
+def main(partie):
+    source, chemin = {'us': ('edgar', chemin_historique(RACINE)), 'europe': ('esef', os.path.join(RACINE, 'comptes-europe.json'))}[partie]
+    with open(chemin, encoding='utf-8') as f:
+        nouvelles = choisir(json.load(f), source)
+    dossier = os.path.join(RACINE, DOSSIER)
+    avant = publies(dossier)
+    tout = {k: s for k, s in avant.items() if s['source'] != source}
+    # un même symbole des deux côtés (« X.PA » : Paris, ou une action de préférence américaine) : la société européenne le garde
+    nouvelles = {k: s for k, s in nouvelles.items() if source == 'esef' or k not in tout}
+    for quoi, a, b in zip(('sociétés', 'exercices'), compte(avant, source), compte(nouvelles, source)):
+        if b < a * (1 - TOLERANCE):
+            raise SystemExit(f'{DOSSIER} : {b} {quoi} au lieu de {a}, rien n\'est écrit')
+    tout.update(nouvelles)
+    paquets = {f'{n:02d}.json': {'version': VERSION, 'colonnes': COLONNES, 'societes': {}} for n in range(PAQUETS)}
+    for k in sorted(tout):  # ordre des symboles : mêmes données, mêmes octets
+        paquets[f'{numero_paquet(k):02d}.json']['societes'][k] = tout[k]
+    ranger(dossier, paquets)
+    print('%s : %d sociétés, %d exercices (%s) ; %d sociétés en tout' % (DOSSIER, *compte(nouvelles, source), source, len(tout)))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])

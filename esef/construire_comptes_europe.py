@@ -19,11 +19,11 @@ from datetime import date, datetime, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
-from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, bilan, ecrire_manques, historique, manques_ligne, methodes  # noqa: E402
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, ecrire_manques, historique,  # noqa: E402
+                             manques_ligne, methodes, resultats)
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 SITE = 'https://filings.xbrl.org'
-GARDEES = 6
 PAYS = {'France': 'FR', 'Netherlands': 'NL', 'Belgium': 'BE', 'Italy': 'IT', 'Spain': 'ES', 'Portugal': 'PT', 'Sweden': 'SE',
         'Denmark': 'DK', 'Finland': 'FI', 'Norway': 'NO', 'Austria': 'AT', 'Poland': 'PL', 'Ireland': 'IE', 'United Kingdom': 'GB',
         'Germany': 'DE', 'Switzerland': 'CH', 'Luxembourg': 'LU', 'Jersey': 'GB', 'Bermuda': None, 'Faroe Islands': 'DK'}
@@ -511,7 +511,8 @@ def lignes_societe(lus):
         couverture, montants = bilan_ifrs(g['N'])
         an = int(fin[:4])
         lignes.append([fin] + ratios(g['N'], g['N-1']) + [couverture] + historique(serie, an) + montants
-                      + methodes(grand.get(an), grand.get(an - 1), grand.get(an - 2)))
+                      + methodes(grand.get(an), grand.get(an - 1), grand.get(an - 2))
+                      + resultats(serie[an]['ca'], serie[an]['fcf']))
     return lignes
 
 
@@ -693,7 +694,7 @@ def main():
 
     with ThreadPoolExecutor(int(os.environ.get('ESEF_FILS', '4'))) as ex:
         list(ex.map(tache, absents + anciens))
-    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES + RESULTATS
     publie = {} if essai else lire_publie('comptes-europe.json')
     precedent = publie.get('societes', {})
     try:

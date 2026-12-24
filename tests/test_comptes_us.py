@@ -119,8 +119,7 @@ def comptes_us(tmp_path, monkeypatch):
     monkeypatch.setattr(us, 'lire', lire)
     monkeypatch.setattr(us, 'RACINE', str(tmp_path))
     monkeypatch.setattr(us, 'AN', 2026)
-    monkeypatch.setattr(us, 'ANNEES', list(range(2019, 2027)))
-    monkeypatch.setattr(us, 'ANNEES_LONGUES', list(range(2015, 2027)))
+    monkeypatch.setattr(us, 'ANNEES', list(range(2015, 2027)))
     us.main()
     sortie = json.load(open(tmp_path / 'comptes-us.json'))
     col = sortie['colonnes']

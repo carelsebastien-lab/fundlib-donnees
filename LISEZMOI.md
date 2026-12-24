@@ -7,6 +7,15 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   marge de flux de trésorerie libre, croissance du chiffre d'affaires, dette ÷ capitaux propres
   (loyers compris), liquidité courante, dilution, distribution.
 - Source : SEC EDGAR, comptes annuels publics (10-K), données XBRL « frames ».
+- `historique-paquets/00.json` à `63.json` (24/12/2026) : tous les exercices lus, et pas seulement les six derniers (les comptes
+  balisés commencent en 2009 pour les plus grandes sociétés américaines, en 2010 ou 2011 pour les autres). Un paquet porte
+  environ 90 sociétés, rangées comme dans `analyses-paquets/` : l'appli demande un numéro, jamais le symbole de la société
+  affichée. Colonnes : fin d'exercice, chiffre d'affaires, résultat net et flux de trésorerie libre (en millions), puis les
+  ratios. Ni nombre d'actions ni dilution : les nombres publiés il y a dix ans ne tiennent pas compte des divisions d'actions.
+  Écrit par `historique/decouper.py`, que lancent les deux robots des comptes ; s'il perdait plus de 2 % des sociétés ou des
+  exercices, rien ne serait publié.
+- Colonnes `ca_m` et `fcf_m` (24/12/2026, dans les deux fichiers) : le chiffre d'affaires et le flux de trésorerie libre, en
+  millions de la devise des comptes.
 - `societes-us.json` : la liste de ces sociétés pour agrandir la base de l'appli (nom, bourse, code de cours, secteur
   d'après le code d'activité SIC déclaré à EDGAR).
 - `fiches-us.json` : fiche d'identité de chaque société (présentation en français, création, siège, salariés, secteur, site).

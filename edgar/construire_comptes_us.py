@@ -16,16 +16,16 @@ from datetime import date
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
-from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, bilan, ecrire_manques, historique, manques_ligne, methodes  # noqa: E402
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, ecrire_historique, ecrire_manques,  # noqa: E402
+                             historique, manques_ligne, methodes, resultats)
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE', 'Nasdaq'}
 AN = date.today().year
-ANNEES = list(range(AN - 7, AN + 1))  # la première sert de base aux variations ; l'année en cours sert aux exercices déjà clos (juin, septembre…)
-GARDEES = 6
-# l'historique (chiffre d'affaires, bénéfice, flux) remonte plus loin : croissances et pertes sur dix ans
-ANNEES_LONGUES = list(range(AN - 11, AN + 1))
-HISTOIRE = {'ca', 'interets_nets', 'hors_interets', 'net', 'flux_exploitation', 'investissements'}
+# Les comptes balisés commencent en 2009 pour les plus grandes sociétés, en 2010 ou 2011 pour les autres (SEC) ; les premiers
+# rapports donnent aussi l'exercice d'avant. L'année en cours sert aux exercices déjà clos (juin, septembre…).
+PREMIERE_ANNEE = 2008
+ANNEES = list(range(PREMIERE_ANNEE, AN + 1))
 
 DUREE = {
     'ca': ['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax',
@@ -37,6 +37,7 @@ DUREE = {
     'brut': ['GrossProfit'],
     'cout_ventes': ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold'],
     'exploitation': ['OperatingIncomeLoss'],
+    'charges_totales': ['CostsAndExpenses'],  # avec le résultat d'exploitation, elles redonnent le chiffre d'affaires : voir totaux()
     'net': ['NetIncomeLoss', 'ProfitLoss'],
     'avant_impot': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],
     'impot': ['IncomeTaxExpenseBenefit'],
@@ -45,6 +46,12 @@ DUREE = {
     'investissements': ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsToAcquireProductiveAssets', 'PaymentsToAcquireOtherPropertyPlantAndEquipment', 'PaymentsForCapitalImprovements'],
     'dividendes': ['PaymentsOfDividends', 'PaymentsOfDividendsCommonStock'],
 }
+# Avant 2018, une société qui n'a qu'un métier balisait parfois ses ventes totales sous le nom de ce métier (biens, services, soins,
+# immobilier, raffinage…). D'autres n'y mettaient qu'une partie de leurs ventes : ces étiquettes ne servent que sur preuve, voir ventes_prouvees().
+VENTES_A_PROUVER = ['SalesRevenueGoodsNet', 'SalesRevenueServicesNet', 'HealthCareOrganizationRevenue', 'HealthCareOrganizationPatientServiceRevenue',
+                    'RealEstateRevenueNet', 'RefiningAndMarketingRevenue', 'HomeBuildingRevenue', 'FoodAndBeverageRevenue', 'ContractsRevenue',
+                    'OilAndGasRevenue', 'LicenseAndServicesRevenue', 'AdvertisingRevenue', 'RegulatedOperatingRevenueGas', 'CargoAndFreightRevenue']
+DUREE.update({f'ventes:{e}': [e] for e in VENTES_A_PROUVER})
 ACTIONS = ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic']
 INSTANT = {
     'capitaux_propres': ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
@@ -169,6 +176,112 @@ def bilan_a_la_cloture(dates, fin, cik=None):
     return res
 
 
+def totaux(b):
+    """Le chiffre d'affaires retrouvé dans le compte de résultat : marge brute + coût des ventes, résultat d'exploitation + charges totales."""
+    sommes = [b[x][0] + b[y][0] for x, y in (('brut', 'cout_ventes'), ('exploitation', 'charges_totales')) if x in b and y in b]
+    return [t for t in sommes if t]
+
+
+def egal(x, y, part=0.005):
+    return abs(x - y) <= part * abs(y)
+
+
+def ecart(x, y):
+    """Combien de fois l'un est plus grand que l'autre ; l'infini si l'un est nul ou s'ils n'ont pas le même signe."""
+    return max(x / y, y / x) if x and y and (x > 0) == (y > 0) else float('inf')
+
+
+def ventes_verifiees(annees):
+    """Les années dont le chiffre d'affaires retenu est démenti par le compte de résultat : {année: (valeur, étiquette, fin)}.
+
+    annees : {année: grandeurs} d'une société ; « candidats » : toutes les étiquettes de vente publiées cette année-là. Une société
+    met parfois un sous-total sous l'étiquette la plus large (Xerox en 2018 : 117 millions, pour 9,8 milliards de ventes), ou se
+    trompe d'échelle (IonQ en 2022 : 1 235 millions au lieu de 11). Trois corrections, et seulement sur preuve :
+    - l'écart avec le compte de résultat dépasse 20 % et une autre étiquette de l'année lui est égale : elle est prise ;
+    - aucune ne lui est égale, l'écart dépasse trois fois, et la valeur est aussi à plus de huit fois des années voisines, alors
+      que le total du compte de résultat en est proche : le total est pris ;
+    - le compte de résultat ne permet pas ce contrôle, la valeur est à plus de huit fois de l'année d'avant et de celle d'après,
+      et une seule autre étiquette de l'année est à moins de huit fois des deux : elle est prise."""
+    res = {}
+    for an, b in annees.items():
+        if 'ca' not in b:
+            continue
+        valeur, sommes = b['ca'][0], totaux(b)
+        voisines = [annees[a]['ca'][0] for a in (an - 1, an + 1) if 'ca' in annees.get(a, {})]
+        if not sommes and len(voisines) == 2 and all(ecart(valeur, v) > 8 for v in voisines):
+            proches = [x for e, x in b.get('candidats', {}).items() if e != b['ca'][1] and all(ecart(x[0], v) < 8 for v in voisines)]
+            if len(proches) == 1:
+                res[an] = proches[0]
+        if not sommes or min(ecart(valeur, t) for t in sommes) < 1.2:
+            continue
+        confirmees = [x for e, x in b.get('candidats', {}).items() if e != b['ca'][1] and any(egal(x[0], t, 0.01) for t in sommes)]
+        if confirmees:
+            res[an] = confirmees[0]
+            continue
+        proches = [t for t in sommes if voisines and all(ecart(t, v) < 8 for v in voisines)]
+        if proches and all(ecart(valeur, v) > 8 for v in voisines) and min(ecart(valeur, t) for t in sommes) > 3:
+            res[an] = (proches[0], 'compte de résultat', b['ca'][2])
+    return res
+
+
+def ventes_prouvees(annees):
+    """Le chiffre d'affaires des années où seule une étiquette de VENTES_A_PROUVER le donne : {année: (valeur, étiquette, fin)}.
+
+    annees : {année: grandeurs} d'une société. Coca-Cola ou Johnson & Johnson balisaient ainsi leurs ventes totales, d'autres
+    seulement une partie. La valeur n'est prise que si elle est prouvée : elle est égale, à 0,5 % près, au total retrouvé dans le
+    compte de résultat de l'année (totaux) ; ou, sans ce total, elle est la seule de son espèce, et la même étiquette est égale
+    au chiffre d'affaires publié au moins une autre année, et jamais différente."""
+    cles = [f'ventes:{e}' for e in VENTES_A_PROUVER]
+    toujours = {}  # l'étiquette a-t-elle toujours été le total, les autres années ?
+    for g in cles:
+        communes = [egal(b[g][0], b['ca'][0]) for b in annees.values() if g in b and 'ca' in b]
+        toujours[g] = bool(communes) and all(communes)
+    res = {}
+    for an, b in annees.items():
+        presentes = [g for g in cles if g in b]
+        if 'ca' in b or not presentes:
+            continue
+        sommes = totaux(b)
+        if sommes:
+            prouvees = [g for g in presentes if any(egal(b[g][0], t) for t in sommes)]
+            biens, services = b.get(cles[0]), b.get(cles[1])
+            if prouvees:
+                res[an] = b[prouvees[0]]
+            elif biens and services and any(egal(biens[0] + services[0], t) for t in sommes):
+                res[an] = (biens[0] + services[0], 'SalesRevenueGoodsNet+SalesRevenueServicesNet', biens[2])
+        elif len(presentes) == 1 and toujours[presentes[0]]:
+            res[an] = b[presentes[0]]
+    return res
+
+
+# Les changements de numéro que les chiffres ne prouvent pas seuls (résultat des activités poursuivies republié), vérifiés à la main dans les
+# rapports : Alphabet a succédé à Google en octobre 2015.
+SUCCESSIONS = {1652044: 1288776}
+
+
+def ancien_numero(annees, anciens, meme_nom):
+    """Le numéro EDGAR sous lequel la société publiait avant (nouvelle société de tête, changement de pays : Disney en 2019,
+    BlackRock en 2024), ou None. annees : {année: grandeurs} de la société ; anciens : {numéro: {année: grandeurs}}.
+
+    La preuve est dans les chiffres : pour au moins deux années (une seule si le nom est le même), les deux numéros publient
+    exactement le même chiffre d'affaires, le même résultat net et la même date de clôture. Et le chiffre d'affaires ne saute
+    pas du simple au double à la jonction : l'ancien numéro peut être celui d'une autre activité, dont la société a pris la suite."""
+    marque = lambda b: (b['ca'][0], b['net'][0], b['ca'][2]) if 'ca' in b and 'net' in b and b['ca'][0] and b['net'][0] else None
+    siennes = {an: m for an, b in annees.items() if (m := marque(b))}
+    if not siennes:
+        return None
+    premiere = min(an for an, b in annees.items() if 'ca' in b)
+    trouves = []
+    for cik, lui in anciens.items():
+        communes = sum(1 for an, m in siennes.items() if an in lui and marque(lui[an]) == m)
+        avant = [an for an, b in lui.items() if an < premiere and 'ca' in b]
+        if communes >= (1 if meme_nom(cik) else 2) and avant and annees[premiere]['ca'][0]:
+            jonction = lui[max(avant)]['ca'][0] / annees[premiere]['ca'][0]
+            if 0.5 <= jonction <= 2:
+                trouves.append((len(avant), cik))
+    return max(trouves)[1] if trouves else None
+
+
 def lire(url, nom):
     chemin = os.path.join(CACHE, nom)
     if not os.path.exists(chemin):
@@ -222,10 +335,13 @@ def main():
     # brut[(cik, année)][grandeur] = (valeur, étiquette, fin)
     brut = {}
     def charger(grandeur, etiquettes, unite, instant):
-        for an in (ANNEES_LONGUES if grandeur in HISTOIRE else ANNEES):
+        for an in ANNEES:
             for e in reversed(etiquettes):  # la première étiquette de la liste passe en dernier : elle l'emporte
                 for f in frame(e, unite, f'CY{an}Q4I' if instant else f'CY{an}'):
-                    brut.setdefault((f['cik'], an), {})[grandeur] = (f['val'], e, f['end'])
+                    b = brut.setdefault((f['cik'], an), {})
+                    b[grandeur] = (f['val'], e, f['end'])
+                    if grandeur == 'ca':
+                        b.setdefault('candidats', {})[e] = b['ca']
                     noms[f['cik']] = f.get('entityName', '')
     for g, et in DUREE.items():
         charger(g, et, 'USD', False)
@@ -233,13 +349,27 @@ def main():
     for b in brut.values():
         if 'ca' not in b and 'interets_nets' in b and 'hors_interets' in b:
             b['ca'] = (b['interets_nets'][0] + b['hors_interets'][0], 'InterestIncomeExpenseNet+NoninterestIncome', b['interets_nets'][2])
+    par_societe = {}  # {numéro: {année: grandeurs}}, les mêmes objets que brut
+    for (cik, an), b in brut.items():
+        par_societe.setdefault(cik, {})[an] = b
+    corrigees = 0
+    for cik, annees in par_societe.items():
+        for an, x in ventes_verifiees(annees).items():
+            if cik in societes:
+                corrigees += 1
+                print(f'ventes corrigées : CIK {cik}, exercice {an} : {annees[an]["ca"][0] / 1e6:.1f} ({annees[an]["ca"][1]}) -> {x[0] / 1e6:.1f} ({x[1]})', flush=True)
+            annees[an]['ca'] = x
+        for an, x in ventes_prouvees(annees).items():
+            annees[an]['ca'] = x
+    print(f'{corrigees} chiffres d\'affaires corrigés d\'après le compte de résultat', flush=True)
     # Une société qui a changé de numéro EDGAR (nouvelle société de tête…) : ses comptes passés sont sous l'ancien numéro,
     # qui n'a plus de symbole. On les reprend si un seul ancien numéro porte le même nom.
     def nom_court(n):
         mots = [m for m in ''.join(c if c.isalnum() else ' ' for c in n.lower()).split()
                 if m not in ('inc', 'corp', 'corporation', 'co', 'company', 'holdings', 'holding', 'ltd', 'plc', 'group', 'the', 'new')]
         return ''.join(mots)
-    avec_comptes = {cik for (cik, _), b in brut.items() if 'ca' in b}
+    # (des comptes d'il y a plus de dix ans ne comptent pas : ils ne disent pas que la société publie encore sous ce numéro)
+    avec_comptes = {cik for (cik, an), b in brut.items() if 'ca' in b and an >= AN - 11}
     recents = {cik for (cik, an), b in brut.items() if 'ca' in b and an >= AN - 1}  # comptes publiés l'an dernier ou cette année
     commandite = lambda n: bool(re.search(r'\bl\.?\s?p\.?$', n.strip().lower()))  # « L.P. » : la société de tête n'est pas l'entreprise
     sans_symbole = {}
@@ -253,7 +383,29 @@ def main():
         anciens = sans_symbole.get(nom_court(nom), [])
         if len(anciens) == 1 and nom_court(nom) and not commandite(nom):
             remplacement[cik] = anciens[0]
-    sans_symbole = set(remplacement.values())
+    # … ou qui publie déjà sous le nouveau numéro : les années d'avant viennent de l'ancien, sur preuve (ancien_numero)
+    cotees = {ligne[0] for ligne in bourse['data']}
+    par_marque = {}  # (année, chiffre d'affaires) -> numéros sans symbole
+    for cik, annees in par_societe.items():
+        if cik not in cotees:
+            for an, b in annees.items():
+                if 'ca' in b and b['ca'][0]:
+                    par_marque.setdefault((an, b['ca'][0]), set()).add(cik)
+    suites = {}
+    for cik_cote, (_, nom) in societes.items():
+        cik = remplacement.get(cik_cote, cik_cote)
+        annees = par_societe.get(cik, {})
+        possibles = {c for an, b in annees.items() if 'ca' in b for c in par_marque.get((an, b['ca'][0]), ())} - {cik}
+        court = nom_court(noms.get(cik, nom))
+        avant = ancien_numero(annees, {c: par_societe[c] for c in possibles}, lambda c: nom_court(noms.get(c, '')) == court) if possibles else None
+        avant = SUCCESSIONS.get(cik, avant)
+        if avant is not None and avant in par_societe:
+            suites[cik] = avant
+            reprises = [an for an, b in par_societe[avant].items() if an not in annees or not ({'ca', 'net'} & set(annees[an]))]
+            for an in reprises:
+                brut[(cik, an)] = annees[an] = par_societe[avant][an]
+            print(f'ancien numéro : CIK {cik} ({nom}) reprend {len(reprises)} exercices de {avant} ({noms.get(avant, "")})', flush=True)
+    sans_symbole = set(remplacement.values()) | set(suites.values())
 
     # Bilan : lu à la date de clôture de l'exercice (pas au 31 décembre), dans le trimestre qui la contient.
     bilans = {}  # bilans[cik][fin][grandeur] = (valeur, étiquette)
@@ -265,24 +417,30 @@ def main():
                         if f['cik'] in societes or f['cik'] in sans_symbole:
                             bilans.setdefault(f['cik'], {}).setdefault(f['end'], {})[g] = (f['val'], e)
 
+    for cik, avant in suites.items():  # ses propres bilans l'emportent, date par date
+        bilans[cik] = {**bilans.get(avant, {}), **bilans.get(cik, {})}
+
     def bilan_a(cik, fin):
         return bilan_a_la_cloture(bilans.get(cik, {}), fin, cik)
 
-    sortie, manques = {}, {}
-    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES
+    sortie, manques, tout = {}, {}, {}  # tout : tous les exercices lus, pour l'historique
+    colonnes = ['fin_exercice'] + [c for c, _, _ in CODES] + [COUVERTURE[0]] + [c for c, _, _ in HISTORIQUE] + MONTANTS + METHODES + RESULTATS
     for cik_cote, (symbole, nom) in societes.items():
         cik = remplacement.get(cik_cote, cik_cote)
-        lignes, grand = [], {}  # grand[année] : les grandeurs des méthodes publiées
+        toutes, lignes, grand = [], [], {}  # toutes : pour l'historique ; grand[année] : les grandeurs des méthodes publiées
         for i, an in enumerate(ANNEES):
             b = dict(brut.get((cik, an), {}))
-            if 'ca' not in b:
+            # sans chiffre d'affaires publié (une jeune société de recherche), un exercice qui a un résultat net va dans l'historique seulement
+            repere = b.get('ca') or b.get('net')
+            if not repere:
                 continue
-            b.update(bilan_a(cik, b['ca'][2]))
+            fin = repere[2]
+            b.update(bilan_a(cik, fin))
             v = lambda k, b=b: b[k][0] if k in b else None
             p = brut.get((cik, an - 1), {})
             vp = lambda k, p=p: p[k][0] if k in p else None
             ca, net, expl, cp = v('ca'), v('net'), v('exploitation'), v('capitaux_propres')
-            brut_ = v('brut') if v('brut') is not None else (ca - v('cout_ventes') if v('cout_ventes') is not None else None)
+            brut_ = v('brut') if v('brut') is not None else (ca - v('cout_ventes') if ca is not None and v('cout_ventes') is not None else None)
             if v('dette_lt') is not None or v('dette_ct') is not None:
                 longue = (v('dette_lt') or 0) + (v('dette_ct') or 0)
             else:
@@ -339,17 +497,23 @@ def main():
                 x = r[code]
                 valeurs.append(round(x, 4) if x is not None and lo <= x <= hi else None)
             serie = {}
-            for a in ANNEES_LONGUES:
+            for a in range(an - 10, an + 1):
                 h = brut.get((cik, a), {})
                 x = lambda k, h=h: h[k][0] if k in h else None
                 serie[a] = {'ca': x('ca'), 'net': x('net'),
                             'fcf': x('flux_exploitation') - x('investissements') if x('flux_exploitation') is not None and x('investissements') is not None else None}
-            grand[an] = {'actif': v('actif_total') if v('actif_total') is not None else v('passif_total'), 'net': net,
+            g_an = {'actif': v('actif_total') if v('actif_total') is not None else v('passif_total'), 'net': net,
                          'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut_, 'dette_lt': dette_lt, 'actif_ct': v('actif_ct'),
                          'passif_ct': v('passif_ct'), 'actions': v('actions'), 'reserves': v('reserves'), 'ebit': expl,
                          'immo': v('immobilisations'), 'treso': treso, 'dette_ct': courte + (v('dette_ct') or 0)}
-            lignes.append([b['ca'][2]] + valeurs + [couverture] + historique(serie, an) + montants
-                          + methodes(grand[an], grand.get(an - 1), grand.get(an - 2)))
+            ligne = ([fin] + valeurs + [couverture] + historique(serie, an) + montants
+                     + methodes(g_an, grand.get(an - 1), grand.get(an - 2)) + resultats(ca, fcf))
+            toutes.append(ligne)
+            if ca is not None:
+                grand[an] = g_an
+                lignes.append(ligne)
+        if lignes and int(lignes[-1][0][:4]) < AN - 7:
+            lignes = []  # plus aucun compte publié depuis longtemps : un exercice de 2012 ne se présente pas comme le dernier
         lignes = lignes[-GARDEES:]
         if not lignes:
             # souvent une société étrangère (rapport 20-F en normes IFRS) ou un fonds : pas de comptes en normes américaines
@@ -362,6 +526,7 @@ def main():
                 sortie[symbole]['autres'] = autres[cik_cote]
             if cik != cik_cote:
                 sortie[symbole]['ancien_cik'] = cik
+            tout[symbole] = dict(sortie[symbole], exercices=toutes)
 
     resultat = {
         'source': 'SEC EDGAR, comptes annuels publics (10-K), frames XBRL',
@@ -372,6 +537,7 @@ def main():
     chemin = os.path.join(RACINE, 'comptes-us.json')
     with open(chemin, 'w') as f:
         json.dump(resultat, f, ensure_ascii=False, separators=(',', ':'))
+    ecrire_historique(RACINE, colonnes, tout)
     print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {len(remplacement)} anciens numéros repris, '
           f'{len(FUSIONS)} bilans réunis sur deux dates voisines (détail plus haut, « bilan réuni »)')
     ecrire_manques(os.path.join(RACINE, 'manques-us.json'), 'SEC EDGAR (frames XBRL)', manques)

@@ -12,6 +12,14 @@ COUVERTURE = ('couverture_fdr', -50, 50)
 MONTANTS = ['cp_m', 'incorporels_m', 'actif_ct_m', 'dettes_m', 'treso_m', 'dette_fin_m', 'actions_m']
 
 
+# Montants de l'exercice (24/12/2026), en millions de la devise des comptes, en fin de ligne : chiffre d'affaires et flux de
+# trésorerie libre (flux d'exploitation - investissements). Avec net_m, ils font les courbes « Ses comptes » de la fiche.
+RESULTATS = ['ca_m', 'fcf_m']
+# Le fichier que l'appli lit pour toutes les sociétés à la fois garde six exercices ; tous les exercices lus vont dans
+# l'historique (historique-us.json, dans .cache/), que historique/decouper.py range en 64 paquets.
+GARDEES = 6
+
+
 def borne(x, lo, hi, chiffres=4):
     return round(x, chiffres) if x is not None and lo <= x <= hi else None
 
@@ -45,6 +53,11 @@ def historique(serie, an):
         'benefice_10': fin / debut - 1 if fin is not None and debut is not None and debut > 0 else None,
     }
     return [borne(r[c], lo, hi) for c, lo, hi in HISTORIQUE]
+
+
+def resultats(ca, fcf):
+    """Les valeurs de RESULTATS, en millions. Une grandeur inconnue : None."""
+    return [round(x / 1e6, 3) if x is not None else None for x in (ca, fcf)]
 
 
 def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_fin, dette_lt, actions):
@@ -165,6 +178,21 @@ def manques_ligne(colonnes, ligne):
     """Les chiffres essentiels absents du dernier exercice."""
     v = dict(zip(colonnes, ligne))
     return [c for c in ESSENTIELS if v.get(c) is None]
+
+
+def chemin_historique(racine):
+    """Tous les exercices lus d'EDGAR, le temps d'une préparation : jamais publié tel quel (dossier ignoré par git)."""
+    import os
+    return os.path.join(racine, '.cache', 'historique-us.json')
+
+
+def ecrire_historique(racine, colonnes, societes):
+    import json
+    import os
+    chemin = chemin_historique(racine)
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, 'w') as f:
+        json.dump({'colonnes': colonnes, 'societes': societes}, f, ensure_ascii=False, separators=(',', ':'))
 
 
 def ecrire_manques(chemin, source, manques):

@@ -21,14 +21,13 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, 'esef'))
-from comptes_communs import COUVERTURE, HISTORIQUE, METHODES, MONTANTS, ecrire_manques, manques_ligne  # noqa: E402
+from comptes_communs import GARDEES, chemin_historique, ecrire_historique, ecrire_manques, manques_ligne  # noqa: E402
 import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
 
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
 FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
-GARDEES = 6
 # fonds, sociétés d'acquisition (SPAC), trusts et véhicules sans activité propre : pas d'entreprise à lire
 _PAS_UNE_ENTREPRISE = re.compile(r'\b(acquisition|fund|trust|etf|etn|income|municipal|portfolio|capital corp|bdc|spac|merger|ishares|proshares|direxion|invesco)\b', re.I)
 
@@ -170,7 +169,7 @@ def grandeurs_societe(faits, devise, duree_map, instant_map):
         else:
             gardees.append(f)
     lus = []
-    for f in gardees[-(GARDEES + 4):]:
+    for f in gardees:
         fin = j(f)
         avant = fin - timedelta(days=365)
         n = {g: v for g, (s, _) in series.items() if (v := proche(s, fin, 3)) is not None}
@@ -202,7 +201,7 @@ def main():
     print(f'{len(candidats)} sociétés à lire (NYSE et Nasdaq, sans comptes en dollars aux normes américaines)', flush=True)
     colonnes = us['colonnes']
     i_actions = colonnes.index('actions_m')
-    sortie, devises = {}, {}
+    sortie, devises, tout = {}, {}, {}  # tout : tous les exercices lus, pour l'historique
     for cik, (symbole, nom, place) in candidats.items():
         donnees = lire(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json', f'companyfacts-{cik}.json')
         faits_ifrs = donnees.get('facts', {}).get('ifrs-full', {})
@@ -219,17 +218,23 @@ def main():
         lus = grandeurs_societe(faits, devise, duree, instant)
         if len(lus) < 2:
             continue
-        lignes = eu.lignes_societe(lus)[-GARDEES:]
+        toutes = eu.lignes_societe(lus)
+        lignes = toutes[-GARDEES:]
         if not lignes:
             continue
-        for l in lignes:
+        for l in toutes:
             l[i_actions] = None  # voir plus haut : le rapport entre l'action cotée à New York et l'action d'origine est inconnu
         sortie[symbole] = {'nom': nom, 'cik': cik, 'devise': devise, 'normes': 'IFRS' if faits is faits_ifrs else 'US GAAP', 'etranger': True, 'exercices': lignes}
+        tout[symbole] = dict(sortie[symbole], exercices=toutes)
         devises[symbole] = (place, devise)
     print(f'{len(sortie)} sociétés étrangères avec des comptes annuels', flush=True)
     if essai:
         json.dump({'prepare_le': date.today().isoformat(), 'colonnes': colonnes, 'societes': sortie}, open(os.path.join(RACINE, 'comptes-etrangers-essai.json'), 'w'), ensure_ascii=False, indent=1)
         return
+    chemin_h = chemin_historique(RACINE)
+    if not os.path.exists(chemin_h):
+        raise SystemExit("l'historique américain manque : lancer d'abord construire_comptes_us.py")
+    ecrire_historique(RACINE, colonnes, dict(json.load(open(chemin_h))['societes'], **tout))
     us['societes'].update(sortie)
     us['societes'] = dict(sorted(us['societes'].items()))
     us['source'] = 'SEC EDGAR, comptes annuels publics (10-K ; 20-F et 40-F des sociétés étrangères), frames XBRL et companyfacts'
@@ -256,5 +261,4 @@ def main():
 
 
 if __name__ == '__main__':
-    _ = COUVERTURE, HISTORIQUE, METHODES, MONTANTS  # mêmes colonnes que les autres comptes
     main()
