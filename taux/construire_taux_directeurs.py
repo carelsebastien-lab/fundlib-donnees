@@ -14,6 +14,7 @@ import csv
 import io
 import json
 import os
+import time
 import urllib.request
 from datetime import date
 
@@ -22,9 +23,18 @@ DEBUT = '1999-01-01'
 UA = {'User-Agent': 'fundlib-donnees (taux directeurs)'}
 
 
+ATTENTES = (20, 60, 180)     # secondes avant de réessayer : le 21/12/2026, une panne passagère de la BCE (504) a fait rater le lundi
+
+
 def lire(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
-        return r.read().decode('utf-8')
+    for attente in (*ATTENTES, None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+                return r.read().decode('utf-8')
+        except OSError as e:  # HTTPError et URLError en sont ; une adresse fausse (4xx) ne se réessaie pas
+            if attente is None or 400 <= getattr(e, 'code', 500) < 500 and e.code != 429:
+                raise
+            time.sleep(attente)
 
 
 def changements(points):

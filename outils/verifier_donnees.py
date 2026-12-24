@@ -12,6 +12,9 @@ from datetime import date
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, 'ia'))
 from decouper import PAQUETS, numero_paquet  # noqa: E402
+sys.path.insert(0, os.path.join(RACINE, 'indice'))
+from niveau_quotidien import avertissements_niveaux, lire_fermes, pf, points_fermetures, points_fermetures_publiees, points_niveaux  # noqa: E402
+
 AUJOURDHUI = date.today()
 
 # fichier : (âge maximal en jours, nombre minimal d'entrées, colonnes obligatoires)
@@ -26,7 +29,7 @@ ATTENDUS = {
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'ouvrier-manques.yml']
+          'ouvrier-manques.yml', 'indice-quotidien.yml']
 
 
 def taille(d):
@@ -125,6 +128,14 @@ def main():
         if manquantes:
             points.append(f'`{fichier}` : colonnes absentes {", ".join(manquantes)}')
     points += points_paquets()
+    indice = os.path.join(RACINE, 'portefeuille-fundlib.json')
+    if os.path.exists(indice):
+        try:
+            publie = json.load(open(indice))
+            points += points_niveaux(publie) or avertissements_niveaux(publie, AUJOURDHUI, lire_fermes())
+            points += points_fermetures(pf.fermetures(), AUJOURDHUI) + points_fermetures_publiees(publie)
+        except (ValueError, KeyError, TypeError) as e:
+            points.append(f'`portefeuille-fundlib.json` : illisible ({e})')
     for robot in ROBOTS:
         try:
             sortie = subprocess.run(['gh', 'run', 'list', '--workflow', robot, '--limit', '1', '--json', 'conclusion,status,createdAt,url'],
