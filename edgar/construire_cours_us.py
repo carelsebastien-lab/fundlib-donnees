@@ -44,6 +44,7 @@ COLONNES = ['date', 'cours', 'capitalisation_m', 'per']
 FICHIERS = 24           # un an : de quoi voir une division depuis le dernier rapport annuel
 AGE_MAX = 45            # jours, d'une clôture au jour de la préparation
 PER = (1, 1000)
+BPA_MINIMUM = 0.05      # dollars : au-dessous, l'arrondi au centime décide du PER
 DROITS = 1.5            # entre les mêmes cours ; au-delà, les deux actions n'ont pas les mêmes droits (Berkshire, Biglari, Donegal)
 CATEGORIES = 0.05       # entre les cours de deux catégories d'actions ; au-delà, un seul cours ne donne pas la capitalisation
 FLOTTANT = (1 / 20, 20)  # capitalisation ÷ valeur en bourse déclarée dans le rapport annuel (à peu près un an plus tôt)
@@ -222,6 +223,8 @@ def per(d, societe, cloture, serie, voisines=(), achevees=lambda de, a: []):
         return None, 'perte'
     if par_action is None:
         return None, 'bénéfice dilué par action non lu'
+    if par_action < BPA_MINIMUM:
+        return None, 'bénéfice de quelques centimes par action'
     if net is None or not na.bpa_confirme(d[a], par_action, net, fin):
         return None, 'bénéfice par action démenti par les comptes'
     if any(not 1 / DROITS <= v / cloture.cours <= DROITS for v in voisines):
@@ -335,12 +338,28 @@ def cours_des_societes(comptes, series, aujourdhui, relus):
     return trouves, {s: r for s, r in sans.items() if s in comptes['societes']}, categories
 
 
+def publies(chemin):
+    """cours-us.json tel que publié ; None s'il n'y en a pas. Abîmé, il arrête le robot, sauf avec FORCER=1, qui le refait."""
+    if not os.path.exists(chemin):
+        return None
+    try:
+        with open(chemin) as f:
+            d = json.load(f)
+        if isinstance(d['seance'], str) and isinstance(d['societes'], dict):
+            return d
+    except (ValueError, KeyError, TypeError):
+        pass
+    print('cours-us.json est abîmé', flush=True)
+    if os.environ.get('FORCER') != '1':
+        raise SystemExit("cours-us.json est abîmé (FORCER=1 pour le refaire)")
+    return None
+
+
 def seance_publiee(sortie):
     """La séance du fichier déjà publié ; vide s'il n'y en a pas, ou s'il faut la refaire."""
-    if not os.path.exists(sortie) or '1' in (os.environ.get('FORCER'), os.environ.get('REFAIRE')):
+    if '1' in (os.environ.get('FORCER'), os.environ.get('REFAIRE')):
         return ''
-    with open(sortie) as f:
-        return json.load(f)['seance']
+    return (publies(sortie) or {'seance': ''})['seance']
 
 
 def attendue(aujourdhui=None):
@@ -435,19 +454,20 @@ def journal(comptes, resultat, sans_cours, sans_cap, sans_per):
 
 
 def verifier(chemin, resultat):
-    """Arrête le robot si le fichier se vide ou change trop par rapport à celui publié : moins de 90 % des sociétés ou des
-    capitalisations, ou la moitié des capitalisations changées de plus de 40 %. FORCER=1 passe outre, après lecture du message."""
-    if not os.path.exists(chemin):
+    """Arrête le robot si le fichier se vide ou change trop par rapport à celui publié : moins de 90 % des sociétés, des capitalisations ou des
+    PER, ou la moitié des capitalisations changées de plus de 40 %. FORCER=1 passe outre, après lecture du message."""
+    avant = publies(chemin)
+    if avant is None:
         return
-    with open(chemin) as f:
-        avant = json.load(f)['societes']
-    alertes = []
+    avant, alertes = avant['societes'], []
     if len(resultat) < 0.9 * len(avant):
         alertes.append(f'{len(resultat)} sociétés au lieu de {len(avant)}')
-    caps = lambda x: {s: l[2] for s, l in x.items() if l[2] is not None}
-    a, b = caps(avant), caps(resultat)
+    remplis = lambda x, i: {s: l[i] for s, l in x.items() if l[i] is not None}
+    a, b = remplis(avant, 2), remplis(resultat, 2)
     if len(b) < 0.9 * len(a):
         alertes.append(f'{len(b)} capitalisations au lieu de {len(a)}')
+    if len(remplis(resultat, 3)) < 0.9 * len(remplis(avant, 3)):
+        alertes.append(f'{len(remplis(resultat, 3))} PER au lieu de {len(remplis(avant, 3))}')
     communes = [b[s] / a[s] for s in a if s in b]
     changees = sum(not 0.6 <= r <= 1.4 for r in communes)
     if communes and changees >= len(communes) / 2:

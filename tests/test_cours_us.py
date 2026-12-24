@@ -10,6 +10,7 @@ import sys
 import tempfile
 import urllib.error
 import zipfile
+import zlib
 from datetime import date
 
 import pytest
@@ -30,7 +31,7 @@ PREPARE = date(2026, 12, 24)
 def ecrire_zip(chemin, lignes, fin=None):
     """Un fichier comme ceux de la SEC : l'en-tête, les lignes, puis les deux lignes de contrôle."""
     texte = '\r\n'.join([px.EN_TETE] + lignes + ([f'Trailer record count {len(lignes)}', 'Trailer total quantity of shares 1'] if fin is None else fin))
-    with zipfile.ZipFile(chemin, 'w') as z:
+    with zipfile.ZipFile(chemin, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr(os.path.basename(chemin)[:-4], texte.encode('latin-1'))
 
 
@@ -114,6 +115,14 @@ def test_fichier_coupe_page_html_ou_autres_colonnes(tmp_path):
     ecrire_zip(bon, lignes)
     assert len(px.lire_fichier(str(bon))) == 20
     contenu = bon.read_bytes()
+    trouve = False
+    for i in range(60, len(contenu) - 60, 7):  # un octet changé au milieu : la décompression échoue, ou la somme de contrôle
+        (tmp_path / 'abime.zip').write_bytes(contenu[:i] + bytes([contenu[i] ^ 0xFF]) + contenu[i + 1:])
+        try:
+            px.lire_fichier(str(tmp_path / 'abime.zip'))
+        except px.FichierIllisible as e:
+            trouve = trouve or isinstance(e.__cause__, zlib.error)
+    assert trouve
     (tmp_path / 'coupe.zip').write_bytes(contenu[:len(contenu) // 2])
     (tmp_path / 'page.zip').write_text('<!DOCTYPE html>\n<html lang="en"><title>SEC.gov | Oops! Page Not Found.</title>')
     (tmp_path / 'vide.zip').write_bytes(b'')
@@ -459,6 +468,45 @@ def test_division_d_avant_le_compte_que_le_trimestre_ignore():
     assert robot.per(d, societe, serie[-1], serie) == (None, "division d'actions possible depuis les comptes")
 
 
+def test_un_compte_d_avant_la_seance_depose_apres(tout):
+    """Un compte daté d'avant la séance sert même s'il est déposé après, quand rien ne dit une division entre les deux rapports."""
+    _, s = tout
+    d = rapports('CRM')
+    b = na.dernier(d, '2026-11-27')
+    n, le, _ = na.nombre(d, b, '2026-11-27')
+    assert d[b]['depot'] > '2026-11-27' >= le and s['CRM']['capitalisation_m'] == round(s['CRM']['cours'] * n / 1e6, 1)
+    # ESCO : 25,9 millions au 31/07, 31,0 au 15/11, que ses comptes au 30/09 ne confirment pas ; l'ancien compte ne sert plus non plus
+    d = rapports('ESE')
+    assert na.page_de_garde(d[na.dernier(d, '2026-11-27')]) == (31012335, '2026-11-15') and s['ESE']['capitalisation_m'] is None
+
+
+def test_un_compte_depose_apres_qui_dement_l_ancien():
+    """Les rapports de Salesforce, comme si elle avait divisé ses actions par deux entre les deux derniers : le cours n'est plus à la même échelle."""
+    d = rapports('CRM')
+    tard = na.dernier(d, '2026-11-27')
+    d[tard]['faits'] = {k: v * 2 if k[0] in [na.GARDE, na.AU_BILAN] + na.MOYEN_DILUE else v for k, v in d[tard]['faits'].items()}
+    assert na.dernier(d, '2026-11-27') != tard and na.nombre(d, na.dernier(d, '2026-11-27'), '2026-11-27')[0] is None
+
+
+def test_un_compte_d_actions_trop_ancien():
+    """Mid-America Apartment : dans l'archive, son dernier compte est du 27/04/2026 ; deux rapports manquent. Entre deux rapports trimestriels, un
+    compte a 143 jours au plus dans les vrais dépôts de novembre 2026."""
+    d = rapports('MAA')
+    b = na.dernier(d, '2026-11-27')
+    assert na.date_du_nombre(d[b]) == '2026-04-27' and na.nombre(d, b, '2026-11-27') == (None, '2026-04-27', 'dernier rapport lisible trop ancien')
+    assert na.nombre(d, b, '2026-09-01')[0]
+
+
+def test_un_benefice_de_quelques_centimes_n_a_pas_de_per():
+    """0,04 $ par action est arrondi au centime : le PER peut se tromper d'un huitième, et davantage à 0,01 $."""
+    d = rapports('KO')
+    cle = ('EarningsPerShareDiluted', '2025-01-01', '2025-12-31')
+    serie = [px.Cloture(j, 9.7, '191216100', 'action') for j in ('2026-02-02', '2026-09-30', '2026-10-26', '2026-11-25', '2026-11-27')]
+    for par_action, attendu in ((0.04, (None, 'bénéfice de quelques centimes par action')), (0.05, (194.0, None))):
+        x = {a: dict(r, faits={k: par_action if k == cle else v for k, v in r['faits'].items()}) for a, r in d.items()}
+        assert robot.per(x, {'fin': '2025-12-31', 'net': par_action * 4313e6}, serie[-1], serie) == attendu
+
+
 # --- Les divisions d'actions --------------------------------------------------------------------------------------------
 
 def test_division_apres_la_cloture_des_comptes(tout):
@@ -582,9 +630,9 @@ def test_la_seance_est_elle_attendue(tmp_path, monkeypatch):
     monkeypatch.setenv('FORCER', '')
     monkeypatch.setenv('REFAIRE', '')
     assert robot.attendue(date(2026, 12, 24))  # rien n'est encore publié
-    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-27"}')
+    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-27", "societes": {}}')
     assert [robot.attendue(date(2026, 12, 24)), robot.attendue(date(2027, 1, 1)), robot.attendue(date(2027, 1, 2))] == [False, False, True]
-    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-12"}')  # la première quinzaine de novembre
+    (tmp_path / 'cours-us.json').write_text('{"seance": "2026-11-12", "societes": {}}')  # la première quinzaine de novembre
     assert robot.attendue(date(2026, 12, 17)) and not robot.attendue(date(2026, 12, 16))
     monkeypatch.setenv('REFAIRE', '1')
     assert robot.attendue(date(2026, 12, 16))
@@ -611,6 +659,21 @@ def test_fichier_abime_rien_n_est_publie(tmp_path, monkeypatch):
     assert not (tmp_path / 'cache' / 'cnsfails202612a.zip').exists()  # redemandé au passage suivant
 
 
+def test_un_cours_us_abime_se_refait_avec_forcer(tmp_path, monkeypatch):
+    lancer(tmp_path, monkeypatch, ['KO', 'MA'])
+    for contenu in ('{"source": "SEC", "societ', '[]', '{}'):
+        (tmp_path / 'cours-us.json').write_text(contenu)
+        monkeypatch.setenv('FORCER', '')
+        with pytest.raises(SystemExit, match='FORCER=1'):
+            robot.main(PREPARE)
+        with pytest.raises(SystemExit, match='FORCER=1'):
+            robot.attendue(PREPARE)
+        monkeypatch.setenv('FORCER', '1')
+        assert robot.attendue(PREPARE)
+        robot.main(PREPARE)
+        assert json.loads((tmp_path / 'cours-us.json').read_text())['societes']['KO'][1] == 97.4
+
+
 def test_un_vieux_fichier_abime_ne_bloque_pas(tmp_path, monkeypatch):
     (tmp_path / 'cache').mkdir()
     (tmp_path / 'cache' / 'cnsfails202605a.zip').write_text('<!DOCTYPE html>')
@@ -632,7 +695,7 @@ def test_adresse_absente_a_la_sec(monkeypatch, tmp_path):
 
 def test_garde_fou(tmp_path, monkeypatch):
     chemin = tmp_path / 'cours-us.json'
-    publier = lambda societes: chemin.write_text(json.dumps({'colonnes': robot.COLONNES, 'societes': societes}))
+    publier = lambda societes: chemin.write_text(json.dumps({'seance': '2026-11-12', 'colonnes': robot.COLONNES, 'societes': societes}))
     monkeypatch.setenv('FORCER', '')
     ancien = {f'S{i}': ['2026-11-12', 10.0, 1000.0, 15.0] for i in range(100)}
     publier(ancien)
@@ -646,6 +709,9 @@ def test_garde_fou(tmp_path, monkeypatch):
     # des capitalisations qui disparaissent presque toutes : le nombre d'actions n'est plus lu
     with pytest.raises(SystemExit):
         robot.verifier(str(chemin), {s: [d, c, m if i < 40 else None, p] for i, (s, (d, c, m, p)) in enumerate(ancien.items())})
+    # les PER qui disparaissent
+    with pytest.raises(SystemExit):
+        robot.verifier(str(chemin), {s: [d, c, m, p if i < 80 else None] for i, (s, (d, c, m, p)) in enumerate(ancien.items())})
     monkeypatch.setenv('FORCER', '1')
     robot.verifier(str(chemin), monte)
     robot.verifier(str(tmp_path / 'absent.json'), {})

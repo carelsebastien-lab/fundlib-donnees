@@ -39,7 +39,7 @@ UNITES = {**{e: 'shares' for e in [GARDE, AU_BILAN] + MOYEN_DILUE}, **{e: 'USD/s
 
 ECART = 0.10       # entre les deux chemins du nombre d'actions
 HORS_BOURSE = 0.25  # la part de la société hors des actions cotées ; au-delà, leur valeur n'est plus celle de la société
-AGE = 200          # jours : au-delà, ce n'est plus le nombre d'actions d'aujourd'hui
+AGE = 150          # jours, du compte d'actions à la séance : au-delà, un rapport trimestriel au moins manque (143 au plus, le 27/11/2026)
 EXERCICE = 550     # jours : au-delà, ce n'est plus le dernier exercice
 
 
@@ -93,9 +93,23 @@ def date_du_nombre(rapport):
 
 def dernier(d, seance):
     """Le numéro du dernier rapport, trimestriel ou annuel, déposé au plus tard le jour de la séance ; None sans. Un rapport d'après peut déjà
-    compter une division que le cours ne connaît pas encore."""
+    compter une division que le cours ne connaît pas encore : il ne sert que s'il compte ses actions avant la séance, et sans division entre les deux."""
     possibles = [(x['depot'], a) for a, x in d.items() if x['forme'] in PERIODIQUES and x['depot'] <= seance and periode(x) and date_du_nombre(x) <= seance]
-    return max(possibles)[1] if possibles else None
+    if not possibles:
+        return None
+    b = max(possibles)[1]
+    tard = compte_depose_apres(d, b, seance)
+    if tard and facteur(d, b, tard, page_de_garde(d[tard])[0] / (page_de_garde(d[b]) or temoins(d[b]))[0], True) == 1:
+        return tard
+    return b
+
+
+def compte_depose_apres(d, b, seance):
+    """Le rapport déposé après la séance dont la page de garde compte les actions entre le compte du rapport b et la séance (ESCO : comptées le
+    15/11, déposées le 30) ; None sans."""
+    tard = [(x['depot'], a) for a, x in d.items() if x['forme'] in PERIODIQUES and x['depot'] > seance and periode(x) and page_de_garde(x)
+            and date_du_nombre(d[b]) < page_de_garde(x)[1] <= seance]
+    return max(tard)[1] if tard else None
 
 
 # --- Le nombre d'actions ------------------------------------------------------------------------------------------------
@@ -153,6 +167,9 @@ def nombre(d, numero, seance):
     r = d[numero]
     garde, (_, fin), (moyen, par_action) = page_de_garde(r), periode(r), temoins(r)
     confirme = lambda n: any(egal(n, x, ECART) for x in [moyen or 0] + par_action if x > 0)
+    tard = compte_depose_apres(d, numero, seance)
+    if tard and not egal(page_de_garde(d[tard])[0], garde[0] if garde else moyen or 0, ECART):
+        return None, date_du_nombre(r), 'les deux chemins ne concordent pas'  # une division ou une fusion, que rien ne départage
     if garde:
         n, le = garde
         if ecart(le, seance) > AGE:

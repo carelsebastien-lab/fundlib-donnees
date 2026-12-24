@@ -10,6 +10,7 @@ import json
 import os
 import re
 import zipfile
+import zlib
 from collections import namedtuple
 from datetime import date, timedelta
 from difflib import SequenceMatcher
@@ -80,7 +81,7 @@ def lire_fichier(chemin):
         with zipfile.ZipFile(chemin) as z:
             nom, = z.namelist()
             texte = z.read(nom).decode('latin-1').splitlines()
-    except (zipfile.BadZipFile, ValueError, EOFError, OSError) as e:
+    except (zipfile.BadZipFile, zlib.error, NotImplementedError, ValueError, EOFError, OSError) as e:
         raise FichierIllisible(f"{os.path.basename(chemin)} n'est pas un fichier de la SEC entier ({e})") from e
     if not texte or texte[0].strip() != EN_TETE:
         raise FichierIllisible(f'{os.path.basename(chemin)} : les colonnes ont changé ({texte[0][:80] if texte else "vide"})')
