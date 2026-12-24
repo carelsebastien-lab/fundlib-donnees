@@ -476,3 +476,10 @@ def test_deux_rapports_dates_d_apres_leurs_faits_le_plus_recent_l_emporte():
     sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'premier': u, 'corrige': corrige}.get, {}, colonnes())
     ligne = dict(zip(colonnes(), sortie['ULVR.L']['exercices'][-1]))
     assert ligne['fin_exercice'] == '2025-12-31' and ligne['marge'] == round(9469 / 51503, 4)
+
+
+def test_deux_exercices_clos_la_meme_annee_civile_ne_se_confondent_pas():
+    # Ahold Delhaize : exercices clos le 1er janvier et le 31 décembre 2023 ; ce sont 2022 et 2023
+    n = lambda ca, net: {'ca': ca * 1e6, 'net': net * 1e6, 'flux_exploitation': net * 2e6, 'invest_corporels': net * 1e6}
+    lus = [('2022-01-02', {'N': n(75601, 2246), 'N-1': {}}), ('2023-01-01', {'N': n(86984, 2546), 'N-1': n(75601, 2246)}), ('2023-12-31', {'N': n(88649, 1874), 'N-1': n(86984, 2546)})]
+    assert [(l[0], l[-2]) for l in eu.lignes_societe(lus)] == [('2022-01-02', 75601), ('2023-01-01', 86984), ('2023-12-31', 88649)]

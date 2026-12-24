@@ -488,6 +488,12 @@ def grand_ifrs(n):
             'ebit': v('exploitation'), 'immo': v('immobilisations'), 'treso': treso, 'dette_ct': dette_ct}
 
 
+def annee(fin):
+    """L'année d'un exercice : clos dans les premiers jours de janvier (52 ou 53 semaines), c'est l'année finie. Sans cela, deux exercices
+    clos les 1er janvier et 31 décembre 2023 se confondaient (Ahold Delhaize, Gildan)."""
+    return (date.fromisoformat(fin) - timedelta(days=15)).year
+
+
 def lignes_societe(lus):
     """lus : [(fin, grandeurs)] du plus ancien au plus récent. Une ligne par exercice qui a un chiffre d'affaires ou un bénéfice."""
     def point(g):
@@ -496,20 +502,20 @@ def lignes_societe(lus):
             fcf = g['flux_exploitation'] - abs(g.get('invest_corporels') or 0) - abs(g.get('invest_incorporels') or 0)
         return {'ca': g.get('ca'), 'net': g.get('net'), 'fcf': fcf}
     # l'historique : chaque rapport donne son exercice, et le précédent quand il manque
-    serie = {int(fin[:4]): point(g['N']) for fin, g in lus}
+    serie = {annee(fin): point(g['N']) for fin, g in lus}
     for fin, g in lus:
-        serie.setdefault(int(fin[:4]) - 1, point(g['N-1']))
+        serie.setdefault(annee(fin) - 1, point(g['N-1']))
     # les grandeurs des méthodes, par année : le rapport de l'année, sinon l'exercice précédent du rapport suivant
-    grand = {int(fin[:4]): grand_ifrs(g['N']) for fin, g in lus}
+    grand = {annee(fin): grand_ifrs(g['N']) for fin, g in lus}
     for fin, g in lus:
-        if grand.get(int(fin[:4]) - 1) is None:
-            grand[int(fin[:4]) - 1] = grand_ifrs(g['N-1'])
+        if grand.get(annee(fin) - 1) is None:
+            grand[annee(fin) - 1] = grand_ifrs(g['N-1'])
     lignes = []
     for fin, g in lus:
         if 'ca' not in g['N'] and 'net' not in g['N']:
             continue
         couverture, montants = bilan_ifrs(g['N'])
-        an = int(fin[:4])
+        an = annee(fin)
         lignes.append([fin] + ratios(g['N'], g['N-1']) + [couverture] + historique(serie, an) + montants
                       + methodes(grand.get(an), grand.get(an - 1), grand.get(an - 2))
                       + resultats(serie[an]['ca'], serie[an]['fcf']))

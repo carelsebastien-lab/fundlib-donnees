@@ -126,6 +126,23 @@ def test_un_changement_de_date_de_cloture_garde_les_deux_comptes():
     assert [x['fin'] for x in fa.lire_exercices(raps)] == ['2022-06-30', '2023-06-30', '2024-12-31']
 
 
+def test_le_chiffre_d_une_annee_date_aussi_de_l_annee_d_avant():
+    # Teva 2009 : le rapport de 2012 redonne 16 121, les ventes de 2010 ; les trois rapports d'avant disent 13 899
+    p = lambda ca, net: {'Revenues': ca, 'NetIncomeLoss': net}
+    raps = {'a': rapport('2011-02-15', {'2009-12-31': p(13899, 2000), '2010-12-31': p(16121, 3331)}),
+            'b': rapport('2013-02-12', {'2009-12-31': p(16121, 2000), '2010-12-31': p(16121, 3331), '2011-12-31': p(18312, 2759)})}
+    assert ventes_de(raps) == {'2009': 13899, '2010': 16121, '2011': 18312}
+    # Hertz : 8 803 en 2016 comme en 2017, dans tous les rapports
+    vrai = {'a': rapport('2017-02-15', {'2016-12-31': p(8803, -491)}), 'b': rapport('2018-02-15', {'2016-12-31': p(8803, -491), '2017-12-31': p(8803, 327)})}
+    assert ventes_de(vrai) == {'2016': 8803, '2017': 8803}
+
+
+def test_un_tableau_depuis_la_creation_n_est_pas_un_historique_de_comptes():
+    faits = {'facts': {'us-gaap': {'NetIncomeLoss': {'units': {'USD': [
+        {'form': '10-K', 'accn': 'a', 'filed': '2011-02-15', 'start': f'{a}-01-01', 'end': f'{a}-12-31', 'val': -a} for a in range(1995, 2011)]}}}}}
+    assert [x['fin'][:4] for x in fa.lire_exercices(fa.rapports(faits))] == ['2007', '2008', '2009', '2010']
+
+
 # --- Une autre entreprise sous le même numéro -----------------------------------------------------------------------------
 
 @pytest.mark.parametrize('symbole, premier, ventes', [

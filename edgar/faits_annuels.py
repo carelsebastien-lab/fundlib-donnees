@@ -143,6 +143,11 @@ def rapports(companyfacts):
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'exercices': {}, 'dates': {}})
             cle = '~' + e if temoin else e
             r[ou].setdefault(fin, {}).setdefault(cle, f['val'])
+    for r in res.values():
+        if r['exercices']:
+            # un compte de résultat montre trois ans, quatre avec un exercice de transition ; au-delà, c'est un tableau depuis la création
+            debut = (jour(max(r['exercices'])) - timedelta(days=1150)).isoformat()
+            r['exercices'] = {f: p for f, p in r['exercices'].items() if f >= debut}
     return res
 
 
@@ -387,6 +392,20 @@ def taille(rapport, fin):
                  for l in (INSTANT['capitaux_totaux'], INSTANT['actif_total'] + INSTANT['passif_total']))
 
 
+def annees_recopiees(lus):
+    """{(rapport, exercice)} : un exercice qui porte, dans ce rapport, les ventes ou le résultat net de l'exercice suivant, alors qu'un autre
+    rapport lui en donne d'autres. Le déclarant a daté deux fois le même chiffre (Teva 2009, KBR 2010)."""
+    faux = set()
+    for n, (_, f) in lus.items():
+        fins = sorted(f)
+        for a, b in zip(fins, fins[1:]):
+            for i in (0, 1):
+                x = f[a][i]
+                if x and x == f[b][i] and any(y and not egal(x, y) for m, (_, g) in lus.items() if m != n for y in [g.get(a, (None, None))[i]]):
+                    faux.add((n, a))
+    return faux
+
+
 def meme_taille(a, b):
     """Les deux bilans (taille) peuvent-ils être ceux d'une même entreprise au même moment ? None si rien ne permet de le dire."""
     proche = lambda i, bas, haut: any(x * y > 0 and bas < x / y < haut for x in a[i] for y in b[i]) if a[i] and b[i] else None
@@ -458,10 +477,13 @@ def epurer(raps):
     """(rapports, ce qu'ils apprennent sur les ventes) : sans ceux qui se trompent d'échelle ou qui parlent d'une autre entreprise."""
     while True:
         usages = habitudes([(f, p) for r in raps.values() for f, p in r['exercices'].items()])
-        lus = {}
-        for n, r in raps.items():
-            parlent = {f: p for f, p in r['exercices'].items() if _parle(p)}
-            lus[n] = (r['depot'], {f: ((x[0] if (x := ventes(p, usages)) else None), resultat_net(grandeurs(p, DUREE))) for f, p in parlent.items()})
+        lus = {n: (r['depot'], {f: ((x[0] if (x := ventes(p, usages)) else None), resultat_net(grandeurs(p, DUREE))) for f, p in r['exercices'].items()})
+               for n, r in raps.items()}
+        recopies = annees_recopiees(lus)
+        if recopies:
+            raps = {n: {**r, 'exercices': {f: p for f, p in r['exercices'].items() if (n, f) not in recopies}} for n, r in raps.items()}
+            continue
+        lus = {n: (depot, {f: x for f, x in lu.items() if _parle(raps[n]['exercices'][f])}) for n, (depot, lu) in lus.items()}
         faux = a_l_echelle(lus)
         if not faux:
             annexes, avant_fusion = autres_entreprises(raps, lus)
