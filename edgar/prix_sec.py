@@ -132,7 +132,8 @@ def dernier_cours(serie):
 
 
 def rupture(serie, depuis, jusqu_a='9999'):
-    """Ce qui, dans la série, peut être une division d'actions, un regroupement ou une scission après `depuis` : une phrase, ou None.
+    """Les deux séances entre lesquelles le cours a peut-être connu une division d'actions, un regroupement ou une scission après `depuis` ; None
+    s'il n'y en a pas.
 
     Un cours qui perd 30 % d'une ligne à la suivante peut être une division (3 pour 2 et au-delà) ; un regroupement change toujours le numéro du
     titre. Le cours seul ne dit pas le rapport : Sandisk est passée de 755,16 à 79,24 $, presque 10 pour 1 ; c'était 8 pour 1. Un vrai krach
@@ -140,12 +141,12 @@ def rupture(serie, depuis, jusqu_a='9999'):
     avant = [x for x in serie if x.seance <= depuis]
     apres = [x for x in serie if depuis < x.seance <= jusqu_a]
     if not avant and apres and (date.fromisoformat(apres[0].seance) - date.fromisoformat(depuis)).days > 20:
-        return f"pas de cours autour du {depuis}"
+        return depuis, apres[0].seance
     suite = avant[-1:] + apres
     for a, b in zip(suite, suite[1:]):
         r = b.cours / a.cours
         if r <= 0.7 or r >= 1.8 or (a.cusip != b.cusip and not 0.75 <= r <= 1.4):
-            return f'{a.cours:g} puis {b.cours:g} $ le {b.seance}'
+            return a.seance, b.seance
     return None
 
 

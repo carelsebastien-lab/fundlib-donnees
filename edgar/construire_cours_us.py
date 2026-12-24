@@ -172,6 +172,10 @@ def certificat(cloture, d):
     return cloture.titre == 'certificat' or bool(annuels and cloture.titre == 'titre' and max(annuels)[1][:2] in ('20', '40') and cloture.cusip[0].isdigit())
 
 
+def jour_decale(jour, n):
+    return (date.fromisoformat(jour) + timedelta(days=n)).isoformat()
+
+
 def borner(per):
     return round(per, 2) if per is not None and PER[0] <= per <= PER[1] else None
 
@@ -207,8 +211,9 @@ def hors_flottant(d, cap):
     return not any(FLOTTANT[0] <= r * k <= FLOTTANT[1] for k in (1, 1e3, 1e-3))  # beaucoup se trompent d'un facteur mille dans cette case
 
 
-def per(d, societe, cloture, serie, voisines=()):
-    """(PER, None), ou (None, raison) : cours ÷ bénéfice dilué par action du dernier exercice de comptes-us.json."""
+def per(d, societe, cloture, serie, voisines=(), achevees=lambda de, a: []):
+    """(PER, None), ou (None, raison) : cours ÷ bénéfice dilué par action du dernier exercice de comptes-us.json. Une fusion payée en actions ne
+    le change pas. achevees(de, a) : les acquisitions et cessions achevées entre deux jours."""
     fin, net = societe['fin'], societe['net']
     par_action, a = na.bpa(d, fin)
     if na.ecart(fin, cloture.seance) > na.EXERCICE:
@@ -228,9 +233,15 @@ def per(d, societe, cloture, serie, voisines=()):
         if d[a]['depot'] > cloture.seance and (b is None or na.facteur(d, b, a, nombre(a) / nombre(b) if nombre(a) and nombre(b) else None, True) != 1):
             return None, "division d'actions possible depuis la séance"
         b = a
-    # une division, ou une scission (Corteva, 77,65 puis 12,57 $) : depuis la clôture du dernier rapport, le cours seul la montre
-    if px.rupture(serie, na.periode(d[b])[1], cloture.seance):
+    # une division depuis le compte d'actions du dernier rapport : le cours seul la montre
+    if px.rupture(serie, na.date_du_nombre(d[b]), cloture.seance):
         return None, 'saut du cours depuis le dernier rapport'
+    # entre la fin de sa période et ce compte, une division se voit dans le compte ; une scission (Corteva, 77,65 puis 12,57 $), dans un 8-K
+    saut = px.rupture(serie, na.periode(d[b])[1], cloture.seance)
+    if saut and not na.garde_confirmee(d[b]):
+        return None, "division d'actions possible depuis les comptes"
+    if saut and achevees(jour_decale(saut[0], -10), jour_decale(saut[1], 5)):
+        return None, 'saut du cours et acquisition ou cession achevée au même moment'
     if serie[-1].seance > cloture.seance:
         return None, 'un cours plus récent, pas encore confirmé, dément celui-ci'
     avant, apres = na.nombre_annuel(d[a], fin), nombre(b)
@@ -375,7 +386,8 @@ def main(aujourdhui=None):
         demandes = {c: trouves[l[0]][0]['numeros'] for c, l in par_cik.items()}
         offreurs = deposants_de_fusion({n for l in demandes.values() for n in l}, seance)
         for cik, d in lire_societes(archive(), demandes):
-            fusions = lambda de, a: ev.acquisitions(soumissions(cik), de, a) if offreurs & set(demandes[cik]) else []
+            achevees = lambda de, a: ev.acquisitions(soumissions(cik), de, a)
+            fusions = achevees if offreurs & set(demandes[cik]) else lambda de, a: []
             for symbole in par_cik[cik]:
                 societe, cloture, serie = trouves[symbole]
                 if certificat(cloture, d):
@@ -387,7 +399,7 @@ def main(aujourdhui=None):
                     sans_cap[symbole] = raison
                 else:
                     resultat[symbole][2] = round(cap / 1e6, 1 if cap >= 1e8 else 3)
-                resultat[symbole][3], raison = per(d, societe, cloture, serie, voisines)
+                resultat[symbole][3], raison = per(d, societe, cloture, serie, voisines, achevees)
                 if raison:
                     sans_per[symbole] = raison
     resultat = memes_capitalisations(resultat, trouves)

@@ -140,6 +140,12 @@ def part_hors_bourse(rapport):
     return max(part, des_capitaux if 0 < des_capitaux < 0.10 else abs(total - groupe) / abs(total))
 
 
+def garde_confirmee(rapport):
+    """Le nombre de la page de garde est-il celui que donne le compte de résultat du même rapport ? None sans page de garde."""
+    garde, (moyen, par_action) = page_de_garde(rapport), temoins(rapport)
+    return any(egal(garde[0], x, ECART) for x in [moyen or 0] + par_action if x > 0) if garde else None
+
+
 def nombre(d, numero, seance):
     """(nombre d'actions, date, None), ou (None, date, raison)."""
     if numero is None:
@@ -153,7 +159,7 @@ def nombre(d, numero, seance):
             return None, le, 'dernier rapport lisible trop ancien'
         if part_hors_bourse(r) > HORS_BOURSE:
             return None, le, 'une part de la société hors des actions cotées'
-        return (n, le, None) if confirme(n) else (None, le, 'les deux chemins ne concordent pas')
+        return (n, le, None) if garde_confirmee(r) else (None, le, 'les deux chemins ne concordent pas')
     if ecart(fin, seance) > AGE:
         return None, fin, 'dernier rapport lisible trop ancien'
     if part_hors_bourse(r) > HORS_BOURSE:

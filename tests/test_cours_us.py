@@ -431,9 +431,32 @@ def test_un_rapport_par_an_pas_de_capitalisation(tout):
     assert s['CHKP']['capitalisation_m'] is None and s['CHKP']['per'] == round(168.57 / 9.62, 2)
 
 
+def test_une_chute_d_avant_le_compte_d_actions(tout):
+    """Onto Innovation : 292,67 puis 201,57 $ le 30/10, le jour de son compte d'actions. Ce compte, confirmé par le trimestre, dit qu'il n'y a pas
+    eu de division, et aucun 8-K 2.01 n'accompagne la chute : c'est une vraie baisse, le PER est juste."""
+    _, s = tout
+    assert s['ONTO']['per'] == round(173.48 / 2.78, 2) and s['ONTO']['capitalisation_m']
+    # StoneX, 3 pour 2 : 57,24 puis 39,45 $ avant le compte d'actions d'un rapport déjà à la nouvelle échelle
+    assert s['SNEX']['per'] == round(36.23 / 4.15, 2)
+
+
 def test_scission_apres_les_comptes(tout):
-    _, s = tout  # Corteva s'est séparée en deux après ses comptes de 2025 : son bénéfice d'alors n'est plus celui de ce qui est coté
-    assert s['CTVA']['cours'] == 8.26 and s['CTVA']['per'] is None
+    """Corteva : 77,65 puis 12,57 $ le 01/10, avant son compte d'actions, mais avec un 8-K 2.01 deux jours plus tôt : elle s'est séparée en deux,
+    et son bénéfice de 2025 n'est plus celui de ce qui est coté."""
+    _, s = tout
+    assert ev.acquisitions(CAS['soumissions']['1755672'], '2026-09-20', '2026-10-05') == ['2026-09-29']
+    assert s['CTVA']['cours'] == 8.26 and s['CTVA']['per'] is None and s['CTVA']['capitalisation_m']
+
+
+def test_division_d_avant_le_compte_que_le_trimestre_ignore():
+    """Les comptes de Coca-Cola, comme si elle avait divisé ses actions par deux entre la fin du trimestre et la page de garde sans republier son
+    trimestre : la page de garde ne concorde plus, le PER non plus."""
+    d = rapports('KO')
+    x = d[na.dernier(d, '2026-11-27')]
+    x['faits'] = {k: v * 2 if k[0] == na.GARDE else v for k, v in x['faits'].items()}
+    serie = [px.Cloture(j, c, '191216100', 'action') for j, c in (('2026-02-02', 97), ('2026-09-30', 97), ('2026-10-20', 48.5), ('2026-11-25', 48.6), ('2026-11-27', 48.7))]
+    societe = {'fin': '2025-12-31', 'net': 13107e6}
+    assert robot.per(d, societe, serie[-1], serie) == (None, "division d'actions possible depuis les comptes")
 
 
 # --- Les divisions d'actions --------------------------------------------------------------------------------------------
