@@ -142,16 +142,22 @@ def test_un_nombre_illisible_est_une_donnee_manquante():
 
 # --- Rentabilité --------------------------------------------------------------------------------------------------------
 
-@pytest.mark.parametrize('secteur', ['Finance', 'Immobilier', 'Services publics', None, 'absent'])
-def test_rentabilite_secteurs_exclus_ou_inconnus(secteur):
-    d = donnees(AAA=dict(secteur=secteur), BBB={})
-    assert symboles(d, 'rentabilite') == ['BBB']
+@pytest.mark.parametrize('sec, appli, garde', [
+    ('Technologie', 'Technologie', True), ('Technologie', None, True), (None, 'Santé', True), ('absent', 'Santé', True), ('Matériaux', 'Industrie / Services', True),
+    ('Finance', 'Technologie', False), ('Technologie', 'Finance', False), ('Immobilier', 'Santé', False), ('Santé', 'Immobilier', False),
+    ('Services publics', 'Énergie / Ressources naturelles', False), ('Industrie / Services', 'Services publics', False), ('Finance', None, False), (None, 'Finance', False),
+    (None, None, False), ('absent', None, False)])
+def test_rentabilite_ecartee_si_un_des_deux_classements_l_exclut(sec, appli, garde):
+    """Le code d'activité déclaré à la SEC, et le secteur que montre l'appli. Aucun des deux : une donnée manque, la société est écartée."""
+    d = donnees(AAA=dict(secteur=sec), BBB={})
+    d['secteurs_base'] = {'AAA': appli} if appli else {}
+    assert symboles(d, 'rentabilite') == (['AAA', 'BBB'] if garde else ['BBB'])
     assert set(symboles(d, 'prudence')) == {'AAA', 'BBB'}  # l'exclusion ne vaut que pour Rentabilité
 
 
-def test_rentabilite_secteur_de_l_appli_a_defaut():
-    """Les catégories d'actions (« AB-B ») ne sont pas dans societes-us.json ; l'appli les écrit « AB.B »."""
-    d = donnees(AB_B=dict(secteur='absent'), CD_A=dict(secteur='absent'))
+def test_rentabilite_secteur_d_une_categorie_d_actions():
+    """L'appli écrit « AB.B » ce que les fichiers d'ici écrivent « AB-B »."""
+    d = donnees(AB_B=dict(secteur='absent'), CD_A=dict(secteur='Technologie'))
     d['secteurs_base'] = {'AB.B': 'Santé', 'CD.A': 'Finance'}
     assert symboles(d, 'rentabilite') == ['AB-B']
 
@@ -256,14 +262,29 @@ def test_les_mesures_et_la_cloture_sont_dans_la_liste():
     assert x['a_relire'] == []
 
 
-def test_un_benefice_sans_per_est_a_relire():
-    """Le robot des clôtures vide le PER quand il doute du lien entre le cours et les comptes (scission, activité vendue) : dit, pas décidé ici."""
-    x, = im.choisir(donnees(AAA=dict(per=None)), JOUR)['indices']['rentabilite']['societes']
-    assert len(x['a_relire']) == 1 and 'sans PER' in x['a_relire'][0]
+def test_une_societe_beneficiaire_sans_per_est_ecartee():
+    """Le robot des clôtures vide le PER quand il doute du lien entre le cours et les comptes (scission, activité vendue). Une perte n'a pas de PER : elle reste."""
+    autres = {f'QX{i}': AUTRE for i in range(9)}
+    for champs, garde in ((dict(per=None), False), (dict(per=None, net_m=0.001), False), (dict(per=None, net_m=0.0), True), (dict(per=None, net_m=-3.0), True), ({}, True)):
+        d = donnees(AAA=champs, **autres)
+        for code in ('rentabilite', 'redressement'):
+            assert ('AAA' in symboles(d, code)) is garde
+            assert im.choisir(d, JOUR)['indices'][code]['beneficiaires_sans_per'] == (0 if garde else 1)
+
+
+def test_sans_per_elle_ne_compte_pas_non_plus_dans_le_classement():
+    """Son cours sur capitaux propres et son rang sont faux : elle ne prend la place de personne dans le cinquième, ni un rang."""
+    d = donnees(FAUX=dict(per=None, cp_m=9000.0, roc_greenblatt=9.0, ebit_m=900.0), **{f'S{i}': dict(cp_m=1000.0 - i) for i in range(9)})
+    c = im.choisir(d, JOUR)['indices']
+    assert (c['redressement']['comparees'], c['redressement']['moins_cheres']) == (9, 1) and [x['symbole'] for x in c['redressement']['societes']] == ['S0']
+    assert c['rentabilite']['classees'] == 9 and c['rentabilite']['societes'][0]['rang_rentabilite'] == 1
+
+
+def test_ce_qui_reste_a_relire():
     x, = im.choisir(donnees(AAA=dict(exercice='2025-06-30')), JOUR)['indices']['prudence']['societes']
-    assert 'autre exercice' in x['a_relire'][0]
-    x, = im.choisir(donnees(AAA=dict(per=None, net_m=-3.0)), JOUR)['indices']['rentabilite']['societes']
-    assert x['a_relire'] == []  # une perte n'a pas de PER
+    assert len(x['a_relire']) == 1 and 'autre exercice' in x['a_relire'][0]
+    x, = im.choisir(donnees(AAA=dict(per=None, net_m=None)), JOUR)['indices']['rentabilite']['societes']
+    assert len(x['a_relire']) == 1 and 'ni bénéfice ni PER' in x['a_relire'][0]  # rien ne dit qu'elle est bénéficiaire
 
 
 # --- Les refus ----------------------------------------------------------------------------------------------------------
@@ -366,12 +387,14 @@ def test_publier_ni_liste_ni_cle_ni_symbole(tmp_path):
     im.publier(tmp_path / 'prive', JOUR, sortie)
     texte = sortie.read_text()
     p = json.loads(texte)
+    assert p['format'] == 1 and p['colonnes'] == ['date', 'niveau', 'societes', 'cloturesAnciennes']
     assert [i['nom'] for i in p['indices']] == ['Fundlib Prudence', 'Fundlib Rentabilité', 'Fundlib Redressement']
     for i in p['indices']:
         chemin, empreinte = r[i['code']]
         with open(chemin) as f:
             liste = json.load(f)
         assert i['calcule'] and i['regles'] and i['depart'] == '2026-12-31' and i['base'] == 100
+        assert i['niveaux'] == [] and i['mois_sans_niveau'] == []
         assert i['listes'] == [{'date': '2026-12-31', 'clotures': {'de': '2026-11-27', 'a': '2026-11-27'}, 'societes': len(liste['societes']), 'empreinte': empreinte}]
         assert liste['cle'] not in texte
         for x in liste['societes']:
@@ -382,7 +405,7 @@ def test_rien_d_inattendu_dans_le_fichier_public():
     """Tout texte publié est une phrase fixe du programme, une date ou une empreinte : ni une clé, ni un symbole ne passe."""
     p = {'indices': [{'code': 'prudence', 'nom': 'Fundlib Prudence', 'listes': [{'date': '2026-12-31', 'empreinte': 'a' * 64, 'societes': 10}]}]}
     im.controler_public(p)
-    for ajout in ({'methode': 'AAA'}, {'regles': ['AAA']}, {'nom': CLE}, {'cle': 1}, {'AAA': 1}):
+    for ajout in ({'methode': 'AAA'}, {'regles': ['AAA']}, {'nom': CLE}, {'cle': 1}, {'AAA': 1}, {'niveaux': [['2026-12-31', 100, 'AAA']]}, {'niveaux': [[float('nan')]]}):
         with pytest.raises(im.Refus, match='fichier public'):
             im.controler_public({**p, **ajout})
 
@@ -486,17 +509,28 @@ def test_niveau_une_annee_de_plus_part_du_niveau_atteint():
     assert niveau(liste('AAA'), series, base=132.5)['niveau'] == pytest.approx(145.75)
 
 
-@pytest.mark.parametrize('n, publie', [(3, True), (10, True), (11, False)])
-@pytest.mark.parametrize('ou', ['arrivée', 'départ'])
-def test_niveau_titre_sans_cloture_depuis_n_seances(n, publie, ou):
-    a, b = (DECEMBRE, seance_moins(JANVIER, n)) if ou == 'arrivée' else (seance_moins(DECEMBRE, n), JANVIER)
-    series = {'AAA': suite((a, 20), (b, 22)), 'BBB': suite((DECEMBRE, 20), (JANVIER, 20))}
+AVRIL = '2027-04-30'
+
+
+@pytest.mark.parametrize('n, publie, anciennes', [(0, True, 0), (3, True, 0), (10, True, 0), (11, True, 1), (60, True, 1), (61, False, None)])
+def test_niveau_titre_sans_cloture_depuis_n_seances(n, publie, anciennes):
+    """Soixante séances au plus ; au-delà de dix, la clôture compte, et son âge se dit."""
+    series = {'AAA': suite((DECEMBRE, 20), (seance_moins(AVRIL, n), 22)), 'BBB': suite((DECEMBRE, 20), (AVRIL, 20))}
     if publie:
-        r = niveau(liste('AAA', 'BBB'), series)
-        assert r['niveau'] == 105 and r['anciennes'] == ({'AAA': n} if ou == 'arrivée' else {})
+        r = niveau(liste('AAA', 'BBB'), series, date(2027, 4, 30))
+        assert r['niveau'] == 105 and r['clotures_anciennes'] == anciennes and r['ages'] == ({'AAA': n} if n else {})
     else:
-        with pytest.raises(im.Refus, match='AAA.*10 séances'):
-            niveau(liste('AAA', 'BBB'), series)
+        with pytest.raises(im.Refus, match='AAA.*60 séances'):
+            niveau(liste('AAA', 'BBB'), series, date(2027, 4, 30))
+
+
+@pytest.mark.parametrize('n', [3, 11, 22])
+def test_niveau_depart_sur_une_cloture_d_avant(n):
+    """La clôture qui a servi à la liste a 60 jours au plus : le 100 du départ ne manque jamais faute de clôture."""
+    series = {'AAA': suite((seance_moins(DECEMBRE, n), 20), (JANVIER, 22)), 'BBB': suite((JANVIER, 20))}
+    r = niveau(liste('AAA', 'BBB'), series, JOUR)
+    assert (r['niveau'], r['societes'], r['clotures_anciennes']) == (100, 2, 1 + (n > 10))
+    assert niveau(liste('AAA', 'BBB'), series)['niveau'] == 105
 
 
 def test_niveau_rachat_sortie_au_dernier_cours_part_repartie():
@@ -508,8 +542,9 @@ def test_niveau_rachat_sortie_au_dernier_cours_part_repartie():
     # au 15 janvier : 50 + 33,33 + 25 = 108,33 ; ces 50 vont aux deux autres, qui gardent leurs proportions (20 et 15) ; puis BBB prend 20 %
     assert r['niveau'] == pytest.approx((50 + 100 / 3 + 25) * (20 / 35 * 1.2 + 15 / 35), abs=1e-3)
     assert r['societes'] == 2 and set(r['poids']) == {'BBB', 'CCC'} and sum(r['poids'].values()) == pytest.approx(1) and r['sorties'] == ['AAA']
-    with pytest.raises(im.Refus, match='AAA.*sortie'):
-        niveau(l, series)  # rien ne dit qu'elle est rachetée : jamais supposé
+    # tant que sa sortie n'est pas inscrite, elle garde son dernier cours, et son âge se voit : rien ne se suppose
+    r = niveau(l, series)
+    assert r['societes'] == 3 and r['ages'] == {'AAA': 11} and r['clotures_anciennes'] == 1 and r['niveau'] == pytest.approx(50 + 40 + 25, abs=1e-3)
 
 
 def test_niveau_deux_sorties_le_meme_jour_l_ordre_ne_compte_pas():
@@ -673,14 +708,25 @@ def test_niveau_en_entier_depuis_les_fichiers(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)['niveau'] == 110
 
 
-@pytest.mark.parametrize('sauf, seance', [('cnsfails202701a', DECEMBRE), ('cnsfails202702a', JANVIER), ('cnsfails202612b', JANVIER)])
+@pytest.mark.parametrize('sauf, seance', [('cnsfails202701a', DECEMBRE), ('cnsfails202702a', JANVIER), ('cnsfails202612b', JANVIER), ('cnsfails202701b', JANVIER)])
 def test_niveau_seance_manquante(tmp_path, capsys, sauf, seance):
     """Le fichier de la séance n'est pas encore paru, ou manque : toutes les clôtures dateraient d'avant sans que rien ne le dise."""
     ecrire_fichiers(tmp_path / 'sec', sauf=(sauf,))
     chemin = tmp_path / 'liste.json'
     chemin.write_text(json.dumps(liste('AAA')))
-    assert im.main(['niveau', str(chemin), '--seance', seance, '--clotures', str(tmp_path / 'sec')]) == 1
-    assert sauf in capsys.readouterr().out
+    commande = ['niveau', str(chemin), '--seance', seance, '--clotures', str(tmp_path / 'sec')]
+    assert im.main(commande) == 1 and sauf in capsys.readouterr().out
+    assert im.main(commande + ['--fichier-absent', sauf]) == 1  # autour de la séance ou du départ : même dit absent, pas de niveau
+
+
+def test_niveau_un_fichier_que_la_sec_n_a_pas_publie(tmp_path, capsys):
+    """Loin de la séance et du départ, il peut manquer, mais il faut le dire : un fichier oublié donnerait un autre niveau sans bruit."""
+    ecrire_fichiers(tmp_path / 'sec', sauf=('cnsfails202612a',))
+    chemin = tmp_path / 'liste.json'
+    chemin.write_text(json.dumps(liste('AAA')))
+    commande = ['niveau', str(chemin), '--seance', JANVIER, '--clotures', str(tmp_path / 'sec')]
+    assert im.main(commande) == 1 and 'cnsfails202612a' in capsys.readouterr().out
+    assert im.main(commande + ['--fichier-absent', 'cnsfails202612a']) == 0 and json.loads(capsys.readouterr().out)['niveau'] == 110
 
 
 @pytest.mark.parametrize('champs, mot', [({'symbole': 'ZZZ'}, 'ZZZ'), ({'type': 'rachat'}, 'type'), ({'date': '15/01/2027'}, 'date'), ({'source': ' '}, 'source'),
@@ -690,6 +736,184 @@ def test_evenements_mal_ecrits(tmp_path, champs, mot):
     f.write_text(json.dumps([{'symbole': 'AAA', 'type': 'sortie', 'date': '2027-01-15', 'raison': 'rachetée', 'source': '8-K', **champs}]))
     with pytest.raises(im.Refus, match=mot):
         im.lire_evenements(f, liste('AAA'))
+
+
+# --- Inscrire un niveau -----------------------------------------------------------------------------------------------------
+
+def jours_de(*mois):
+    return [im.derniere_seance_du_mois(date.fromisoformat(f'{m}-01'), FERMES) for m in mois]
+
+
+def publie(tmp_path):
+    """(octets de la liste Prudence, chemin du fichier public) après figer et publier."""
+    r = figer(tmp_path)
+    sortie = tmp_path / 'indices-methodes.json'
+    im.publier(tmp_path / 'prive', JOUR, sortie)
+    with open(r['prudence'][0], 'rb') as f:
+        return f.read(), sortie
+
+
+def inscrire(octets, sortie, jour, valeur=100, societes=8, anciennes=1, sans_niveau=()):
+    """Avec un niveau tout fait, qui dit de quelle base il est parti."""
+    bases = []
+    def calculer(liste, base):
+        bases.append(base)
+        return {'niveau': valeur, 'societes': societes, 'clotures_anciennes': anciennes, 'poids': {'PRU0': 1.0}}
+    im.ecrire_publie(im.inscrire(octets, im.lire_publie(sortie), jour, calculer, sans_niveau), sortie)
+    return bases[0]
+
+
+def niveaux(sortie, code='prudence'):
+    return next(i for i in json.loads(sortie.read_text())['indices'] if i['code'] == code)
+
+
+def test_inscrire_un_niveau_apres_l_autre(tmp_path):
+    octets, sortie = publie(tmp_path)
+    for (jour, valeur) in zip(jours_de('2026-12', '2027-01', '2027-02'), (100, 101.2345, 99.5)):
+        assert inscrire(octets, sortie, jour, valeur) == 100
+    i = niveaux(sortie)
+    assert i['niveaux'] == [['2026-12-31', 100, 8, 1], ['2027-01-29', 101.2345, 8, 1], ['2027-02-26', 99.5, 8, 1]] and i['mois_sans_niveau'] == []
+    assert niveaux(sortie, 'rentabilite')['niveaux'] == []  # un indice à la fois
+    texte = sortie.read_text()
+    assert '["2027-01-29", 101.2345, 8, 1]' in texte and 'PRU' not in texte  # un niveau par ligne ; ni symbole ni poids
+
+
+def test_inscrire_ne_reecrit_rien(tmp_path):
+    octets, sortie = publie(tmp_path)
+    dec, jan, fev = jours_de('2026-12', '2027-01', '2027-02')
+    inscrire(octets, sortie, dec)
+    inscrire(octets, sortie, jan, 101)
+    inscrire(octets, sortie, fev, 102)
+    avant = sortie.read_bytes()
+    for jour, mot in ((fev, 'déjà publié'), (jan, 'déjà publié'), (dec, 'déjà publié')):
+        with pytest.raises(im.Refus, match=mot):
+            inscrire(octets, sortie, jour, 50)
+    assert sortie.read_bytes() == avant
+
+
+def test_inscrire_jamais_avant_le_dernier_ni_un_trou_sans_le_dire(tmp_path):
+    octets, sortie = publie(tmp_path)
+    dec, jan, fev, mars, avril, mai = jours_de('2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05')
+    with pytest.raises(im.Refus, match='départ'):
+        inscrire(octets, sortie, jan)  # le 100 d'abord
+    with pytest.raises(im.Refus, match='départ'):
+        inscrire(octets, sortie, jan, sans_niveau=['2026-12'])
+    inscrire(octets, sortie, dec)
+    avant = sortie.read_bytes()
+    for dits in ((), ('2027-01',), ('2027-01', '2027-02', '2027-03'), ('2027-02', '2027-04')):
+        with pytest.raises(im.Refus, match='2027-01, 2027-02'):
+            inscrire(octets, sortie, mars, sans_niveau=dits)
+    assert sortie.read_bytes() == avant
+    inscrire(octets, sortie, mars, 103, sans_niveau=('2027-02', '2027-01'))
+    assert niveaux(sortie)['mois_sans_niveau'] == ['2027-01', '2027-02']
+    with pytest.raises(im.Refus, match='avant le dernier'):
+        inscrire(octets, sortie, fev, 101)  # un mois dit sans niveau le reste
+    with pytest.raises(im.Refus, match='aucun mois'):
+        inscrire(octets, sortie, avril, 104, sans_niveau=('2027-03',))
+    inscrire(octets, sortie, mai, 104, sans_niveau=('2027-04',))
+    assert niveaux(sortie)['mois_sans_niveau'] == ['2027-01', '2027-02', '2027-04']
+
+
+def test_inscrire_avec_la_liste_en_vigueur_seulement(tmp_path):
+    octets, sortie = publie(tmp_path)
+    dec, = jours_de('2026-12')
+    with pytest.raises(im.Refus, match="n'est pas la liste"):
+        inscrire(octets.replace(b'PRU0', b'PRU9'), sortie, dec)
+    with open(tmp_path / 'prive' / 'redressement-2026-12-31.json', 'rb') as f:
+        autre = json.loads(f.read())
+    with pytest.raises(im.Refus, match="n'est pas la liste"):
+        inscrire(json.dumps({**autre, 'indice': 'prudence'}).encode(), sortie, dec)
+    with pytest.raises(im.Refus, match='indice inconnu'):
+        inscrire(json.dumps({**autre, 'indice': 'sante'}).encode(), sortie, dec)
+
+
+def test_inscrire_la_deuxieme_annee(tmp_path):
+    """Le 31/12/2027 se calcule encore avec l'ancienne liste ; la nouvelle part ensuite du niveau atteint ce jour-là."""
+    octets, sortie = publie(tmp_path)
+    p = im.lire_publie(sortie)
+    neuve = octets.replace(b'"date": "2026-12-31"', b'"date": "2027-12-31"').replace(b'"depart": "2026-12-31"', b'"depart": "2027-12-31"')
+    for i in p['indices']:
+        i['listes'].append({**i['listes'][0], 'date': '2027-12-31', 'empreinte': im.empreinte(neuve)})
+    im.ecrire_publie(p, sortie)
+    dec, dec2 = jours_de('2026-12', '2027-12')
+    inscrire(octets, sortie, dec)
+    onze = [f'2027-{m:02}' for m in range(1, 12)]
+    with pytest.raises(im.Refus, match="n'est pas la liste"):
+        inscrire(neuve, sortie, dec2, sans_niveau=onze)
+    assert inscrire(octets, sortie, dec2, 131.5, sans_niveau=onze) == 100
+    janvier = date(2028, 1, 31)
+    with pytest.raises(im.Refus, match="n'est pas la liste"):
+        inscrire(octets, sortie, janvier)
+    assert inscrire(neuve, sortie, janvier, 140) == 131.5
+
+
+def test_inscrire_sans_le_niveau_du_changement_de_liste(tmp_path):
+    octets, sortie = publie(tmp_path)
+    p = im.lire_publie(sortie)
+    neuve = octets.replace(b'"2026-12-31",\n "depart": "2026-12-31"', b'"2027-12-31",\n "depart": "2027-12-31"')
+    for i in p['indices']:
+        i['listes'].append({**i['listes'][0], 'date': '2027-12-31', 'empreinte': im.empreinte(neuve)})
+    im.ecrire_publie(p, sortie)
+    inscrire(octets, sortie, JOUR)
+    with pytest.raises(im.Refus, match='2027-12-31'):
+        inscrire(neuve, sortie, date(2028, 1, 31), sans_niveau=[f'2027-{m:02}' for m in range(1, 13)])
+
+
+ABIMES = {
+    'format': lambda p: p.update(format=2), 'colonnes': lambda p: p['colonnes'].reverse(), 'un indice de moins': lambda p: p['indices'].pop(),
+    'ordre': lambda p: p['indices'][0]['niveaux'].reverse(), 'deux lignes échangées': lambda p: p['indices'][0]['niveaux'].insert(1, p['indices'][0]['niveaux'].pop(2)), 'double': lambda p: p['indices'][0]['niveaux'].append(p['indices'][0]['niveaux'][-1]),
+    'départ autre que 100': lambda p: p['indices'][0]['niveaux'][0].__setitem__(1, 99), 'trou': lambda p: p['indices'][0]['niveaux'].pop(1),
+    'mois en trop': lambda p: p['indices'][0]['mois_sans_niveau'].append('2027-01'), 'niveau négatif': lambda p: p['indices'][0]['niveaux'][1].__setitem__(1, -1),
+    'niveau en texte': lambda p: p['indices'][0]['niveaux'][1].__setitem__(1, '101'), 'aucune société': lambda p: p['indices'][0]['niveaux'][1].__setitem__(2, 0),
+    'plus d\'anciennes que de sociétés': lambda p: p['indices'][0]['niveaux'][1].__setitem__(3, 9), 'colonne de moins': lambda p: p['indices'][0]['niveaux'][1].pop(),
+    'règle': lambda p: p['indices'][0]['regles'].pop(), 'symbole': lambda p: p['indices'][1].update(nom='AAA'), 'liste sans date': lambda p: p['indices'][2]['listes'][0].pop('date'),
+    'base': lambda p: p['indices'][0].update(base=1000)}
+
+
+@pytest.mark.parametrize('quoi', ABIMES)
+def test_le_fichier_entier_est_relu_avant_d_ecrire(tmp_path, quoi):
+    """Abîmé où que ce soit, même loin de la ligne ajoutée : rien ne s'écrit."""
+    octets, sortie = publie(tmp_path)
+    *publies, mai = jours_de('2026-12', '2027-01', '2027-02', '2027-03', '2027-04', '2027-05')
+    for jour in publies:
+        inscrire(octets, sortie, jour)
+    p = json.loads(sortie.read_text())
+    ABIMES[quoi](p)
+    sortie.write_text(json.dumps(p))
+    avant = sortie.read_bytes()
+    with pytest.raises(im.Refus):
+        inscrire(octets, sortie, mai)
+    with pytest.raises(im.Refus):
+        im.publier(tmp_path / 'prive', JOUR, sortie)
+    with pytest.raises(im.Refus):
+        im.ecrire_publie(p, sortie)
+    assert sortie.read_bytes() == avant
+
+
+def test_un_fichier_public_coupe(tmp_path):
+    octets, sortie = publie(tmp_path)
+    sortie.write_text(sortie.read_text()[:500])
+    with pytest.raises(im.Refus, match='illisible'):
+        inscrire(octets, sortie, JOUR)
+    with pytest.raises(im.Refus, match='absent'):
+        im.lire_publie(tmp_path / 'rien.json')
+
+
+def test_inscrire_en_entier_depuis_les_fichiers(tmp_path, capsys):
+    """De la liste figée au fichier public, avec des fichiers de la SEC ; le journal ne nomme aucune société."""
+    ecrire_fichiers(tmp_path / 'sec')
+    octets, sortie = publie(tmp_path)
+    une = json.dumps({**json.loads(octets), 'societes': [{'symbole': 'AAA', 'nom': 'Societe AAA', 'cik': 1, 'cours': 20.0, 'date_cours': NOVEMBRE}]}).encode()
+    p = im.lire_publie(sortie)
+    p['indices'][0]['listes'][0].update(societes=1, empreinte=im.empreinte(une))
+    im.ecrire_publie(p, sortie)
+    (tmp_path / 'une.json').write_bytes(une)
+    commande = ['inscrire', str(tmp_path / 'une.json'), '--clotures', str(tmp_path / 'sec'), '--sortie', str(sortie), '--seance']
+    assert im.main(commande + [DECEMBRE]) == 0 and im.main(commande + [JANVIER]) == 0
+    dit = capsys.readouterr().out
+    assert niveaux(sortie)['niveaux'] == [[DECEMBRE, 100, 1, 0], [JANVIER, 110, 1, 0]] and 'AAA' not in dit and '110' in dit
+    assert im.main(commande + [JANVIER]) == 1 and 'déjà publié' in capsys.readouterr().out
+    assert im.main(commande + ['2027-02-10']) == 1 and 'dernière séance' in capsys.readouterr().out
 
 
 # --- La ligne de commande ---------------------------------------------------------------------------------------------------

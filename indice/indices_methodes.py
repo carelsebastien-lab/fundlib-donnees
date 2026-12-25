@@ -11,12 +11,13 @@ Le dernier jour de bourse de décembre, dans l'ordre :
 Une fois par mois, quand la SEC a publié les clôtures de la dernière séance :
 
     python3 indice/indices_methodes.py niveau LISTE.json --seance 2027-01-29 --clotures DOSSIER [--evenements E.json] [--faits companyfacts.zip]
+    python3 indice/indices_methodes.py inscrire LISTE.json --seance 2027-01-29 --clotures DOSSIER […]      le même calcul, ajouté à indices-methodes.json
 
 --clotures : les fichiers « Fails-to-Deliver » de la SEC (cnsfails202701a.zip…), déjà téléchargés. --evenements : ce qu'une personne a lu et inscrit,
 [{"symbole", "type": "sortie" | "division" | "relu", "date", "source", "raison", "rapport" (nouvelles actions pour une ancienne)}].
 
-Les listes restent hors de ce dépôt, qui est public. Avant la publication, les commandes ne disent que des nombres ; `niveau`, lui, nomme des sociétés :
-il se lance dans le dépôt privé, jamais dans un robot d'ici, dont le journal est public.
+Les listes restent hors de ce dépôt, qui est public. Ce qui s'écrit ici, et ce que disent choisir, figer, publier, verifier et une inscription réussie, ne nomme
+jamais une société. `niveau` et les refus, eux, en nomment : ils se lancent dans le dépôt privé, jamais dans un robot d'ici, dont le journal est public.
 """
 import argparse
 import calendar
@@ -49,18 +50,22 @@ TAILLE = 30              # sociétés au plus
 CRITERES_PRUDENCE = [('liquidite', 'min', 2), ('couverture_fdr', 'min', 1), ('pertes_10', 'max', 0), ('benefice_10', 'min', 0.33),
                      ('per', 'max', 15), ('per_pcp', 'max', 22.5)]
 TOLERANCE = 1e-9         # celle de l'appli : un seuil exact passe
-SECTEURS_EXCLUS = {'Finance', 'Immobilier', 'Services publics'}  # « Services publics » : les services aux collectivités (électricité, gaz, eau)
+# écartés de Rentabilité si l'un des deux classements le dit (secteurs) ; « Services publics » : les services aux collectivités (électricité, gaz, eau)
+SECTEURS_EXCLUS = {'Finance', 'Immobilier', 'Services publics'}
 PART_MOINS_CHERE = 5     # le cinquième le moins cher
 PIOTROSKI_MIN = 8
 BASE = 100
-SEANCES_MAX = 10         # une clôture plus ancienne ne donne pas de niveau
+SEANCES_MAX = 60         # une clôture plus ancienne ne donne pas de niveau. À une fin de mois, 11 % des titres n'en ont pas depuis plus de dix séances
+SEANCES_ANCIENNE = 10    # au-delà, la clôture sert, mais elle est comptée à côté du niveau (cloturesAnciennes)
 
 _COMMUNES = ['Sociétés cotées à New York qui publient un rapport annuel américain, en dollars ; une ligne par société.',
              f"Capitalisation d'au moins {CAP_MIN_M} millions de dollars, d'après la dernière clôture publiée par la SEC ; comptes de moins de 18 mois.",
              'Une donnée qui manque écarte la société.']
 _SUIVI = ["Parts égales au départ. Liste refaite une fois par an, le dernier jour de bourse de décembre.",
           "Une société rachetée ou retirée de la cote sort à son dernier cours connu ; sa part est répartie entre les autres.",
-          f"Niveau une fois par mois, à la dernière séance ; clôture la plus proche d'avant, {SEANCES_MAX} séances au plus. Dividendes non comptés."]
+          f"Niveau une fois par mois, à la dernière séance ; clôture la plus proche d'avant, {SEANCES_MAX} séances au plus. Dividendes non comptés.",
+          f"À côté de chaque niveau : le nombre de sociétés, et le nombre de clôtures vieilles de plus de {SEANCES_ANCIENNE} séances."]
+_SANS_PER = "Une société bénéficiaire dont le PER ne se calcule pas sûrement est écartée : son cours et ses comptes ne vont peut-être plus ensemble."
 _VENTES = f"{TAILLE} sociétés au plus : au-delà, les plus grandes par le chiffre d'affaires."
 INDICES = {
     'prudence': {
@@ -74,7 +79,8 @@ INDICES = {
         'nom': 'Fundlib Rentabilité',
         'calcule': f"Les {TAILLE} premières du classement de Joel Greenblatt : une forte rentabilité du capital et un prix bas par rapport au résultat "
                    "d'exploitation.",
-        'regles': _COMMUNES + ['Hors finance, immobilier et services aux collectivités.',
+        'regles': _COMMUNES + [_SANS_PER,
+                               "Hors finance, immobilier et services aux collectivités, d'après le code d'activité déclaré à la SEC ou le secteur de l'appli.",
                                "Un rang pour la rentabilité du capital (résultat d'exploitation ÷ fonds de roulement d'exploitation et immobilisations "
                                "corporelles), un rang pour le rendement d'exploitation (résultat d'exploitation ÷ capitalisation, dettes comprises, trésorerie "
                                "déduite) ; les deux s'additionnent.",
@@ -83,7 +89,7 @@ INDICES = {
         'nom': 'Fundlib Redressement',
         'calcule': "Parmi les sociétés les moins chères par rapport à leurs capitaux propres, celles dont les comptes s'améliorent : un score de Joseph "
                    "Piotroski de 8 ou 9.",
-        'regles': _COMMUNES + ['Le cinquième des sociétés au cours le plus bas par rapport aux capitaux propres.',
+        'regles': _COMMUNES + [_SANS_PER, 'Le cinquième des sociétés au cours le plus bas par rapport aux capitaux propres.',
                                'Un score de Piotroski de 8 ou 9 ; un score mesuré sur 8 signaux au lieu de 9 compte tel quel.', _VENTES] + _SUIVI},
 }
 A_SAVOIR = ("Des calculs sur des comptes publiés, pas un conseil d'achat ni de vente. La liste de chaque indice n'est pas ici : seule son empreinte (SHA-256 du "
@@ -91,8 +97,8 @@ A_SAVOIR = ("Des calculs sur des comptes publiés, pas un conseil d'achat ni de 
             "l'empreinte ne garde pas un secret.")
 
 # --- Les bornes : au-delà, un fichier est abîmé ou une règle ne lit plus ce qu'elle croit lire, et rien ne s'écrit -----------------------------
-# Mesuré le 25/12/2026 : 2 133 sociétés comparées, 702 classées par Greenblatt, 10 pour Prudence et 15 pour Redressement. Avec des cours plus bas de 40 % ou
-# doublés, les comptes ne bougeant pas : 1 954 à 2 332 comparées, 664 à 744 classées, 30 à 2 pour Prudence, 13 à 16 pour Redressement.
+# Mesuré le 25/12/2026 : 2 133 sociétés comparées, 664 classées par Greenblatt, 10 pour Prudence et 12 pour Redressement. Avec des cours plus bas de 40 % ou
+# doublés, les comptes ne bougeant pas : 1 956 à 2 334 comparées, 627 à 702 classées, 30 à 2 pour Prudence, 12 à 13 pour Redressement.
 COMPAREES = (1400, 3000)     # un tiers de moins : des cours ou des comptes manquent ; un tiers de plus : des lignes sont en double, ou la taille ne trie plus
 CLASSEES = (400, 1200)
 CANDIDATES = (5, 100)        # moins de 5 : chaque société pèserait plus de 20 %, ce n'est plus un indice ; plus de 100 : un critère ne trie plus
@@ -127,10 +133,10 @@ def derniere_seance_du_mois(jour, fermes):
     return jour
 
 
-def fenetre(jour, fermes):
-    """La séance et les dix d'avant : celles dont une clôture peut servir au niveau de ce jour."""
+def fenetre(jour, fermes, n=SEANCES_MAX):
+    """La séance et les n d'avant : celles dont une clôture peut servir au niveau de ce jour."""
     jours = [jour]
-    while len(jours) <= SEANCES_MAX:
+    while len(jours) <= n:
         jours.append(px.seance_avant(jours[-1], fermes))
     return jours
 
@@ -153,9 +159,13 @@ def nombre(x):
     return x if isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) else None
 
 
-def secteur(d, symbole):
-    """Le secteur d'après le code d'activité déclaré à la SEC (societes-us.json) ; à défaut celui de la base de l'appli, qui écrit « AB.B » pour AB-B."""
-    return (d['societes']['societes'].get(symbole) or {}).get('secteur') or d['secteurs_base'].get(symbole) or d['secteurs_base'].get(symbole.replace('-', '.'))
+def secteurs(d, symbole):
+    """(le secteur d'après le code d'activité déclaré à la SEC, celui de la base livrée avec l'appli) ; None quand il n'y est pas.
+
+    Le premier est dans societes-us.json, refait par un robot. Le second dans indice/secteurs-base.tsv, copie du catalogue de l'appli, qui écrit « AB.B » pour AB-B :
+    aucun robot ne la refait, elle se compare au catalogue avant chaque liste."""
+    base = d['secteurs_base']
+    return (d['societes']['societes'].get(symbole) or {}).get('secteur') or None, base.get(symbole) or base.get(symbole.replace('-', '.'))
 
 
 def societe(d, jour, symbole, v):
@@ -182,12 +192,11 @@ def societe(d, jour, symbole, v):
     p_cp = cap / m['cp_m'] if m['cp_m'] is not None and m['cp_m'] > 0 else None
     valeur = cap + m['dette_fin_m'] - m['treso_m'] if m['dette_fin_m'] is not None and m['treso_m'] is not None else None
     a_relire = []
-    if per is None and m['net_m'] is not None and m['net_m'] > 0:
-        a_relire.append('bénéfice sans PER : le robot des clôtures doute du lien entre ce cours et ces comptes (scission, activité vendue, bénéfice de '
-                        'quelques centimes…)')
+    if per is None and m['net_m'] is None:
+        a_relire.append('ni bénéfice ni PER connus')
     if per is not None and c['exercice'] != comptes['fin_exercice']:
         a_relire.append("PER d'un autre exercice que les comptes")
-    return {'symbole': symbole, 'nom': v['nom'], 'cik': v['cik'], 'secteur': secteur(d, symbole), 'cours': c['cours'], 'date_cours': c['date'],
+    return {'symbole': symbole, 'nom': v['nom'], 'cik': v['cik'], 'secteurs': secteurs(d, symbole), 'cours': c['cours'], 'date_cours': c['date'],
             'capitalisation_m': cap, 'per': per, 'fin_exercice': comptes['fin_exercice'], **m, 'p_cp': p_cp,
             'per_pcp': per * p_cp if per is not None and per > 0 and p_cp is not None else None,
             'rendement_ebit': m['ebit_m'] / valeur if m['ebit_m'] is not None and valeur is not None and valeur > 0 else None, 'a_relire': a_relire}
@@ -225,6 +234,13 @@ def passe(valeur, sens, seuil):
     return valeur is not None and (valeur + TOLERANCE >= seuil if sens == 'min' else valeur - TOLERANCE <= seuil)
 
 
+def lien_sur(x):
+    """Faux pour une société bénéficiaire sans PER : le robot des clôtures le laisse vide quand il doute que ce cours et ces comptes aillent ensemble (scission,
+    grande activité vendue, division d'actions), et parfois pour une raison sans rapport (quelques centimes de bénéfice par action). Une perte n'a jamais de
+    PER : son absence n'y dit rien."""
+    return x['per'] is not None or not (x['net_m'] or 0) > 0
+
+
 def trente(candidates):
     """Trente au plus : les plus grandes par ventes. S'il faut choisir, une société sans chiffre d'affaires est écartée."""
     if len(candidates) > TAILLE:
@@ -247,17 +263,22 @@ def rangs(lignes, mesure):
 
 
 def rentabilite(lignes):
-    classees = [x for x in lignes if x['secteur'] and x['secteur'] not in SECTEURS_EXCLUS and (x['roc_greenblatt'] or 0) > 0 and (x['rendement_ebit'] or 0) > 0]
+    sures = [x for x in lignes if lien_sur(x)]
+    classees = [x for x in sures if any(x['secteurs']) and not SECTEURS_EXCLUS & set(x['secteurs'])
+                and (x['roc_greenblatt'] or 0) > 0 and (x['rendement_ebit'] or 0) > 0]
     a, b = rangs(classees, 'roc_greenblatt'), rangs(classees, 'rendement_ebit')
     classees = [{**x, 'rang_rentabilite': a[x['symbole']], 'rang_rendement': b[x['symbole']], 'total_des_rangs': a[x['symbole']] + b[x['symbole']]} for x in classees]
-    return {'classees': len(classees), 'societes': sorted(classees, key=lambda x: (x['total_des_rangs'], *par_ventes(x)))[:TAILLE]}
+    return {'beneficiaires_sans_per': len(lignes) - len(sures), 'classees': len(classees),
+            'societes': sorted(classees, key=lambda x: (x['total_des_rangs'], *par_ventes(x)))[:TAILLE]}
 
 
 def redressement(lignes):
-    comparees = sorted((x for x in lignes if x['p_cp'] is not None), key=lambda x: (x['p_cp'], *par_ventes(x)))
+    sures = [x for x in lignes if lien_sur(x)]
+    comparees = sorted((x for x in sures if x['p_cp'] is not None), key=lambda x: (x['p_cp'], *par_ventes(x)))
     moins_cheres = comparees[:len(comparees) // PART_MOINS_CHERE]
     candidates = [x for x in moins_cheres if passe(x['piotroski'], 'min', PIOTROSKI_MIN)]
-    return {'comparees': len(comparees), 'moins_cheres': len(moins_cheres), 'candidates': len(candidates), 'societes': trente(candidates)}
+    return {'beneficiaires_sans_per': len(lignes) - len(sures), 'comparees': len(comparees), 'moins_cheres': len(moins_cheres), 'candidates': len(candidates),
+            'societes': trente(candidates)}
 
 
 def choisir(d, jour):
@@ -345,29 +366,96 @@ def figer(choix, dossier, essai=False, aujourdhui=None, cle=lambda: secrets.toke
     return {code: (chemin, empreinte(octets)) for code, (chemin, octets) in listes.items()}
 
 
-_CLES_PUBLIQUES = set('a_savoir methode programme indices code nom calcule regles depart base listes date clotures de a societes empreinte'.split())
+FORMAT = 1  # du fichier public, pour l'appli : il change si une colonne ou une clé change de nom ou de sens
+COLONNES = ['date', 'niveau', 'societes', 'cloturesAnciennes']  # une ligne de « niveaux », dans chaque indice
+_CLES_PUBLIQUES = set('format a_savoir methode programme colonnes indices code nom calcule regles depart base listes date clotures de a societes empreinte niveaux '
+                      'mois_sans_niveau'.split())
+_TEXTE_PUBLIC = re.compile(r'\d{4}-\d\d(-\d\d)?|[0-9a-f]{64}')  # un mois, un jour, une empreinte
 
 
 def controler_public(publie):
     """Refuse tout ce qui n'est pas prévu : dans le fichier public, un texte est une phrase fixe de ce programme, une date ou une empreinte."""
-    fixes = {A_SAVOIR, METHODE, PROGRAMME, *INDICES} | {t for i in INDICES.values() for t in (i['nom'], i['calcule'], *i['regles'])}
+    fixes = {A_SAVOIR, METHODE, PROGRAMME, *INDICES, *COLONNES} | {t for i in INDICES.values() for t in (i['nom'], i['calcule'], *i['regles'])}
     def permis(x):
         if isinstance(x, dict):
             return set(x) <= _CLES_PUBLIQUES and all(map(permis, x.values()))
         if isinstance(x, list):
             return all(map(permis, x))
-        return isinstance(x, int) or isinstance(x, str) and (x in fixes or bool(re.fullmatch(r'\d{4}-\d\d-\d\d|[0-9a-f]{64}', x)))
+        return x in fixes or bool(_TEXTE_PUBLIC.fullmatch(x)) if isinstance(x, str) else nombre(x) is not None
     if not permis(publie):
         raise Refus('le fichier public contiendrait autre chose que des règles, des nombres, des dates et des empreintes')
 
 
-def publier(dossier, jour, sortie=SORTIE):
-    """Ajoute à indices-methodes.json l'empreinte des trois listes de ce jour. Ce qui est publié ne se réécrit jamais."""
-    publie = {'indices': []}
-    if os.path.exists(sortie):
+def mois_entre(de, a):
+    """Les mois (AAAA-MM) après `de`, jusqu'à `a` compris."""
+    n = lambda mois: int(mois[:4]) * 12 + int(mois[5:7]) - 1
+    return [f'{x // 12}-{x % 12 + 1:02}' for x in range(n(de) + 1, n(a) + 1)]
+
+
+def controler_fichier(publie):
+    """Relit indices-methodes.json en entier : la forme, les règles, l'ordre des dates, le 100 du départ, chaque mois publié ou dit sans niveau."""
+    def exiger(vrai, quoi):
+        if not vrai:
+            raise Refus(f'indices-methodes.json : {quoi}')
+    entier = lambda x: isinstance(x, int) and not isinstance(x, bool)
+    croissantes = lambda dates: dates == sorted(set(dates))
+    try:
+        exiger(publie['format'] == FORMAT and publie['colonnes'] == COLONNES, 'un autre format que celui de ce programme')
+        exiger([i['code'] for i in publie['indices']] == list(INDICES), 'les trois indices n\'y sont pas')
+        for i in publie['indices']:
+            textes = INDICES[i['code']]
+            nom = textes['nom']
+            exiger(all(i[c] == textes[c] for c in textes), f'{nom}, les règles publiées ne sont plus celles du programme ; une nouvelle idée est un nouvel indice')
+            dates = [l['date'] for l in i['listes']]
+            exiger(dates and croissantes(dates) and dates[0] == i['depart'] and i['base'] == BASE, f'{nom}, listes en désordre ou départ changé')
+            exiger(all(re.fullmatch('[0-9a-f]{64}', l['empreinte']) and entier(l['societes']) and 0 < l['societes'] <= TAILLE for l in i['listes']),
+                   f'{nom}, liste illisible')
+            lignes, sans = i['niveaux'], i['mois_sans_niveau']
+            for jour, n, societes, anciennes in lignes:
+                exiger(date.fromisoformat(jour) and nombre(n) and n > 0 and entier(societes) and 0 < societes <= TAILLE and entier(anciennes)
+                       and 0 <= anciennes <= societes, f'{nom}, ligne illisible au {jour}')
+            exiger(not lignes and not sans or lignes[0][:2] == [i['depart'], BASE], f'{nom}, la série ne part pas de {BASE} au départ')
+            mois = [l[0][:7] for l in lignes]
+            exiger(croissantes(mois) and croissantes(sans), f'{nom}, mois en désordre ou en double')
+            exiger(not lignes or sorted(mois[1:] + sans) == mois_entre(mois[0], mois[-1]), f'{nom}, un mois manque sans être dit, ou est dit deux fois')
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError) as e:
+        raise Refus(f'indices-methodes.json : illisible ({type(e).__name__})') from e
+    controler_public(publie)
+
+
+def lire_publie(sortie):
+    try:
         with open(sortie, encoding='utf-8') as f:
             publie = json.load(f)
-    avant, indices = {i['code']: i for i in publie['indices']}, []
+    except FileNotFoundError as e:
+        raise Refus(f'{os.path.basename(sortie)} est absent : publier les listes d\'abord') from e
+    except ValueError as e:
+        raise Refus(f'{os.path.basename(sortie)} : illisible') from e
+    controler_fichier(publie)
+    return publie
+
+
+def ecrire_publie(publie, sortie):
+    """Écrit le fichier entier à côté, le relit, puis le met à la place de l'ancien : jamais un fichier abîmé ou à moitié écrit. Un niveau par ligne."""
+    controler_fichier(publie)
+    texte = json.dumps(publie, ensure_ascii=False, indent=1) + '\n'
+    texte = re.sub(r'\[\s+("\d{4}-\d\d-\d\d"),\s+([\d.]+),\s+(\d+),\s+(\d+)\s+\]', r'[\1, \2, \3, \4]', texte)
+    brouillon = f'{sortie}.tmp'
+    with open(brouillon, 'w', encoding='utf-8') as f:
+        f.write(texte)
+    try:
+        if lire_publie(brouillon) != publie:
+            raise Refus('le fichier relu n\'est pas celui qui devait être écrit')
+        os.replace(brouillon, sortie)
+    finally:
+        if os.path.exists(brouillon):
+            os.remove(brouillon)
+
+
+def publier(dossier, jour, sortie=SORTIE):
+    """Ajoute à indices-methodes.json l'empreinte des trois listes de ce jour. Ce qui est publié ne se réécrit jamais."""
+    avant = {i['code']: i for i in lire_publie(sortie)['indices']} if os.path.exists(sortie) else {}
+    indices = []
     for code, textes in INDICES.items():
         chemin = os.path.join(dossier, nom_de_liste(code, jour))
         if not os.path.exists(chemin):
@@ -379,18 +467,14 @@ def publier(dossier, jour, sortie=SORTIE):
             raise Refus('un essai ne se publie pas')
         if (liste['indice'], liste['date']) != (code, jour.isoformat()):
             raise Refus(f'{os.path.basename(chemin)} est la liste {liste["indice"]} du {liste["date"]}')
-        i = avant.get(code, {'code': code, **textes, 'depart': liste['depart'], 'base': BASE, 'listes': []})
-        if any(i[c] != textes[c] for c in textes):
-            raise Refus(f'{textes["nom"]} : les règles publiées ne sont plus celles du programme ; une nouvelle idée est un nouvel indice')
+        i = avant.get(code, {'code': code, **textes, 'depart': liste['depart'], 'base': BASE, 'listes': [], 'niveaux': [], 'mois_sans_niveau': []})
         neuve = {'date': liste['date'], 'clotures': liste['clotures'], 'societes': len(liste['societes']), 'empreinte': empreinte(octets)}
         deja = next((l for l in i['listes'] if l['date'] == neuve['date']), None)
         if deja and deja != neuve:
             raise Refus(f'{textes["nom"]} : une autre empreinte est déjà publiée pour le {neuve["date"]}')
         indices.append({**i, 'listes': i['listes'] + ([] if deja else [neuve])})
-    publie = {'a_savoir': A_SAVOIR, 'methode': METHODE, 'programme': PROGRAMME, 'indices': indices}
-    controler_public(publie)
-    with open(sortie, 'w', encoding='utf-8') as f:
-        f.write(json.dumps(publie, ensure_ascii=False, indent=1) + '\n')
+    publie = {'format': FORMAT, 'a_savoir': A_SAVOIR, 'methode': METHODE, 'programme': PROGRAMME, 'colonnes': COLONNES, 'indices': indices}
+    ecrire_publie(publie, sortie)
     return publie
 
 
@@ -414,16 +498,17 @@ def fichier_de(seance, fermes):
     return f'cnsfails{jour:%Y%m}{"a" if jour.day <= 15 else "b"}'
 
 
-def lire_clotures(dossier, liste, seance, fermes):
-    """{symbole de la SEC: [px.Cloture]} depuis les clôtures qui ont servi à la liste. Les fichiers des deux fenêtres (le départ, la séance) sont exigés :
-    sans eux, chaque titre prendrait une clôture d'avant sans que rien ne le dise. Un autre fichier peut manquer : un saut se voit quand même."""
-    exiges = {fichier_de(j, fermes) for jour in (date.fromisoformat(liste['depart']), seance) for j in fenetre(jour, fermes)}
-    jour, noms = date.fromisoformat(min(x['date_cours'] for x in liste['societes'])), set(exiges)
+def lire_clotures(dossier, liste, seance, fermes, non_publies=()):
+    """{symbole de la SEC: [px.Cloture]} depuis les clôtures qui ont servi à la liste. Tous les fichiers sont exigés : un fichier oublié donnerait un autre niveau
+    sans que rien ne le dise. Un fichier que la SEC n'a pas publié (`non_publies`) peut manquer, sauf ceux des dix séances qui finissent au départ ou à la
+    séance du niveau."""
+    proches = {fichier_de(j, fermes) for jour in (date.fromisoformat(liste['depart']), seance) for j in fenetre(jour, fermes, SEANCES_ANCIENNE)}
+    jour, noms = date.fromisoformat(min(x['date_cours'] for x in liste['societes'])), set(proches)
     while jour <= seance:
         noms.add(fichier_de(jour, fermes))
         jour += timedelta(days=1)
     chemins = {n: os.path.join(dossier, f'{n}.zip') for n in sorted(noms)}
-    absents = [n for n in sorted(exiges) if not os.path.exists(chemins[n])]
+    absents = [n for n, c in chemins.items() if not os.path.exists(c) and (n in proches or n not in non_publies)]
     if absents:
         raise Refus(f'{", ".join(absents)} : fichier absent, ou pas encore publié par la SEC')
     try:
@@ -516,7 +601,7 @@ def niveau(liste, series, seance, fermes, evenements=(), rapports=lambda cik: {}
                         '(sortie à inscrire)')
         return c
 
-    titres, refus, anciennes = {}, [], {}
+    titres, refus, ages = {}, [], {}
     for x in liste['societes']:
         s = x['symbole']
         if sorties.get(s, '9999') <= liste['depart']:
@@ -525,7 +610,7 @@ def niveau(liste, series, seance, fermes, evenements=(), rapports=lambda cik: {}
         try:
             premiere = recente(serie, depart)
             if s not in sorties and (derniere := recente(serie, seance)).seance != seance.isoformat():
-                anciennes[s] = [j.isoformat() for j in fenetre(seance, fermes)].index(derniere.seance)
+                ages[s] = [j.isoformat() for j in fenetre(seance, fermes)].index(derniere.seance)
             titres[s] = (serie, premiere, suivre(x, serie, premiere, sorties.get(s, seance.isoformat()), evenements, rapports))
         except Refus as e:
             refus.append(f'{s} : {e}')
@@ -549,8 +634,42 @@ def niveau(liste, series, seance, fermes, evenements=(), rapports=lambda cik: {}
     valeurs = {s: gonflees * valeur(s, seance.isoformat()) for s in sorted(restent)}
     total = sum(valeurs.values())
     return {'indice': liste['indice'], 'seance': seance.isoformat(), 'niveau': round(base * total / len(titres), 4), 'societes': len(restent),
-            'poids': {s: v / total for s, v in valeurs.items()}, 'anciennes': anciennes, 'sorties': sorted(set(sorties) & {x['symbole'] for x in liste['societes']}),
+            'clotures_anciennes': sum(n > SEANCES_ANCIENNE for n in ages.values()), 'ages': ages, 'poids': {s: v / total for s, v in valeurs.items()},
+            'sorties': sorted(set(sorties) & {x['symbole'] for x in liste['societes']}),
             'divisions': {s: math.prod(k for _, k in d) for s, (_, _, d) in sorted(titres.items()) if d}}
+
+
+def inscrire(octets, publie, seance, calculer, sans_niveau=()):
+    """Le fichier public avec une ligne de plus pour un indice. octets : le fichier exact de la liste en vigueur ; calculer(liste, base) : son niveau (niveau).
+
+    Une date publiée ne se réécrit pas, rien ne s'ajoute avant la dernière, et un mois sauté se dit (`sans_niveau`) : il reste alors sans niveau pour toujours."""
+    liste, jour = json.loads(octets), seance.isoformat()
+    i = next((i for i in publie['indices'] if i['code'] == liste.get('indice')), None)
+    if i is None:
+        raise Refus(f'indice inconnu : {liste.get("indice")}')
+    lignes = i['niveaux']
+    connus = {l[0]: l[1] for l in lignes}
+    if jour in connus:
+        raise Refus(f'{i["nom"]} : un niveau est déjà publié pour le {jour}, il ne se réécrit pas')
+    if lignes and jour < lignes[-1][0]:
+        raise Refus(f'{i["nom"]} : le {jour} est avant le dernier niveau publié ({lignes[-1][0]})')
+    if not lignes and jour != i['depart']:
+        raise Refus(f'{i["nom"]} : le premier niveau est celui du départ ({i["depart"]})')
+    # le jour où une liste en remplace une autre se calcule encore avec l'ancienne ; la nouvelle part du niveau atteint ce jour-là
+    en_vigueur = [l for l in i['listes'] if l['date'] < jour or l['date'] == i['depart']][-1]
+    if empreinte(octets) != en_vigueur['empreinte']:
+        raise Refus(f'{i["nom"]} : ce fichier n\'est pas la liste en vigueur le {jour} (celle du {en_vigueur["date"]}, à l\'octet près)')
+    sautes = mois_entre(lignes[-1][0], jour)[:-1] if lignes else []
+    if sorted(sans_niveau) != sautes:
+        raise Refus(f'{i["nom"]} : ' + (f'aucun niveau pour {", ".join(sautes)} ; les publier d\'abord, ou le dire (--sans-niveau, une fois par mois sauté)' if sautes
+                                       else 'aucun mois n\'est sauté'))
+    base = BASE if en_vigueur['date'] == i['depart'] else connus.get(en_vigueur['date'])
+    if base is None:
+        raise Refus(f'{i["nom"]} : la liste part du niveau du {en_vigueur["date"]}, qui n\'est pas publié')
+    r = calculer(liste, base)
+    ligne = [jour, r['niveau'], r['societes'], r['clotures_anciennes']]
+    plus = {**i, 'niveaux': lignes + [ligne], 'mois_sans_niveau': i['mois_sans_niveau'] + sautes}
+    return {**publie, 'indices': [plus if x is i else x for x in publie['indices']]}
 
 
 def lecteur_de_rapports(archive):
@@ -583,13 +702,19 @@ def arguments():
     p = c.add_parser('verifier')
     p.add_argument('liste')
     p.add_argument('--publie', default=SORTIE)
-    p = c.add_parser('niveau')
-    p.add_argument('liste')
-    p.add_argument('--seance', type=date.fromisoformat, required=True, help='la dernière séance d\'un mois')
-    p.add_argument('--clotures', required=True, metavar='DOSSIER', help='les fichiers « Fails-to-Deliver » de la SEC')
-    p.add_argument('--evenements', help='les sorties, divisions et mouvements relus (JSON)')
-    p.add_argument('--faits', help='companyfacts.zip, pour lire une division dans les rapports')
-    p.add_argument('--base', type=float, default=BASE, help='le niveau atteint au départ de cette liste, à partir de la deuxième année')
+    for nom in ('niveau', 'inscrire'):
+        p = c.add_parser(nom)
+        p.add_argument('liste')
+        p.add_argument('--seance', type=date.fromisoformat, required=True, help='la dernière séance d\'un mois')
+        p.add_argument('--clotures', required=True, metavar='DOSSIER', help='les fichiers « Fails-to-Deliver » de la SEC')
+        p.add_argument('--fichier-absent', action='append', default=[], metavar='NOM', help='un fichier que la SEC n\'a pas publié (cnsfails202605a)')
+        p.add_argument('--evenements', help='les sorties, divisions et mouvements relus (JSON)')
+        p.add_argument('--faits', help='companyfacts.zip, pour lire une division dans les rapports')
+        if nom == 'niveau':
+            p.add_argument('--base', type=float, default=BASE, help='le niveau atteint au départ de cette liste, à partir de la deuxième année')
+        else:
+            p.add_argument('--sans-niveau', action='append', default=[], metavar='AAAA-MM', help='un mois sauté, qui restera sans niveau')
+            p.add_argument('--sortie', default=SORTIE)
     return a
 
 
@@ -615,12 +740,19 @@ def lancer(o):
         print(f'Oui : la liste de {trouvee[0]} du {trouvee[1]}, à l\'octet près.' if trouvee else 'Non : aucune empreinte publiée n\'est celle de ce fichier.')
         return 0 if trouvee else 1
     else:
-        with open(o.liste, encoding='utf-8') as f:
-            liste = json.load(f)
-        fermes = px.fermetures()
-        r = niveau(liste, lire_clotures(o.clotures, liste, o.seance, fermes), o.seance, fermes, lire_evenements(o.evenements, liste) if o.evenements else (),
-                   lecteur_de_rapports(o.faits), o.base)
-        print(json.dumps(r, ensure_ascii=False, indent=1))
+        with open(o.liste, 'rb') as f:
+            octets = f.read()
+        def calculer(liste, base):
+            fermes = px.fermetures()
+            return niveau(liste, lire_clotures(o.clotures, liste, o.seance, fermes, o.fichier_absent), o.seance, fermes,
+                          lire_evenements(o.evenements, liste) if o.evenements else (), lecteur_de_rapports(o.faits), base)
+        if o.commande == 'niveau':
+            print(json.dumps(calculer(json.loads(octets), o.base), ensure_ascii=False, indent=1))
+        else:
+            publie = inscrire(octets, lire_publie(o.sortie), o.seance, calculer, o.sans_niveau)
+            ecrire_publie(publie, o.sortie)
+            i = next(i for i in publie['indices'] if i['code'] == json.loads(octets)['indice'])
+            print(f"{i['nom']} : " + ', '.join(f'{c} {v}' for c, v in zip(COLONNES, i['niveaux'][-1])))
     return 0
 
 
