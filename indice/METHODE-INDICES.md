@@ -25,7 +25,8 @@ Ce sont leurs critères résumés et adaptés à nos données, pas leur travail 
 - Une seule ligne par société, même si elle a plusieurs catégories d'actions : celle que la SEC cite en premier. Si une société en avait quand
   même deux, la plus grande capitalisation resterait, puis le premier symbole par ordre alphabétique.
 
-**Une donnée qui manque écarte la société.** Rien n'est supposé.
+**Une donnée qui manque écarte la société.** Rien n'est supposé. C'est beaucoup de sociétés : le 25 décembre 2026, 2 133 étaient comparées et près de 1 200
+ne l'étaient pas faute d'une capitalisation sûre, dont Berkshire Hathaway, Tesla et Visa. Ces indices ne couvrent donc pas toute la bourse américaine.
 
 ## Les règles de chacun
 
