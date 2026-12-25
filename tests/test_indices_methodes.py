@@ -440,7 +440,7 @@ def test_publier_ni_liste_ni_cle_ni_symbole(tmp_path):
     im.publier(tmp_path / 'prive', JOUR, sortie)
     texte = sortie.read_text()
     p = json.loads(texte)
-    assert p['format'] == 1 and p['colonnes'] == ['date', 'niveau', 'societes', 'cloturesAnciennes', 'evenements', 'empreinteEvenements'] and p['suivi'] == im.SUIVI
+    assert p['format'] == 1 and p['colonnes'] == ['date', 'niveau', 'correction', 'societes', 'cloturesAnciennes', 'evenements', 'empreinteEvenements'] and p['suivi'] == im.SUIVI
     assert [i['nom'] for i in p['indices']] == ['Fundlib Prudence', 'Fundlib Rentabilité', 'Fundlib Redressement']
     assert "sans celui des vingt ans de dividendes" in p['indices'][0]['calcule'] and 'solide' not in texte
     for i in p['indices']:
@@ -665,6 +665,15 @@ def test_niveau_la_part_d_une_sortie_ne_porte_personne_au_dela_de_dix_pour_cent(
     assert r['niveau'] == 109 and r['non_place'] == pytest.approx(10 / 109) and r['societes'] == 9
 
 
+def test_niveau_le_plafond_se_mesure_sur_tout_l_indice_argent_non_place_compris():
+    """Cinq sociétés à 10 %, la moitié n'est pas placée. L'une perd la moitié, une autre sort : 10 % de tout l'indice (95), et non des seules parts placées (45)."""
+    series = {'AAA': suite((DECEMBRE, 20), ('2027-01-13', 20)), 'BAS': suite((DECEMBRE, 20), ('2027-01-12', 15), ('2027-01-13', 10.6), ('2027-01-14', 10), (JANVIER, 10)),
+              **plates(noms=['P0', 'P1', 'P2'])}
+    r = niveau(liste('AAA', 'BAS', 'P0', 'P1', 'P2'), series, evenements=[ev('sortie', '2027-01-15')])
+    assert r['niveau'] == 95 and r['poids'] == {'BAS': pytest.approx(9.5 / 95), **{s: pytest.approx(10 / 95) for s in ('P0', 'P1', 'P2')}}
+    assert r['non_place'] == pytest.approx(55.5 / 95)
+
+
 @pytest.mark.parametrize('montant, valeurs, recu', [
     (6.0, {'A': 5.0, 'B': 5.0}, {'A': 3.0, 'B': 3.0}),
     (6.0, {'A': 8.0, 'B': 2.0}, {'A': 2.0, 'B': 4.0}),            # 4,8 et 1,2 au prorata ; A s'arrête au plafond, B prend la suite
@@ -788,6 +797,13 @@ def test_niveau_scission_le_jour_d_un_regroupement():
     assert r['niveau'] == 100.5 and r['evenements'] == 2
 
 
+def test_niveau_scission_une_cloture_aberrante_de_la_nouvelle_societe_ne_compte_pas():
+    """FILLE se négocie avant même d'être distribuée ; le jour de la scission, la SEC écrit 2 au lieu de 20."""
+    series = {'AAA': suite((DECEMBRE, 20), ('2027-01-12', 21), ('2027-01-13', 11), (JANVIER, 11)),
+              'FILLE': neuve(('2027-01-12', 20), ('2027-01-13', 2), ('2027-01-14', 20), (JANVIER, 20))}
+    assert niveau(liste('AAA'), series, evenements=[ev('scission', '2027-01-13', rapport=0.5, nouveau='FILLE')])['niveau'] == 100.5
+
+
 # --- Le symbole et le nombre d'actions -----------------------------------------------------------------------------------------
 
 def test_niveau_changement_de_symbole():
@@ -801,6 +817,15 @@ def test_niveau_changement_de_symbole():
     assert niveau(liste('AAA'), encore, evenements=[ev('symbole', '2027-01-20', nouveau='TROIS'), e])['niveau'] == 101
     with pytest.raises(im.Refus, match='AAA.*nouveau symbole'):
         niveau(liste('AAA'), {'AAA': suite((DECEMBRE, 20))}, date(2027, 4, 30))
+
+
+def test_niveau_le_jour_du_changement_de_symbole_est_au_nouveau():
+    """Ce jour-là, l'ancien symbole peut encore avoir une ligne, ou être déjà à une autre société."""
+    e = ev('symbole', JANVIER, nouveau='NEUF')
+    series = {'AAA': suite((DECEMBRE, 20), ('2027-01-28', 21), (JANVIER, 24)), 'NEUF': neuve(('2027-01-28', 25), (JANVIER, 22))}
+    r = niveau(liste('AAA'), series, evenements=[e])
+    assert r['niveau'] == 101 and r['ages'] == {}
+    assert niveau(liste('AAA'), {**series, 'NEUF': []}, evenements=[e])['ages'] == {'AAA': 1}  # la veille, sous l'ancien
 
 
 def test_niveau_le_symbole_change_de_porteur():
@@ -843,8 +868,12 @@ def test_deux_sauts_depuis_le_dernier_rapport():
         niveau(liste('AAA'), series, rapports=lambda cik: rapports(2))
 
 
-def controler(lus, evenements=(), seance=date(2027, 2, 26), symboles=None):
-    im.controler_les_societes(liste('AAA'), list(evenements), seance, lambda cik: lus, symboles or {})
+def controler(lus, evenements=(), seance=date(2027, 2, 26), symboles=None, societe=None, **autres):
+    """lus : les rapports de la société, ou {numéro: ses rapports} quand elle en change."""
+    l = liste('AAA')
+    l['societes'][0].update(societe or {})
+    par_numero = lus if all(isinstance(k, int) for k in lus) and lus else {1000: lus}
+    im.controler_les_societes(l, list(evenements), seance, lambda cik: par_numero.get(cik, {}), {1000: (1000, ['AAA'])} if symboles is None else symboles, **autres)
 
 
 @pytest.mark.parametrize('garde', [True, False])
@@ -873,12 +902,83 @@ def test_le_nombre_d_actions_et_les_evenements():
 
 
 def test_un_nouveau_symbole_a_la_sec_doit_etre_inscrit():
-    for symboles in ({1000: ['AAA', 'AAA-B']}, {1000: ['BBB', 'AAA']}, {}):
+    for symboles in ({1000: (1000, ['AAA', 'AAA-B'])}, {1000: (1000, ['BBB', 'AAA'])}, {}):
         controler(rapports(1), symboles=symboles)
+    neuf = {1000: (1000, ['NEUF'])}
     with pytest.raises(im.Refus, match='AAA.*maintenant sous NEUF'):
-        controler(rapports(1), symboles={1000: ['NEUF']})
-    controler(rapports(1), [ev('symbole', '2027-03-02', nouveau='NEUF')], symboles={1000: ['NEUF']})  # après la séance : inscrit, il ne sert pas encore
-    controler(rapports(1), [ev('sortie', '2027-01-13')], symboles={1000: ['NEUF']})
+        controler(rapports(1), symboles=neuf)
+    controler(rapports(1), [ev('symbole', '2027-03-02', nouveau='NEUF')], symboles=neuf)  # après la séance : inscrit, il ne sert pas encore
+    controler(rapports(1), [ev('sortie', '2027-01-13')], symboles=neuf)
+    controler(rapports(1), symboles=neuf, annuaire=False)  # une liste remplacée depuis longtemps : ce qui change aujourd'hui ne la concerne plus
+
+
+ANCIEN = {n: r for n, r in rapports(1).items() if n != 'b'}
+# Enviri, juin 2026 : 82,7 millions d'actions sous l'ancien numéro, 28,1 sous le nouveau
+NEUFS = lambda n: {'n': rapport('2027-02-10', [(*T4_2026, n)], ('2027-02-05', n))}
+
+
+def test_un_nouveau_numero_a_la_sec_doit_etre_inscrit():
+    """ExxonMobil, Enviri et Navient en ont changé en 2026 : l'ancien numéro n'a plus de rapport ni de symbole, et tout paraîtrait calme."""
+    qui = {1000: (2000, ['AAA']), 2000: (2000, ['AAA'])}
+    with pytest.raises(im.Refus, match='AAA.*numéro 2000.*à inscrire'):
+        controler({1000: ANCIEN, 2000: NEUFS(100e6)}, symboles=qui)
+    inscrit = ev('numero', '2027-01-15', numero=2000)
+    controler({1000: ANCIEN, 2000: NEUFS(100e6)}, [inscrit], symboles=qui)
+    with pytest.raises(im.Refus, match='× 0.34'):  # le nombre d'actions se compare de l'un à l'autre
+        controler({1000: ANCIEN, 2000: NEUFS(34e6)}, [inscrit], symboles=qui)
+    with pytest.raises(im.Refus, match='maintenant sous NEUF'):  # et le symbole se lit sous le nouveau
+        controler({1000: ANCIEN, 2000: NEUFS(100e6)}, [inscrit], symboles={2000: (2000, ['NEUF'])})
+    controler({1000: ANCIEN, 2000: NEUFS(100e6)}, [ev('sortie', '2027-01-04')], symboles=qui)
+
+
+def test_chaque_numero_ne_compte_que_pour_son_temps():
+    """L'ancien numéro peut rester celui d'une filiale qui publie encore, et le nouveau avoir été celui d'une autre entreprise."""
+    filiale = {**ANCIEN, 'f': rapport('2027-02-12', [(*T4_2026, 5e6)], ('2027-02-06', 5e6))}
+    autre = {**NEUFS(100e6), 'z': rapport('2026-11-20', [(*T3_2026, 9e6)], ('2026-11-15', 9e6))}
+    controler({1000: filiale, 2000: autre}, [ev('numero', '2027-01-15', numero=2000)], symboles={})
+
+
+def test_une_societe_choisie_sous_son_nouveau_numero_garde_les_rapports_de_l_ancien():
+    """Sans eux, le premier rapport du nouveau numéro n'aurait rien à quoi se comparer."""
+    for n, change in ((100e6, False), (34e6, True)):
+        lus, elle = {1000: NEUFS(n), 900: ANCIEN}, {'ancien_cik': 900}
+        if change:
+            with pytest.raises(im.Refus, match='× 0.34'):
+                controler(lus, societe=elle)
+        else:
+            controler(lus, societe=elle)
+    filiale = {**ANCIEN, 'f': rapport('2027-02-12', [(*T4_2026, 5e6)], ('2027-02-06', 5e6))}
+    controler({1000: NEUFS(100e6), 900: filiale}, societe={'ancien_cik': 900})  # l'ancien numéro ne compte plus dès que le nouveau publie
+
+
+def test_une_division_se_lit_d_un_numero_a_l_autre():
+    trois = rapports(2)
+    lus = {1000: {n: trois[n] for n in 'xa'}, 2000: {'b': trois['b']}}
+    with pytest.raises(im.Refus, match='division, 2 action'):
+        niveau(liste('AAA'), SAUT, evenements=[ev('numero', '2027-01-25', numero=2000)], rapports=lus.get)
+
+
+@pytest.mark.parametrize('jours, regarde', [(0, True), (200, True), (201, False)])
+def test_une_liste_remplacee_ne_suit_plus_l_annuaire_apres_deux_cents_jours(monkeypatch, jours, regarde):
+    vus = []
+    for nom, f in (('lecteur_de_rapports', lambda *a: None), ('symboles_actuels', dict), ('lire_clotures', lambda *a: ({}, [])), ('niveau', lambda *a: {'niveau': 100}),
+                   ('controler_les_societes', lambda *a, annuaire: vus.append(annuaire))):
+        monkeypatch.setattr(im, nom, f)
+    im.calculateur('sec', 'faits.zip', FIN + timedelta(days=jours))(liste('AAA'), [], FIN, 100)
+    assert vus == [regarde]
+
+
+def test_une_societe_dont_les_rapports_s_arretent_est_a_lire():
+    """Le lien entre deux numéros n'est pas toujours connu ; un silence se voit toujours."""
+    mars, avril = date(2027, 3, 31), date(2027, 4, 30)
+    controler(ANCIEN, seance=mars)  # 146 jours depuis le 5 novembre : un rapport annuel peut encore venir
+    with pytest.raises(im.Refus, match='AAA.*dernier rapport.*2026-11-05'):
+        controler(ANCIEN, seance=avril)
+    controler(ANCIEN, [ev('relu', '2027-04-20')], seance=avril)         # lu : elle est en retard
+    controler(ANCIEN, [ev('sortie', '2027-03-15')], seance=avril)       # partie : son dernier rapport n'était pas vieux ce jour-là
+    with pytest.raises(im.Refus, match='dernier rapport'):
+        controler(ANCIEN, [ev('relu', '2026-11-20')], seance=avril)     # lu il y a trop longtemps
+    controler({**ANCIEN, 'k': rapport('2027-05-10', [], None, '10-K')}, seance=avril)  # il est arrivé depuis
 
 
 def test_niveau_la_cloture_de_la_liste_doit_se_retrouver():
@@ -926,10 +1026,10 @@ def test_trois_mois_apres():
     assert [im.trois_mois_apres(date.fromisoformat(j)).isoformat() for j in ('2026-12-31', '2026-11-30', '2027-01-29')] == ['2027-03-31', '2027-02-28', '2027-04-29']
 
 
-def ecrire_fichiers(dossier, sauf=()):
+def ecrire_fichiers(dossier, sauf=(), dernier=date(2027, 2, 26)):
     """De vrais fichiers de la SEC en petit : une ligne par clôture, datée du jour de livraison ; AAA à 20, puis 22 à partir du 29 janvier ; FILLE cote le 17 février."""
     lignes = {}
-    jour, dernier = date(2026, 11, 16), date(2027, 2, 26)
+    jour = date(2026, 11, 16)
     while jour < dernier:
         if jour.weekday() < 5 and jour.isoformat() not in FERMES[0]:
             nom, seance = f'cnsfails{jour:%Y%m}{"a" if jour.day <= 15 else "b"}', px.seance_avant(jour, FERMES)
@@ -967,10 +1067,10 @@ def commande(tmp_path):
         dossier = tmp_path / f'sec{len(list(tmp_path.iterdir()))}'
         ecrire_fichiers(dossier, sauf)
         ecrire_archive(tmp_path / 'faits.zip', k)
-        (tmp_path / 'liste.json').write_text(json.dumps(liste('AAA')))
-        (tmp_path / 'e.json').write_bytes(evenements(*evs))
-        return im.main(['niveau', str(tmp_path / 'liste.json'), '--seance', seance, '--clotures', str(dossier), '--faits', str(tmp_path / 'faits.zip'),
-                        '--evenements', str(tmp_path / 'e.json'), *autres])
+        (tmp_path / 'prive').mkdir(exist_ok=True)
+        (tmp_path / 'prive' / 'prudence-2026-12-31.json').write_text(json.dumps(liste('AAA')))
+        (tmp_path / 'prive' / 'prudence-2026-12-31-evenements.json').write_bytes(evenements(*evs))
+        return im.main(['niveau', str(tmp_path / 'prive'), 'prudence', '--seance', seance, '--clotures', str(dossier), '--faits', str(tmp_path / 'faits.zip'), *autres])
     return lancer
 
 
@@ -1013,15 +1113,17 @@ def test_un_fichier_absent_s_attend_trois_mois_puis_on_fait_sans(commande, capsy
     assert r['clotures_anciennes'] == int(de_la_seance) and r['niveau'] == (100 if de_la_seance else 101)
 
 
-def test_le_fichier_des_evenements_est_obligatoire(tmp_path):
-    for nom in ('niveau', 'inscrire'):
-        with pytest.raises(SystemExit):
-            im.main([nom, 'l.json', '--seance', JANVIER, '--clotures', 'x', '--faits', 'y'])
+def test_le_fichier_des_evenements_est_obligatoire(commande, tmp_path, capsys):
+    assert commande(JANVIER) == 0
+    for nom, mot in (('prudence-2026-12-31-evenements.json', 'événements'), ('prudence-2026-12-31.json', 'aucune liste')):
+        os.remove(tmp_path / 'prive' / nom)
+        assert im.main(['niveau', str(tmp_path / 'prive'), 'prudence', '--seance', JANVIER, '--clotures', 'x', '--faits', 'y']) == 1 and mot in capsys.readouterr().out
 
 
 @pytest.mark.parametrize('champs, mot', [({'cik': 77}, '77'), ({'type': 'rachat'}, 'type'), ({'date': '15/01/2027'}, 'date'), ({'date': '2027-02-30'}, 'date'), ({'source': ' '}, 'source'),
                                          ({'type': 'division'}, 'rapport'), ({'type': 'division', 'rapport': 1}, 'rapport'), ({'type': 'division', 'rapport': -2}, 'rapport'),
-                                         ({'type': 'symbole'}, 'nouveau'), ({'type': 'scission', 'rapport': 1}, 'nouveau'), ({'type': 'scission', 'nouveau': 'X'}, 'rapport')])
+                                         ({'type': 'symbole'}, 'nouveau'), ({'type': 'numero'}, 'numéro'), ({'type': 'numero', 'numero': 1000}, 'numéro'),
+                                         ({'type': 'numero', 'numero': 'NEUF'}, 'numéro'), ({'type': 'scission', 'rapport': 1}, 'nouveau'), ({'type': 'scission', 'nouveau': 'X'}, 'rapport')])
 def test_evenements_mal_ecrits(champs, mot):
     with pytest.raises(im.Refus, match=mot):
         im.lire_evenements(evenements({**ev('sortie', '2027-01-15'), **champs}), liste('AAA'))
@@ -1049,15 +1151,23 @@ def publie(tmp_path):
         return f.read(), sortie
 
 
-def inscrire(octets, sortie, jour, valeur=100, societes=8, anciennes=1, n_evenements=0, sans_niveau=()):
-    """Avec un niveau tout fait, qui dit de quelle base il est parti. Son fichier d'événements en a `n_evenements`."""
-    l, bases = json.loads(octets), []
-    evs = evenements(*[ev('relu', '2027-01-04', l['societes'][0]['cik'])] * n_evenements, indice=l['indice'], jour=l['date'])
-    def calculer(liste, evenements, base):
-        bases.append(base)
-        return {'niveau': valeur, 'societes': societes, 'clotures_anciennes': anciennes, 'evenements': len(evenements), 'poids': {'PRU0': 1.0}}
-    im.ecrire_publie(im.inscrire(octets, evs, im.lire_publie(sortie), jour, calculer, sans_niveau), sortie)
-    return bases[0]
+def fichier_d_evenements(octets, n):
+    """n événements, les mêmes, pour cette liste."""
+    l = json.loads(octets)
+    return evenements(*[ev('relu', '2027-01-04', l['societes'][0]['cik'])] * n, indice=l['indice'], jour=l['date'])
+
+
+def inscrire(octets, sortie, jour, valeur=100, societes=8, anciennes=1, n_evenements=0, sans_niveau=(), avant=None):
+    """Avec un niveau tout fait. octets : la liste, ou toutes celles de l'indice. avant : le niveau d'avant tel qu'il se recalcule ; le même, sauf si on le dit.
+    Rend les (liste, jour, base) demandés, dans l'ordre."""
+    listes, demandes, p = [octets] if isinstance(octets, bytes) else octets, [], im.lire_publie(sortie)
+    publies = {l[0]: l[1] for i in p['indices'] if i['code'] == 'prudence' for l in i['niveaux']}
+    def calculer(liste, evenements, le, base):
+        demandes.append((liste['date'], le.isoformat(), base))
+        n = valeur if le == jour else avant if avant is not None and le.isoformat() == max(publies) else publies.get(le.isoformat(), 100)
+        return {'niveau': n, 'societes': societes, 'clotures_anciennes': anciennes, 'evenements': len(evenements), 'poids': {'PRU0': 1.0}}
+    im.ecrire_publie(im.inscrire([(o, fichier_d_evenements(o, n_evenements)) for o in listes], p, jour, calculer, sans_niveau), sortie)
+    return demandes
 
 
 def niveaux(sortie, code='prudence'):
@@ -1067,15 +1177,16 @@ def niveaux(sortie, code='prudence'):
 def test_inscrire_un_niveau_apres_l_autre(tmp_path):
     octets, sortie = publie(tmp_path)
     for (jour, valeur, n) in zip(jours_de('2026-12', '2027-01', '2027-02'), (100, 101.2345, 99.5), (0, 2, 2)):
-        assert inscrire(octets, sortie, jour, valeur, n_evenements=n) == 100
+        assert {base for _, _, base in inscrire(octets, sortie, jour, valeur, n_evenements=n)} == {100}
     i = niveaux(sortie)
-    assert [l[:5] for l in i['niveaux']] == [['2026-12-31', 100, 8, 1, 0], ['2027-01-29', 101.2345, 8, 1, 2], ['2027-02-26', 99.5, 8, 1, 2]] and i['mois_sans_niveau'] == []
+    assert [l[:6] for l in i['niveaux']] == [['2026-12-31', 100, 0, 8, 1, 0], ['2027-01-29', 101.2345, 0, 8, 1, 2], ['2027-02-26', 99.5, 0, 8, 1, 2]]
+    assert i['mois_sans_niveau'] == []
     # l'empreinte du fichier exact des événements : la même tant qu'il ne change pas
-    vide, deux = (im.empreinte(evenements(*[ev('relu', '2027-01-04', json.loads(octets)['societes'][0]['cik'])] * n)) for n in (0, 2))
-    assert [l[5] for l in i['niveaux']] == [vide, deux, deux]
+    vide, deux = (im.empreinte(fichier_d_evenements(octets, n)) for n in (0, 2))
+    assert [l[6] for l in i['niveaux']] == [vide, deux, deux]
     assert niveaux(sortie, 'rentabilite')['niveaux'] == []  # un indice à la fois
     texte = sortie.read_text()
-    assert f'["2027-01-29", 101.2345, 8, 1, 2, "{deux}"]' in texte and 'PRU' not in texte and CLE not in texte  # un niveau par ligne ; ni symbole, ni part, ni clé
+    assert f'["2027-01-29", 101.2345, 0, 8, 1, 2, "{deux}"]' in texte and 'PRU' not in texte and CLE not in texte  # un niveau par ligne ; ni symbole, ni part, ni clé
 
 
 def test_inscrire_ne_reecrit_rien(tmp_path):
@@ -1105,6 +1216,22 @@ def test_inscrire_jamais_moins_d_evenements_ni_plus_de_societes(tmp_path):
         inscrire(octets, sortie, fev, societes=8, n_evenements=2)
     assert sortie.read_bytes() == avant
     inscrire(octets, sortie, fev, 102, societes=6, n_evenements=3)
+    mars, = jours_de('2027-03')
+    inscrire(octets, sortie, mars, 103, societes=7, n_evenements=3, avant=102.4)  # une sortie inscrite par erreur, corrigée : la société revient, et l'écart le dit
+    assert niveaux(sortie)['niveaux'][-1][1:4] == [103, 0.4, 7]
+
+
+def test_une_erreur_trouvee_apres_coup_se_corrige_au_niveau_suivant(tmp_path):
+    """Le niveau publié reste ; le suivant est juste, et l'écart est écrit à côté."""
+    octets, sortie = publie(tmp_path)
+    dec, jan, fev, mars = jours_de('2026-12', '2027-01', '2027-02', '2027-03')
+    inscrire(octets, sortie, dec)
+    inscrire(octets, sortie, jan, 98)
+    avant = niveaux(sortie)['niveaux']
+    assert inscrire(octets, sortie, fev, 101, n_evenements=1, avant=100.00004) == [(DECEMBRE, '2027-02-26', 100), (DECEMBRE, JANVIER, 100)]
+    assert niveaux(sortie)['niveaux'][:2] == avant and niveaux(sortie)['niveaux'][2][:3] == ['2027-02-26', 101, 2]  # le 98 aurait dû être 100
+    inscrire(octets, sortie, mars, 103, n_evenements=1)
+    assert niveaux(sortie)['niveaux'][3][:3] == ['2027-03-31', 103, 0]  # février était juste : plus rien à corriger
 
 
 def test_inscrire_jamais_avant_le_dernier_ni_un_trou_sans_le_dire(tmp_path):
@@ -1133,48 +1260,82 @@ def test_inscrire_jamais_avant_le_dernier_ni_un_trou_sans_le_dire(tmp_path):
 def test_inscrire_avec_la_liste_en_vigueur_seulement(tmp_path):
     octets, sortie = publie(tmp_path)
     dec, = jours_de('2026-12')
-    with pytest.raises(im.Refus, match="n'est pas la liste"):
+    with pytest.raises(im.Refus, match='ne sont pas les listes'):
         inscrire(octets.replace(b'PRU0', b'PRU9'), sortie, dec)
     with open(tmp_path / 'prive' / 'redressement-2026-12-31.json', 'rb') as f:
         autre = json.loads(f.read())
-    with pytest.raises(im.Refus, match="n'est pas la liste"):
+    with pytest.raises(im.Refus, match='ne sont pas les listes'):
         inscrire(json.dumps({**autre, 'indice': 'prudence'}).encode(), sortie, dec)
     with pytest.raises(im.Refus, match='indice inconnu'):
         inscrire(json.dumps({**autre, 'indice': 'sante'}).encode(), sortie, dec)
 
 
-def deuxieme_annee(octets, sortie):
-    """La liste du 31/12/2027, publiée à la suite de la première."""
-    neuve = octets.replace(b'"date": "2026-12-31"', b'"date": "2027-12-31"').replace(b'"depart": "2026-12-31"', b'"depart": "2027-12-31"')
+def deuxieme_annee(octets, sortie, an=2027):
+    """La liste du 31 décembre d'une autre année, publiée à la suite des premières."""
+    neuve = octets.replace(b'"date": "2026-12-31"', f'"date": "{an}-12-31"'.encode()).replace(b'"depart": "2026-12-31"', f'"depart": "{an}-12-31"'.encode())
     p = im.lire_publie(sortie)
     for i in p['indices']:
-        i['listes'].append({**i['listes'][0], 'date': '2027-12-31', 'empreinte': im.empreinte(neuve)})
+        i['listes'].append({**i['listes'][0], 'date': f'{an}-12-31', 'empreinte': im.empreinte(neuve)})
     im.ecrire_publie(p, sortie)
     return neuve
 
 
+ONZE = [f'2027-{m:02}' for m in range(1, 12)]
+
+
 def test_inscrire_la_deuxieme_annee(tmp_path):
-    """Le 31/12/2027 se calcule encore avec l'ancienne liste ; la nouvelle part ensuite du niveau atteint ce jour-là, avec ses propres événements."""
+    """Le 31/12/2027 se calcule encore avec l'ancienne liste ; ensuite, la nouvelle part du niveau que l'ancienne atteint ce jour-là, recalculé."""
     octets, sortie = publie(tmp_path)
     neuve = deuxieme_annee(octets, sortie)
     dec, dec2 = jours_de('2026-12', '2027-12')
     inscrire(octets, sortie, dec)
-    onze = [f'2027-{m:02}' for m in range(1, 12)]
-    with pytest.raises(im.Refus, match="n'est pas la liste"):
-        inscrire(neuve, sortie, dec2, sans_niveau=onze)
-    assert inscrire(octets, sortie, dec2, 131.5, societes=6, n_evenements=3, sans_niveau=onze) == 100
-    janvier = date(2028, 1, 31)
-    with pytest.raises(im.Refus, match="n'est pas la liste"):
-        inscrire(octets, sortie, janvier)
-    assert inscrire(neuve, sortie, janvier, 140) == 131.5  # huit sociétés et aucun événement : une autre liste
+    for fausses in (neuve, [octets, neuve]):
+        with pytest.raises(im.Refus, match='ne sont pas les listes'):
+            inscrire(fausses, sortie, dec2, sans_niveau=ONZE)
+    assert inscrire(octets, sortie, dec2, 131.5, societes=6, n_evenements=3, sans_niveau=ONZE)[0] == (DECEMBRE, '2027-12-31', 100)
+    janvier, fevrier = date(2028, 1, 31), date(2028, 2, 29)
+    for fausses in (octets, neuve, [neuve, octets], [octets, octets]):
+        with pytest.raises(im.Refus, match='ne sont pas les listes'):
+            inscrire(fausses, sortie, janvier, n_evenements=3)
+    demandes = inscrire([octets, neuve], sortie, janvier, 140, n_evenements=3)  # huit sociétés : une autre liste
+    assert demandes == [(DECEMBRE, '2027-12-31', 100), ('2027-12-31', '2028-01-31', 131.5), (DECEMBRE, '2027-12-31', 100)]
+    ligne = niveaux(sortie)['niveaux'][-1]
+    assert ligne[:6] == ['2028-01-31', 140, 0, 8, 1, 6]  # les événements des deux listes…
+    assert ligne[6] == hashlib.sha256(fichier_d_evenements(octets, 3) + fichier_d_evenements(neuve, 3)).hexdigest()  # … et l'empreinte de leurs fichiers bout à bout
+    with pytest.raises(im.Refus, match='événements'):
+        inscrire([octets, neuve], sortie, fevrier, n_evenements=2)
 
 
-def test_inscrire_sans_le_niveau_du_changement_de_liste(tmp_path):
+def test_une_erreur_trouvee_apres_le_changement_de_liste_se_corrige_aussi(tmp_path):
+    """Une division de novembre 2027, visible au rapport de février 2028 : la nouvelle liste repart du niveau juste, pas de celui qui a été publié."""
+    octets, sortie = publie(tmp_path)
+    neuve = deuxieme_annee(octets, sortie)
+    dec, dec2 = jours_de('2026-12', '2027-12')
+    inscrire(octets, sortie, dec)
+    inscrire(octets, sortie, dec2, 98.2, sans_niveau=ONZE)
+    avant = niveaux(sortie)['niveaux']
+    demandes = inscrire([octets, neuve], sortie, date(2028, 1, 31), 101, n_evenements=1, avant=100)
+    assert demandes[1] == ('2027-12-31', '2028-01-31', 100) and niveaux(sortie)['niveaux'] == [*avant, ['2028-01-31', 101, 1.8, 8, 1, 2, niveaux(sortie)['niveaux'][-1][6]]]
+
+
+def test_le_mois_du_changement_de_liste_peut_se_sauter(tmp_path):
+    """Le niveau de ce jour-là se recalcule, publié ou non."""
     octets, sortie = publie(tmp_path)
     neuve = deuxieme_annee(octets, sortie)
     inscrire(octets, sortie, JOUR)
-    with pytest.raises(im.Refus, match='2027-12-31.*ne se saute pas'):
-        inscrire(neuve, sortie, date(2028, 1, 31), sans_niveau=[f'2027-{m:02}' for m in range(1, 13)])
+    demandes = inscrire([octets, neuve], sortie, date(2028, 1, 31), 104, sans_niveau=ONZE + ['2027-12'])
+    assert demandes[:2] == [(DECEMBRE, '2027-12-31', 100), ('2027-12-31', '2028-01-31', 100)] and demandes[2:] == [(DECEMBRE, DECEMBRE, 100)]
+
+
+def test_la_chaine_de_trois_listes():
+    """Chaque liste, de son départ à celui de la suivante ; le niveau est le produit de leurs variations."""
+    trois = [({'date': f'{a}-12-31'}, []) for a in (2026, 2027, 2028)]
+    fois = {2026: 1.1, 2027: 0.5, 2028: 2.0}
+    def calculer(liste, evenements, le, base):
+        return {'niveau': round(base * (1 if le.isoformat() == liste['date'] else fois[int(liste['date'][:4])]), 4), 'evenements': 1}
+    niveau_au = lambda jour: im.chaine(trois, date.fromisoformat(jour), calculer)
+    assert [niveau_au(j)['niveau'] for j in ('2026-12-31', '2027-06-30', '2027-12-31', '2028-01-31', '2028-12-29', '2029-01-31')] == [100, 110, 110, 55, 55, 110]
+    assert niveau_au('2029-01-31')['maillons'] == [['2027-12-31', 110], ['2028-12-31', 55]] and niveau_au('2029-01-31')['evenements'] == 3
 
 
 def _ligne(k, colonne, valeur):
@@ -1188,9 +1349,10 @@ ABIMES = {
     'ordre': lambda p: p['indices'][0]['niveaux'].reverse(), 'deux lignes échangées': lambda p: p['indices'][0]['niveaux'].insert(1, p['indices'][0]['niveaux'].pop(2)),
     'double': lambda p: p['indices'][0]['niveaux'].append(p['indices'][0]['niveaux'][-1]), 'départ autre que 100': _ligne(0, 1, 99),
     'trou': lambda p: p['indices'][0]['niveaux'].pop(1), 'mois en trop': lambda p: p['indices'][0]['mois_sans_niveau'].append('2027-01'),
-    'niveau négatif': _ligne(1, 1, -1), 'niveau en texte': _ligne(1, 1, '101'), 'moins qu\'aucune société': _ligne(-1, 2, -1),
-    'plus de sociétés que la liste': _ligne(0, 2, 9), 'une société qui revient': _ligne(1, 2, 7), 'plus d\'anciennes que de sociétés': _ligne(1, 3, 9),
-    'un événement qui disparaît': _ligne(1, 4, 1), 'événements négatifs': _ligne(0, 4, -1), 'empreinte des événements': _ligne(1, 5, 'AAA'),
+    'niveau négatif': _ligne(1, 1, -1), 'niveau en texte': _ligne(1, 1, '101'), 'moins qu\'aucune société': _ligne(-1, 3, -1),
+    'plus de sociétés que la liste': _ligne(0, 3, 9), 'une société qui revient': _ligne(1, 3, 7), 'plus d\'anciennes que de sociétés': _ligne(1, 4, 9),
+    'un événement qui disparaît': _ligne(1, 5, 1), 'événements négatifs': _ligne(0, 5, -1), 'empreinte des événements': _ligne(1, 6, 'AAA'),
+    'correction au départ': _ligne(0, 2, 1), 'correction en texte': _ligne(1, 2, '1'),
     'colonne de moins': lambda p: p['indices'][0]['niveaux'][1].pop(), 'règle': lambda p: p['indices'][0]['regles'].pop(),
     'symbole': lambda p: p['indices'][1].update(nom='AAA'), 'liste sans date': lambda p: p['indices'][2]['listes'][0].pop('date'),
     'empreinte de la méthode': lambda p: p['indices'][2]['listes'][0].update(empreinte_methode='AAA'), 'base': lambda p: p['indices'][0].update(base=1000)}
@@ -1228,7 +1390,7 @@ def test_un_fichier_public_coupe(tmp_path):
 
 def test_inscrire_en_entier_depuis_les_fichiers(tmp_path, capsys, monkeypatch):
     """De la liste figée au fichier public, avec des fichiers de la SEC ; le journal ne nomme aucune société."""
-    monkeypatch.setattr(im, 'symboles_actuels', lambda: {1: ['AAA']})
+    monkeypatch.setattr(im, 'symboles_actuels', lambda: {1: (1, ['AAA'])})
     ecrire_fichiers(tmp_path / 'sec')
     ecrire_archive(tmp_path / 'faits.zip', ciks=(1,))
     octets, sortie = publie(tmp_path)
@@ -1236,15 +1398,56 @@ def test_inscrire_en_entier_depuis_les_fichiers(tmp_path, capsys, monkeypatch):
     p = im.lire_publie(sortie)
     p['indices'][0]['listes'][0].update(societes=1, empreinte=im.empreinte(une))
     im.ecrire_publie(p, sortie)
-    (tmp_path / 'une.json').write_bytes(une)
+    assert im.main(['inscrire', str(tmp_path / 'prive'), 'prudence', '--clotures', 'x', '--faits', 'y', '--sortie', str(sortie), '--seance', DECEMBRE]) == 1
+    assert 'ne sont pas les listes' in capsys.readouterr().out  # la liste du dossier n'est plus celle qui est publiée
+    (tmp_path / 'prive' / 'prudence-2026-12-31.json').write_bytes(une)
     evs = tmp_path / 'prive' / 'prudence-2026-12-31-evenements.json'
-    commande = ['inscrire', str(tmp_path / 'une.json'), '--clotures', str(tmp_path / 'sec'), '--faits', str(tmp_path / 'faits.zip'), '--evenements', str(evs),
-                '--sortie', str(sortie), '--seance']
+    commande = ['inscrire', str(tmp_path / 'prive'), 'prudence', '--clotures', str(tmp_path / 'sec'), '--faits', str(tmp_path / 'faits.zip'), '--sortie', str(sortie), '--seance']
     assert im.main(commande + [DECEMBRE]) == 0 and im.main(commande + [JANVIER]) == 0
     dit, e = capsys.readouterr().out, im.empreinte(evs.read_bytes())
-    assert niveaux(sortie)['niveaux'] == [[DECEMBRE, 100, 1, 0, 0, e], [JANVIER, 101, 1, 0, 0, e]] and 'AAA' not in dit and '101' in dit
+    assert niveaux(sortie)['niveaux'] == [[DECEMBRE, 100, 0, 1, 0, 0, e], [JANVIER, 101, 0, 1, 0, 0, e]] and 'AAA' not in dit and '101' in dit
     assert im.main(commande + [JANVIER]) == 1 and 'déjà publié' in capsys.readouterr().out
     assert im.main(commande + ['2027-02-10']) == 1 and 'dernière séance' in capsys.readouterr().out
+
+
+def test_deux_listes_en_entier_depuis_les_fichiers(tmp_path, capsys, monkeypatch):
+    """Une seconde liste (ici dès le 29 janvier, pour garder de petits fichiers), puis une division de la première découverte après coup."""
+    monkeypatch.setattr(im, 'symboles_actuels', lambda: {1: (1, ['AAA'])})
+    prive, sortie = tmp_path / 'prive', tmp_path / 'p.json'
+    ecrire_fichiers(tmp_path / 'sec', dernier=date(2027, 4, 14))
+    ecrire_archive(tmp_path / 'faits.zip', ciks=(1,), faite_le=(2027, 3, 31))
+    d = foule()
+    monkeypatch.setattr(im, 'charger', lambda: d)
+    im.figer(im.choisir(d, JOUR), str(prive), aujourdhui=JOUR)
+    im.publier(prive, JOUR, sortie)
+    p, elle = im.lire_publie(sortie), {'symbole': 'AAA', 'nom': 'Societe AAA', 'cik': 1, 'cours': 20.0}
+    i = p['indices'][0]
+    for jour, vue in ((DECEMBRE, NOVEMBRE), (JANVIER, '2027-01-15')):
+        octets = json.dumps({**liste(), 'date': jour, 'depart': jour, 'societes': [{**elle, 'date_cours': vue}]}).encode()
+        (prive / f'prudence-{jour}.json').write_bytes(octets)
+        (prive / f'prudence-{jour}-evenements.json').write_bytes(evenements(jour=jour))
+        neuve = {**i['listes'][0], 'date': jour, 'societes': 1, 'empreinte': im.empreinte(octets)}
+        i['listes'] = [neuve] if jour == DECEMBRE else [*i['listes'], neuve]
+    im.ecrire_publie(p, sortie)
+    fichiers = ['--clotures', str(tmp_path / 'sec'), '--faits', str(tmp_path / 'faits.zip')]
+    lancer = lambda jour: im.main(['inscrire', str(prive), 'prudence', *fichiers, '--sortie', str(sortie), '--seance', jour])
+    assert [lancer(j) for j in (DECEMBRE, JANVIER, '2027-02-26')] == [0, 0, 0]
+    assert [l[:6] for l in niveaux(sortie)['niveaux']] == [[DECEMBRE, 100, 0, 1, 0, 0], [JANVIER, 101, 0, 1, 0, 0], ['2027-02-26', 101, 0, 1, 0, 0]]
+    # onze actions pour dix le 20 janvier, lues en mars : la première liste avait en fait gagné 2,1 %
+    (prive / 'prudence-2026-12-31-evenements.json').write_bytes(evenements(ev('division', '2027-01-20', 1, rapport=1.1)))
+    capsys.readouterr()
+    assert lancer('2027-03-31') == 0 and niveaux(sortie)['niveaux'][-1][:6] == ['2027-03-31', 102.1, 1.1, 1, 0, 1]
+    assert 'correction 1.1' in capsys.readouterr().out
+    assert im.main(['niveau', str(prive), 'prudence', *fichiers, '--seance', '2027-03-31']) == 0  # le même calcul, sans le fichier public
+    r = json.loads(capsys.readouterr().out)
+    assert r['niveau'] == 102.1 and r['maillons'] == [[JANVIER, 102.1]] and r['evenements'] == 1
+    os.rename(prive / f'prudence-{JANVIER}.json', tmp_path / 'ailleurs.json')
+    assert lancer('2027-04-30') == 1 and f'prudence-{JANVIER}.json' in capsys.readouterr().out  # publiée, donc exigée
+    os.rename(tmp_path / 'ailleurs.json', prive / f'prudence-{JANVIER}.json')
+    (prive / 'prudence-2027-02-26.json').write_text('{}')  # jamais publiée : elle ne compte pas
+    assert lancer('2027-04-30') == 1 and 'faits.zip est du 2027-03-31' in capsys.readouterr().out  # ses fichiers sont bons ; l'archive, trop vieille
+    os.remove(prive / 'prudence-2026-12-31-evenements.json')
+    assert lancer('2027-04-30') == 1 and 'prudence-2026-12-31-evenements.json' in capsys.readouterr().out
 
 
 # --- La ligne de commande ---------------------------------------------------------------------------------------------------
@@ -1273,4 +1476,8 @@ def test_les_vrais_fichiers_du_depot_se_lisent():
     d = im.charger()
     assert set(d['empreintes']) == {*im.FICHIERS, im.PROGRAMME, im.METHODE} and all(re.fullmatch('[0-9a-f]{64}', x) for x in d['empreintes'].values())
     assert d['comptes']['societes'] and d['cours']['societes'] and d['societes']['societes'] and d['secteurs_base']
-    assert im.symboles_actuels()[1652044][0] == 'GOOGL'
+    assert im.symboles_actuels()[1652044] == (1652044, ['GOOGL', 'GOOG', 'GOOGM', 'GOOGN'])
+    with open(os.path.join(RACINE, 'comptes-us.json'), encoding='utf-8') as f:
+        changees = {s: v for s, v in json.load(f)['societes'].items() if v.get('ancien_cik')}
+    for s, v in changees.items():  # ExxonMobil, tant que ses comptes annuels sont encore sous l'ancien numéro
+        assert im.symboles_actuels()[v['ancien_cik']][0] == v['cik'] and im.symboles_actuels()[v['cik']][1][0] == s

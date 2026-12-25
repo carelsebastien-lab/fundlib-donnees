@@ -10,11 +10,12 @@ Le dernier jour de bourse de décembre, dans l'ordre :
 
 Une fois par mois, quand la SEC a publié les clôtures de la dernière séance :
 
-    python3 indice/indices_methodes.py niveau LISTE.json --seance 2027-01-29 --clotures DOSSIER --faits companyfacts.zip --evenements E.json
-    python3 indice/indices_methodes.py inscrire LISTE.json …       le même calcul, ajouté à indices-methodes.json
+    python3 indice/indices_methodes.py niveau DOSSIER_PRIVE prudence --seance 2027-01-29 --clotures DOSSIER --faits companyfacts.zip
+    python3 indice/indices_methodes.py inscrire DOSSIER_PRIVE prudence …      le même calcul, ajouté à indices-methodes.json
 
---clotures : les fichiers « Fails-to-Deliver » de la SEC (cnsfails202701a.zip…), déjà téléchargés. --faits : l'archive des rapports de la SEC, où se lit le
-nombre d'actions. --evenements : ce qu'une personne a lu et inscrit pour cette liste ; voir EVENEMENTS.
+Le dossier privé contient toutes les listes de l'indice depuis son départ, chacune avec son fichier d'événements : ce qu'une personne a lu et inscrit (voir
+EVENEMENTS). --clotures : les fichiers « Fails-to-Deliver » de la SEC (cnsfails202701a.zip…) depuis le départ de l'indice, à garder. --faits : l'archive des
+rapports de la SEC, où se lit le nombre d'actions.
 
 Les listes et les événements restent hors de ce dépôt, qui est public. Ce qui s'écrit ici, et ce que disent choisir, figer, publier, verifier et une
 inscription réussie, ne nomme jamais une société. `niveau` et les refus, eux, en nomment : ils se lancent dans le dépôt privé, jamais dans un robot d'ici, dont
@@ -22,6 +23,7 @@ le journal est public.
 """
 import argparse
 import calendar
+import functools
 import hashlib
 import json
 import math
@@ -61,6 +63,7 @@ SEANCES_MAX = 60         # une clôture plus ancienne ne donne pas de niveau. À
 SEANCES_ANCIENNE = 10    # au-delà, la clôture sert, mais elle est comptée à côté du niveau (cloturesAnciennes)
 
 MOIS_D_ATTENTE = 3       # un fichier de la SEC pas encore paru s'attend trois mois après la séance ; ensuite, on fait sans lui
+AGE_ANNUAIRE = 200       # jours : comptes-us.json est refait chaque trimestre ; un symbole ou un numéro changé à la fin d'une liste s'y voit au plus tard d'ici là
 ACTIONS_CHANGEES = 1.12  # le nombre d'actions d'un rapport à l'autre : au-delà de 12 %, une personne lit pourquoi. 2,5 fois par an environ pour 50 sociétés
 
 _COMMUNES = ['Sociétés cotées à New York qui publient un rapport annuel américain, en dollars ; une ligne par société.',
@@ -91,6 +94,8 @@ INDICES = {
                                "Un rang pour la rentabilité du capital (résultat d'exploitation ÷ capital d'exploitation : fonds de roulement d'exploitation et "
                                "immobilisations corporelles), un rang pour le rendement d'exploitation (résultat d'exploitation ÷ capitalisation, dettes "
                                "comprises, trésorerie déduite) ; les deux s'additionnent.",
+                               "Les biens corporels publiés sur une autre ligne (puits, mines, matériel loué…) comptent quand le bilan le prouve ; s'il reste un doute sur "
+                               "plus d'un cinquième des immobilisations, pas de rang.",
                                "Pas de rang sans résultat d'exploitation positif, ni avec un capital d'exploitation nul ou négatif : le rapport n'a plus de sens.",
                                f"Les {TAILLE} plus petits totaux ; à égalité, le plus grand chiffre d'affaires."] + _PARTS},
     'redressement': {
@@ -105,8 +110,10 @@ INDICES = {
 SUIVI = [{'date': '2026-12-31', 'regles': [
     f"Un niveau par mois, à la dernière séance, avec les clôtures que la SEC publie ; clôture la plus proche d'avant, {SEANCES_MAX} séances au plus.",
     "Un fichier de la SEC pas encore paru trois mois après la séance n'est plus attendu : le niveau se calcule avec les clôtures d'avant.",
-    f"À côté de chaque niveau : le nombre de sociétés, celui des clôtures vieilles de plus de {SEANCES_ANCIENNE} séances, celui des événements inscrits à la main "
-    "depuis le départ de la liste (sorties, divisions, scissions…), et l'empreinte de leur fichier."]}]
+    "Un niveau publié ne change jamais. Une erreur trouvée après coup se corrige dans le niveau suivant, recalculé depuis le départ ; la correction, en points, est "
+    "écrite à côté.",
+    f"À côté de chaque niveau, aussi : le nombre de sociétés, celui des clôtures vieilles de plus de {SEANCES_ANCIENNE} séances, celui des événements inscrits à la "
+    "main depuis le départ (sorties, divisions, scissions…), et l'empreinte de leurs fichiers."]}]
 A_SAVOIR = ("Des calculs sur des comptes publiés, pas un conseil d'achat ni de vente. La liste de chaque indice n'est pas ici : seule son empreinte (SHA-256 du "
             "fichier exact, clé au hasard comprise) l'est, pour prouver son contenu le jour où elle sera montrée. Le programme et les données sont publics : "
             "l'empreinte ne garde pas un secret.")
@@ -114,12 +121,12 @@ A_SAVOIR = ("Des calculs sur des comptes publiés, pas un conseil d'achat ni de 
 # --- Les bornes : un avertissement à lire --------------------------------------------------------------------------------
 # Hors de ses bornes, un indice ne se fige pas tant qu'une personne n'a pas lu pourquoi (--passer-outre) ; les autres se figent. Ce ne sont pas des règles des
 # indices : elles disent qu'un fichier est peut-être abîmé, ou qu'une règle ne lit plus ce qu'elle croit lire.
-# Mesuré le 25/12/2026 : 2 133 sociétés comparées, 798 classées par Greenblatt, 11 pour Prudence et 12 pour Redressement.
+# Mesuré le 25/12/2026 : 2 133 sociétés comparées, 791 classées par Greenblatt, 11 pour Prudence et 12 pour Redressement.
 COMPAREES = (1400, 3000)     # un tiers de moins : des cours ou des comptes manquent ; un tiers de plus : des lignes en double, ou la taille ne trie plus
 CLASSEES = (500, 1200)
 CANDIDATES_MAX = 100         # au-delà, un critère ne trie plus
 CONNUES = {                  # la part des sociétés comparées dont chaque mesure est connue, ce jour-là ; un tiers de moins : une colonne se vide
-    'prudence': {'liquidite': 0.78, 'couverture_fdr': 0.75, 'pertes_10': 0.77, 'benefice_10': 0.56, 'per': 0.73, 'cp_m': 0.99},
+    'prudence': {'liquidite': 0.78, 'couverture_fdr': 0.75, 'pertes_10': 0.77, 'benefice_10': 0.57, 'per': 0.73, 'cp_m': 0.99},
     'rentabilite': {'roc_greenblatt': 0.55, 'ebit_m': 0.77, 'dette_fin_m': 0.91, 'treso_m': 0.98, 'per': 0.73},
     'redressement': {'piotroski': 0.77, 'cp_m': 0.99, 'per': 0.73}}
 PEU = 5                      # moins de sociétés que cela : dit, mais ne bloque rien (peu_de_societes)
@@ -216,7 +223,7 @@ def societe(d, jour, symbole, v):
         a_relire.append('ni bénéfice ni PER connus')
     if per is not None and c['exercice'] != comptes['fin_exercice']:
         a_relire.append("PER d'un autre exercice que les comptes")
-    return {'symbole': symbole, 'nom': v['nom'], 'cik': v['cik'], 'secteurs': secteurs(d, symbole), 'cours': c['cours'], 'date_cours': c['date'],
+    return {'symbole': symbole, 'nom': v['nom'], 'cik': v['cik'], **({'ancien_cik': v['ancien_cik']} if v.get('ancien_cik') else {}), 'secteurs': secteurs(d, symbole), 'cours': c['cours'], 'date_cours': c['date'],
             'capitalisation_m': cap, 'per': per, 'fin_exercice': comptes['fin_exercice'], **m, 'p_cp': p_cp,
             'per_pcp': per * p_cp if per is not None and per > 0 and p_cp is not None else None,
             'rendement_ebit': m['ebit_m'] / valeur if m['ebit_m'] is not None and valeur is not None and valeur > 0 else None, 'a_relire': a_relire}
@@ -416,8 +423,9 @@ def figer(choix, dossier, essai=False, aujourdhui=None, cle=nouvelle_cle, passer
 
 
 FORMAT = 1  # du fichier public, pour l'appli : il change si une colonne ou une clé change de nom ou de sens
-# une ligne de « niveaux », dans chaque indice ; evenements : ceux inscrits depuis le départ de la liste en vigueur, et empreinteEvenements, leur fichier exact
-COLONNES = ['date', 'niveau', 'societes', 'cloturesAnciennes', 'evenements', 'empreinteEvenements']
+# une ligne de « niveaux », dans chaque indice ; correction : de combien de points le niveau d'avant serait différent, recalculé avec ce qu'on sait aujourd'hui (0 le
+# plus souvent) ; evenements : ceux inscrits depuis le départ de l'indice, et empreinteEvenements, leurs fichiers exacts, bout à bout dans l'ordre des listes
+COLONNES = ['date', 'niveau', 'correction', 'societes', 'cloturesAnciennes', 'evenements', 'empreinteEvenements']
 _CLES_PUBLIQUES = set('format a_savoir methode programme colonnes suivi indices code nom calcule regles depart base listes date clotures de a societes empreinte '
                       'empreinte_methode niveaux mois_sans_niveau'.split())
 _EMPREINTE = re.compile('[0-9a-f]{64}')
@@ -445,14 +453,14 @@ def mois_entre(de, a):
 
 
 def en_vigueur(i, jour):
-    """La liste d'un indice (son entrée publiée) avec laquelle se calcule un jour. Le jour où une liste en remplace une autre se calcule encore avec l'ancienne ; la
-    nouvelle part du niveau atteint ce jour-là."""
-    return [l for l in i['listes'] if l['date'] < jour or l['date'] == i['depart']][-1]
+    """Les listes d'un indice (son entrée publiée) avec lesquelles se calcule un jour, de la première à celle en vigueur. Le jour où une liste en remplace une autre se
+    calcule encore avec l'ancienne ; la nouvelle part du niveau atteint ce jour-là."""
+    return [l for l in i['listes'] if l['date'] < jour or l['date'] == i['depart']]
 
 
 def controler_fichier(publie):
-    """Relit indices-methodes.json en entier : la forme, les règles, l'ordre des dates, le 100 du départ, chaque mois publié ou dit sans niveau ; et, pour une même
-    liste, des sociétés qui ne reviennent pas et des événements qui ne disparaissent pas."""
+    """Relit indices-methodes.json en entier : la forme, les règles, l'ordre des dates, le 100 du départ, chaque mois publié ou dit sans niveau ; des
+    événements qui ne disparaissent pas ; et, pour une même liste, des sociétés qui ne reviennent pas, sauf correction."""
     def exiger(vrai, quoi):
         if not vrai:
             raise Refus(f'indices-methodes.json : {quoi}')
@@ -472,15 +480,16 @@ def controler_fichier(publie):
             exiger(all(_EMPREINTE.fullmatch(l[c]) for l in i['listes'] for c in ('empreinte', 'empreinte_methode'))
                    and all(entier(l['societes']) and 0 <= l['societes'] <= TAILLE for l in i['listes']), f'{nom}, liste illisible')
             lignes, sans, avant = i['niveaux'], i['mois_sans_niveau'], None
-            for jour, n, societes, anciennes, evenements, e in lignes:
-                exiger(date.fromisoformat(jour) and nombre(n) and n > 0 and entier(societes) and entier(anciennes) and 0 <= anciennes <= societes
-                       and entier(evenements) and evenements >= 0 and _EMPREINTE.fullmatch(e), f'{nom}, ligne illisible au {jour}')
-                liste = en_vigueur(i, jour)
+            for jour, n, correction, societes, anciennes, evenements, e in lignes:
+                exiger(date.fromisoformat(jour) and nombre(n) and n > 0 and nombre(correction) is not None and entier(societes) and entier(anciennes)
+                       and 0 <= anciennes <= societes and entier(evenements) and evenements >= 0 and _EMPREINTE.fullmatch(e), f'{nom}, ligne illisible au {jour}')
+                liste = en_vigueur(i, jour)[-1]
                 exiger(societes <= liste['societes'], f'{nom}, plus de sociétés au {jour} que dans sa liste')
-                if avant and avant[0] is liste:
-                    exiger(societes <= avant[1] and evenements >= avant[2], f'{nom}, une société revient ou un événement disparaît au {jour}')
+                if avant:
+                    exiger(evenements >= avant[2], f'{nom}, un événement disparaît au {jour}')
+                    exiger(avant[0] is not liste or societes <= avant[1] or correction, f'{nom}, une société revient au {jour}')
                 avant = liste, societes, evenements
-            exiger(not lignes and not sans or lignes[0][:2] == [i['depart'], BASE], f'{nom}, la série ne part pas de {BASE} au départ')
+            exiger(not lignes and not sans or lignes[0][:3] == [i['depart'], BASE, 0], f'{nom}, la série ne part pas de {BASE} au départ')
             mois = [l[0][:7] for l in lignes]
             exiger(croissantes(mois) and croissantes(sans), f'{nom}, mois en désordre ou en double')
             exiger(not lignes or sorted(mois[1:] + sans) == mois_entre(mois[0], mois[-1]), f'{nom}, un mois manque sans être dit, ou est dit deux fois')
@@ -561,15 +570,19 @@ def verifier(octets, publie):
 
 # --- Les événements d'une liste -------------------------------------------------------------------------------------------
 
-EVENEMENTS = """Le fichier des événements d'une liste : {"indice", "date", "cle", "evenements": [...]}, créé vide par figer, à côté d'elle. Chaque événement :
+EVENEMENTS = """Le fichier des événements d'une liste : {"indice", "date", "cle", "evenements": [...]}, créé vide par figer, à côté d'elle. Un événement découvert
+après coup s'y ajoute avec sa vraie date, même si une autre liste a pris la suite : le niveau suivant se recalcule depuis le départ. Une erreur s'y corrige ; un
+événement inscrit à tort devient « relu », il ne s'efface pas. Chaque événement :
 "cik" (le numéro de la société à la SEC, celui de la liste), "type", "date" (AAAA-MM-JJ), "source" (le document lu), et ce que demande son type :
 - "sortie" : rachetée ou retirée de la cote ; date : son dernier jour de cotation.
 - "symbole" : elle change de symbole ; "nouveau" : le nouveau, à partir de cette date.
+- "numero" : elle change de numéro à la SEC après une réorganisation ; "numero" : le nouveau ; date : du jour où il prend la suite, avant son premier rapport.
+  "cik" reste celui de la liste.
 - "division" : "rapport", le nombre de nouvelles actions pour une ancienne (2 ; 1.2 pour six contre cinq ; 0.5 pour un regroupement de deux en une).
 - "scission" : "rapport", le nombre d'actions de la nouvelle société reçues pour une ancienne action (d'avant tout regroupement du même jour, qui
   s'inscrit à part comme une division) ; "nouveau" : le symbole de la nouvelle société.
 - "relu" : un vrai mouvement du cours, ou du nombre d'actions (émission, rachat d'actions, fusion), lu et compris ; rien n'est corrigé."""
-CHAMPS = {'sortie': [], 'symbole': ['nouveau'], 'division': ['rapport'], 'scission': ['rapport', 'nouveau'], 'relu': []}
+CHAMPS = {'sortie': [], 'symbole': ['nouveau'], 'numero': ['numero'], 'division': ['rapport'], 'scission': ['rapport', 'nouveau'], 'relu': []}
 
 
 def lire_evenements(octets, liste):
@@ -592,6 +605,8 @@ def lire_evenements(octets, liste):
             raise Refus(f'{qui} : un événement demande sa source')
         if 'nouveau' in CHAMPS[e['type']] and not px.cle(str(e.get('nouveau') or '')):
             raise Refus(f'{qui} : « nouveau » est le symbole à suivre')
+        if 'numero' in CHAMPS[e['type']] and not (isinstance(e.get('numero'), int) and e['numero'] > 0 and e['numero'] != e['cik']):
+            raise Refus(f'{qui} : « numero » est son nouveau numéro à la SEC, un nombre')
         if 'rapport' in CHAMPS[e['type']] and not (nombre(e.get('rapport')) and e['rapport'] > 0 and (e['type'] == 'scission' or e['rapport'] != 1)):
             raise Refus(f'{qui} : « rapport » est un nombre d\'actions nouvelles pour une ancienne')
     return f['evenements']
@@ -650,6 +665,21 @@ def serie_de(x, evenements, series, fin):
 
 # --- Ce qu'une personne doit lire -------------------------------------------------------------------------------------------
 
+def rapports_de(x, evenements, rapports):
+    """Les rapports d'une société, d'un numéro à l'autre quand elle en change ; rapports(numéro) : na.depots. Chaque numéro ne compte que pour son temps : l'ancien
+    peut rester celui d'une filiale qui publie encore, et le nouveau avoir été celui d'une autre entreprise.
+
+    ancien_cik : elle venait d'en changer quand la liste a été faite ; ses anciens rapports comptent jusqu'au premier du nouveau numéro."""
+    numeros = [('', x['cik'])] + sorted((e['date'], e['numero']) for e in evenements if e['type'] == 'numero')
+    res = {}
+    for (de, numero), (a, _) in zip(numeros, numeros[1:] + [('9999', None)]):
+        res.update({n: r for n, r in rapports(numero).items() if de <= r['depot'] < a})
+    if x.get('ancien_cik'):
+        premier = min((r['depot'] for r in res.values() if r['forme'] in na.PERIODIQUES), default='9999')
+        res.update({n: r for n, r in rapports(x['ancien_cik']).items() if r['depot'] < premier})
+    return res
+
+
 CROYABLE = (0.7, 1.4)  # le cours d'après une division ou une scission, ramené à l'ancienne action, ÷ celui d'avant : au-delà, ce qui est inscrit n'est pas juste
 
 
@@ -692,22 +722,31 @@ def changement_d_actions(x, evenements, rapports, fin):
     return None
 
 
-def controler_les_societes(liste, evenements, seance, rapports, symboles):
-    """Avant le niveau : le nombre d'actions et le symbole de chaque société encore là. rapports(cik) : na.depots ; symboles : {numéro: ses symboles d'aujourd'hui}."""
+def controler_les_societes(liste, evenements, seance, rapports, symboles, annuaire=True):
+    """Avant le niveau : le nombre d'actions, les rapports, le numéro et le symbole de chaque société encore là. rapports(numéro) : na.depots ; symboles :
+    symboles_actuels(). annuaire : faux pour une liste remplacée depuis longtemps, que les symboles et les numéros d'aujourd'hui ne concernent plus."""
     points = []
     for x in liste['societes']:
         siens = [e for e in evenements if e['cik'] == x['cik']]
         fin = min([e['date'] for e in siens if e['type'] == 'sortie'] + [seance.isoformat()])
-        r = rapports(x['cik'])
-        if not r:
+        r = rapports_de(x, siens, rapports)
+        numero = max(((e['date'], e['numero']) for e in siens if e['type'] == 'numero'), default=('', x['cik']))[1]
+        aujourdhui, noms = symboles.get(numero, (numero, [])) if annuaire and fin == seance.isoformat() else (numero, [])
+        if aujourdhui != numero:
+            points.append(f'{x["symbole"]} : la SEC l\'inscrit maintenant sous le numéro {aujourdhui}, changement de numéro à inscrire')
+            continue
+        depots = [y['depot'] for y in r.values() if y['forme'] in na.PERIODIQUES]
+        vie = max(depots + [e['date'] for e in siens if e['type'] == 'relu'], default='')
+        if not depots:
             points.append(f'{x["symbole"]} : aucun rapport trimestriel lisible dans l\'archive de la SEC')
         elif change := changement_d_actions(x, siens, r, fin):
             points.append(f'{x["symbole"]} : nombre d\'actions × {change[2]:.2f} entre le {change[0]} et le {change[1]}, à lire et à inscrire (division, scission, '
                           'ou « relu »)')
+        elif na.ecart(vie, fin) > na.AGE:
+            points.append(f'{x["symbole"]} : son dernier rapport à la SEC est du {max(depots)}, à lire et à inscrire (sortie, numéro, ou « relu » si elle est en retard)')
         connus = {x['symbole'], *(e['nouveau'] for e in siens if e['type'] == 'symbole')}
-        actuels = symboles.get(x['cik'])
-        if actuels and fin == seance.isoformat() and not connus & set(actuels):
-            points.append(f'{x["symbole"]} : la SEC l\'inscrit maintenant sous {actuels[0]}, changement de symbole à inscrire')
+        if noms and not connus & set(noms):
+            points.append(f'{x["symbole"]} : la SEC l\'inscrit maintenant sous {noms[0]}, changement de symbole à inscrire')
     if points:
         raise Refus(' ; '.join(points))
 
@@ -737,7 +776,7 @@ def suivre(x, serie, depart, evenements, series, rapports):
                 raise Refus(f'la division ou la scission inscrite ne va pas avec le cours entre le {a.seance} et le {b.seance}')
             facteurs.append((b.seance, k))
         elif not relu and px.rupture([a, b], a.seance, b.seance):
-            lue = division_lue(rapports(x['cik']), serie, x['date_cours'], a, b)
+            lue = division_lue(rapports_de(x, evenements, rapports), serie, x['date_cours'], a, b)
             raise Refus(f'variation de {(b.cours / a.cours - 1) * 100:+.0f} % entre le {a.seance} et le {b.seance}, à lire et à inscrire : '
                         + (f'division, {lue:g} action(s) pour une d\'après les rapports à la SEC' if lue else 'division, scission ou vrai mouvement'))
     return facteurs
@@ -825,40 +864,89 @@ def niveau(liste, series, seance, fermes, evenements=(), rapports=lambda cik: {}
             'sorties': sorted(sorties), 'facteurs': {s: math.prod(k for _, k in f) for s, (_, _, f) in sorted(titres.items()) if f}}
 
 
-def inscrire(octets, evenements, publie, seance, calculer, sans_niveau=()):
-    """Le fichier public avec une ligne de plus pour un indice. octets : le fichier exact de la liste en vigueur ; evenements : celui de ses événements ;
-    calculer(liste, événements, base) : son niveau (niveau).
+def chaine(listes, seance, calculer):
+    """Le niveau d'une séance, recalculé depuis le départ de l'indice : chaque liste, de sa date à celle de la suivante, part du niveau où la précédente arrive.
+    listes : [(liste, ses événements)], dans l'ordre ; calculer(liste, événements, jour, base) : niveau, à ce jour-là. En plus de ce que rend `niveau` pour la
+    dernière liste : les événements de toutes, et « maillons », les [date, niveau] où une liste a pris la suite."""
+    jour, base, r, evenements, maillons = seance.isoformat(), BASE, None, 0, []
+    for k, (liste, siens) in enumerate(listes):
+        if k:
+            if liste['date'] >= jour:
+                break
+            maillons.append([liste['date'], base])
+        suivante = listes[k + 1][0]['date'] if k + 1 < len(listes) else jour
+        r = calculer(liste, siens, date.fromisoformat(min(suivante, jour)), base)
+        base, evenements = r['niveau'], evenements + r['evenements']
+    return {**r, 'evenements': evenements, 'maillons': maillons}
 
-    Une date publiée ne se réécrit pas, rien ne s'ajoute avant la dernière, et un mois sauté se dit (`sans_niveau`) : il reste alors sans niveau pour toujours."""
-    liste, jour = json.loads(octets), seance.isoformat()
-    i = next((i for i in publie['indices'] if i['code'] == liste.get('indice')), None)
+
+def inscrire(listes, publie, seance, calculer, sans_niveau=()):
+    """Le fichier public avec une ligne de plus pour un indice. listes : [(octets d'une liste, octets de ses événements)], les fichiers exacts de toutes les listes de
+    l'indice, de la première à celle en vigueur ; calculer : voir chaine.
+
+    Une date publiée ne se réécrit pas, rien ne s'ajoute avant la dernière, et un mois sauté se dit (`sans_niveau`) : il reste alors sans niveau pour toujours.
+    Le niveau se recalcule depuis le départ avec tout ce qui est inscrit aujourd'hui. Si une erreur est corrigée, le dernier niveau publié ne se retrouve plus : il
+    reste tel quel, et la différence s'écrit à côté du nouveau (correction)."""
+    lues, jour = [json.loads(o) for o, _ in listes], seance.isoformat()
+    i = next((i for i in publie['indices'] if i['code'] == lues[-1].get('indice')), None)
     if i is None:
-        raise Refus(f'indice inconnu : {liste.get("indice")}')
+        raise Refus(f'indice inconnu : {lues[-1].get("indice")}')
     lignes = i['niveaux']
-    connus = {l[0]: l[1] for l in lignes}
-    if jour in connus:
+    if jour in {l[0] for l in lignes}:
         raise Refus(f'{i["nom"]} : un niveau est déjà publié pour le {jour}, il ne se réécrit pas')
     if lignes and jour < lignes[-1][0]:
         raise Refus(f'{i["nom"]} : le {jour} est avant le dernier niveau publié ({lignes[-1][0]})')
     if not lignes and jour != i['depart']:
         raise Refus(f'{i["nom"]} : le premier niveau est celui du départ ({i["depart"]})')
     vigueur = en_vigueur(i, jour)
-    if empreinte(octets) != vigueur['empreinte']:
-        raise Refus(f'{i["nom"]} : ce fichier n\'est pas la liste en vigueur le {jour} (celle du {vigueur["date"]}, à l\'octet près)')
+    if [empreinte(o) for o, _ in listes] != [l['empreinte'] for l in vigueur]:
+        raise Refus(f'{i["nom"]} : ces fichiers ne sont pas les listes publiées ({", ".join(l["date"] for l in vigueur)}), toutes, dans l\'ordre et à l\'octet près')
     sautes = mois_entre(lignes[-1][0], jour)[:-1] if lignes else []
     if sorted(sans_niveau) != sautes:
         raise Refus(f'{i["nom"]} : ' + (f'aucun niveau pour {", ".join(sautes)} ; les publier d\'abord, ou le dire (--sans-niveau, une fois par mois sauté)' if sautes
                                        else 'aucun mois n\'est sauté'))
-    base = BASE if vigueur['date'] == i['depart'] else connus.get(vigueur['date'])
-    if base is None:
-        raise Refus(f'{i["nom"]} : la liste part du niveau du {vigueur["date"]}, qui n\'est pas publié ; ce mois-là ne se saute pas')
-    r = calculer(liste, lire_evenements(evenements, liste), base)
-    deja = max((l[4] for l in lignes if en_vigueur(i, l[0]) is vigueur), default=0)
+    listes_lues = [(liste, lire_evenements(e, liste)) for liste, (_, e) in zip(lues, listes)]
+    r = chaine(listes_lues, seance, calculer)
+    deja = lignes[-1][5] if lignes else 0
     if r['evenements'] < deja:
-        raise Refus(f'{i["nom"]} : {r["evenements"]} événements dans le fichier, alors que {deja} sont déjà publiés : ce n\'est pas le bon, ou il en a perdu')
-    ligne = [jour, r['niveau'], r['societes'], r['clotures_anciennes'], r['evenements'], empreinte(evenements)]
+        raise Refus(f'{i["nom"]} : {r["evenements"]} événements dans les fichiers, alors que {deja} sont déjà publiés : ce ne sont pas les bons, ou il en manque')
+    correction = round(chaine(listes_lues, date.fromisoformat(lignes[-1][0]), calculer)['niveau'] - lignes[-1][1], 4) if lignes else 0
+    ligne = [jour, r['niveau'], correction or 0, r['societes'], r['clotures_anciennes'], r['evenements'], empreinte(b''.join(e for _, e in listes))]
     plus = {**i, 'niveaux': lignes + [ligne], 'mois_sans_niveau': i['mois_sans_niveau'] + sautes}
     return {**publie, 'indices': [plus if x is i else x for x in publie['indices']]}
+
+
+def listes_du_dossier(dossier, code, jour, publie=None):
+    """[(octets d'une liste, octets de ses événements)] d'un indice dans le dossier privé. publie : le fichier public, qui dit quelles listes il faut, de la première à
+    celle en vigueur ce jour-là ; sans lui, toutes celles du dossier (chaine laisse celles d'après)."""
+    motif = re.compile(re.escape(code) + r'-(\d{4}-\d\d-\d\d)\.json')
+    dates = sorted(m[1] for n in (os.listdir(dossier) if os.path.isdir(dossier) else []) if (m := motif.fullmatch(n)))
+    i = next((i for i in publie['indices'] if i['code'] == code), None) if publie else None
+    if i:
+        dates = [l['date'] for l in en_vigueur(i, jour)]
+    if not dates:
+        raise Refus(f'{INDICES[code]["nom"]} : aucune liste dans ce dossier')
+    chemins = [(os.path.join(dossier, nom_de_liste(code, d)), os.path.join(dossier, nom_des_evenements(code, d))) for d in dates]
+    if absents := [os.path.basename(c) for l in chemins for c in l if not os.path.exists(c)]:
+        raise Refus(f'{INDICES[code]["nom"]} : fichier absent du dossier : {", ".join(absents)} (chaque liste, et ses événements)')
+    return [(lire_octets(l), lire_octets(e)) for l, e in chemins]
+
+
+def calculateur(clotures, faits, seance, non_publies=()):
+    """La fonction que demande chaine, avec les fichiers de la SEC. Le premier jour demandé à une liste est le dernier dont elle a besoin : les clôtures se lisent et
+    les sociétés se contrôlent ce jour-là, une fois."""
+    fermes, series, vus = px.fermetures(), {}, {}
+    outils = functools.cache(lambda: (lecteur_de_rapports(faits, seance), symboles_actuels()))
+
+    def calculer(liste, evenements, jour, base):
+        if liste['date'] not in series:
+            series[liste['date']] = lire_clotures(clotures, liste, jour, fermes, evenements, non_publies)
+            controler_les_societes(liste, evenements, jour, *outils(), annuaire=(seance - jour).days <= AGE_ANNUAIRE)
+        if (liste['date'], jour, base) not in vus:
+            lues, absents = series[liste['date']]
+            vus[liste['date'], jour, base] = niveau(liste, lues, jour, fermes, evenements, outils()[0], base, fichier_de(jour, fermes) in absents)
+        return vus[liste['date'], jour, base]
+    return calculer
 
 
 def lecteur_de_rapports(archive, seance):
@@ -881,9 +969,11 @@ def lecteur_de_rapports(archive, seance):
 
 
 def symboles_actuels():
-    """{numéro à la SEC: [ses symboles aujourd'hui, le principal d'abord]}, d'après comptes-us.json."""
+    """{numéro à la SEC: (son numéro d'aujourd'hui, [ses symboles, le principal d'abord])}, d'après comptes-us.json. Une société qui vient de changer de numéro y est
+    sous les deux ; son ancien n'y reste que jusqu'à son premier rapport annuel sous le nouveau, d'où l'événement à inscrire."""
     with open(os.path.join(RACINE, 'comptes-us.json'), encoding='utf-8') as f:
-        return {v['cik']: [s] + v.get('autres', []) for s, v in json.load(f)['societes'].items()}
+        societes = {v['cik']: (v, [s] + v.get('autres', [])) for s, v in json.load(f)['societes'].items()}
+    return {**{v['ancien_cik']: (cik, noms) for cik, (v, noms) in societes.items() if v.get('ancien_cik')}, **{cik: (cik, noms) for cik, (_, noms) in societes.items()}}
 
 
 # --- La ligne de commande -------------------------------------------------------------------------------------------------
@@ -906,15 +996,13 @@ def arguments():
     p.add_argument('--publie', default=SORTIE)
     for nom in ('niveau', 'inscrire'):
         p = c.add_parser(nom, epilog=EVENEMENTS, formatter_class=argparse.RawDescriptionHelpFormatter)
-        p.add_argument('liste')
+        p.add_argument('dossier', help='le dossier privé : toutes les listes de l\'indice, et le fichier d\'événements de chacune')
+        p.add_argument('indice', choices=list(INDICES))
         p.add_argument('--seance', type=date.fromisoformat, required=True, help='la dernière séance d\'un mois')
-        p.add_argument('--clotures', required=True, metavar='DOSSIER', help='les fichiers « Fails-to-Deliver » de la SEC')
+        p.add_argument('--clotures', required=True, metavar='DOSSIER', help='les fichiers « Fails-to-Deliver » de la SEC, depuis le départ de l\'indice')
         p.add_argument('--faits', required=True, help='companyfacts.zip, l\'archive des rapports de la SEC')
-        p.add_argument('--evenements', required=True, help='le fichier des événements de cette liste, même vide')
         p.add_argument('--fichier-absent', action='append', default=[], metavar='NOM', help='un fichier que la SEC n\'a pas publié (cnsfails202605a)')
-        if nom == 'niveau':
-            p.add_argument('--base', type=float, default=BASE, help='le niveau atteint au départ de cette liste, à partir de la deuxième année')
-        else:
+        if nom == 'inscrire':
             p.add_argument('--sans-niveau', action='append', default=[], metavar='AAAA-MM', help='un mois sauté, qui restera sans niveau')
             p.add_argument('--sortie', default=SORTIE)
     return a
@@ -959,20 +1047,16 @@ def lancer(o):
             trouvee = verifier(lire_octets(o.liste), json.load(g))
         print(f'Oui : la liste de {trouvee[0]} du {trouvee[1]}, à l\'octet près.' if trouvee else 'Non : aucune empreinte publiée n\'est celle de ce fichier.')
         return 0 if trouvee else 1
-    octets, evenements = lire_octets(o.liste), lire_octets(o.evenements)
-
-    def calculer(liste, evenements, base):
-        fermes, rapports = px.fermetures(), lecteur_de_rapports(o.faits, o.seance)
-        series, absents = lire_clotures(o.clotures, liste, o.seance, fermes, evenements, o.fichier_absent)
-        controler_les_societes(liste, evenements, o.seance, rapports, symboles_actuels())
-        return niveau(liste, series, o.seance, fermes, evenements, rapports, base, fichier_de(o.seance, fermes) in absents)
+    publie = lire_publie(o.sortie) if o.commande == 'inscrire' else None
+    listes = listes_du_dossier(o.dossier, o.indice, o.seance.isoformat(), publie)
+    calculer = calculateur(o.clotures, o.faits, o.seance, o.fichier_absent)
     if o.commande == 'niveau':
-        liste = json.loads(octets)
-        print(json.dumps(calculer(liste, lire_evenements(evenements, liste), o.base), ensure_ascii=False, indent=1))
+        r = chaine([(liste := json.loads(l), lire_evenements(e, liste)) for l, e in listes], o.seance, calculer)
+        print(json.dumps(r, ensure_ascii=False, indent=1))
     else:
-        publie = inscrire(octets, evenements, lire_publie(o.sortie), o.seance, calculer, o.sans_niveau)
+        publie = inscrire(listes, publie, o.seance, calculer, o.sans_niveau)
         ecrire_publie(publie, o.sortie)
-        i = next(i for i in publie['indices'] if i['code'] == json.loads(octets)['indice'])
+        i = next(i for i in publie['indices'] if i['code'] == o.indice)
         print(f"{i['nom']} : " + ', '.join(f'{c} {v}' for c, v in zip(COLONNES, i['niveaux'][-1])))
     return 0
 

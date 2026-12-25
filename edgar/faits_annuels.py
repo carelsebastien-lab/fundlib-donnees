@@ -565,9 +565,9 @@ def immobilisations(v, commun):
 NOTABLE = 0.2  # un doute sur une ligne à part se néglige jusqu'à un cinquième des immobilisations lues
 
 
-def avec_les_biens_a_part(v, bail_compris):
+def avec_les_biens_a_part(v):
     """Les immobilisations d'un bilan (v), avec les biens corporels publiés sur une autre ligne (BIENS_A_PART, et les biens pris en location-financement) ; None
-    quand rien ne dit si une ligne notable s'y ajoute ou en fait partie. bail_compris : elles sont lues sous leur nom de 2019, qui compte ces biens loués.
+    quand rien ne dit si une ligne notable s'y ajoute ou en fait partie. Quand le bilan porte aussi le nom de 2019, qui compte ces biens loués, il tranche.
 
     La preuve est l'actif à long terme du même bilan (total moins court terme). Une ligne plus grande que les immobilisations n'en est pas une partie : elle
     s'ajoute si elle tient à côté d'elles et des actifs incorporels (Permian Resources, WillScot). Plus petite, elle est dedans s'il n'y a pas la place pour les
@@ -575,7 +575,7 @@ def avec_les_biens_a_part(v, bail_compris):
     lues, somme = v['immobilisations'], v['immobilisations']
     lignes = [x for nom, l in BIENS_A_PART.items() if (x := max(v.get(e, 0) for e in l)) > (lues if nom == 'autres_immobilisations' else 0)]
     bail, reunies = v.get('biens_en_credit_bail', 0), v.get('immobilisations_et_bail')
-    if bail > 0 and not bail_compris and not (reunies and egal(reunies, lues)):
+    if bail > 0 and not (reunies and egal(reunies, lues)):
         if reunies and egal(reunies, lues + bail):
             somme += bail
         else:
@@ -796,7 +796,7 @@ def lire_exercices(raps, *anciens, dire=None):
         if 'immobilisations' not in v and (x := immobilisations(v, commun)) is not None:
             v['immobilisations'], etiquettes['immobilisations'] = x, etiquettes['immobilisations_et_bail']
         if v.get('immobilisations', 0) > 0:
-            v['immobilisations'] = avec_les_biens_a_part(v, etiquettes['immobilisations'] in INSTANT['immobilisations_et_bail'])
+            v['immobilisations'] = avec_les_biens_a_part(v)
             if v['immobilisations'] is None:
                 del v['immobilisations'], etiquettes['immobilisations']
         if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires') and (
