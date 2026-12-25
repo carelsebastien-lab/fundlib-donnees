@@ -39,3 +39,43 @@ def roc(ebit, capital):
     (-5 * M, 1 * M, -5.0), (-50 * M, 1 * M, None)])
 def test_rentabilite_du_capital_au_plus_100(ebit, capital, attendu):
     assert roc(ebit, capital) == attendu
+
+
+# --- La liquidité et la hausse du bénéfice en dix ans : au-delà de la borne, « au moins » ----------------------------------
+
+def hausse(debut, fin):
+    """La colonne benefice_10 : le bénéfice des trois dernières années face à celui des trois premières de dix ans."""
+    serie = {2016 + i: {'net': debut if i < 3 else fin, 'ca': 1.0 if i < 3 else 1e6, 'fcf': None} for i in range(10)}
+    return dict(zip([c for c, _, _ in cc.HISTORIQUE], cc.historique(serie, 2025)))
+
+
+@pytest.mark.parametrize('debut, fin, attendu', [
+    (10, 20, 1.0), (10, 510, 50.0), (10, 511, 50.0), (0.001, 900, 50.0),  # d'un bénéfice presque nul à un gros : la hausse la plus forte, pas une donnée qui manque
+    (0, 20, None), (-5, 20, None), (10, -20, None)])                      # un départ nul ou négatif : pas de pourcentage qui ait un sens
+def test_la_hausse_du_benefice_au_moins_50(debut, fin, attendu):
+    assert hausse(debut, fin)['benefice_10'] == attendu
+
+
+def test_les_autres_colonnes_de_l_historique_restent_vides_au_dela_de_leur_borne():
+    assert hausse(10, 20)['ca_10'] is None  # un chiffre d'affaires multiplié par un million en dix ans : une erreur, pas une croissance
+
+
+@pytest.mark.parametrize('x, attendu', [(2.0, 2.0), (50, 50.0), (50.1, 50.0), (4000, 50.0), (None, None)])
+def test_la_liquidite_au_moins_50(x, attendu):
+    assert cc.dans_ses_bornes('liquidite', x, 0, 50) == attendu
+
+
+@pytest.mark.parametrize('code', ['dette', 'roic', 'marge', 'croissance', 'distribution'])
+def test_les_autres_ratios_restent_vides_au_dela_de_leur_borne(code):
+    assert cc.dans_ses_bornes(code, 51, 0, 50) is None and cc.dans_ses_bornes(code, 49, 0, 50) == 49
+
+
+def test_la_liquidite_des_deux_robots():
+    sys.path[:0] = [os.path.join(RACINE, d) for d in ('edgar', 'esef')]
+    import construire_comptes_europe as eu
+    import construire_comptes_us as us
+    exo = {'fin': '2025-12-31', 'rang': 2025, 'v': {'net': 5 * M, 'ca': 50 * M, 'actif_ct': 90 * M, 'passif_ct': 1 * M}, 'etiquettes': {}, 'preuve_ca': 3,
+           'croissance': None, 'actions_avant': None}
+    assert dict(zip(us.COLONNES, us.lignes_societe([exo])[0]))['liquidite'] == 50.0
+    r = dict(zip([c for c, _, _ in eu.CODES], eu.ratios({'actif_ct': 90 * M, 'passif_ct': 1 * M, 'ca': 50 * M, 'net': 900 * M}, {})))
+    assert r['liquidite'] == 50.0 and r['marge'] is None

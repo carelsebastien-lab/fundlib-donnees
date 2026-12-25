@@ -349,3 +349,82 @@ def test_immobilisations_sur_preuve(postes, avant, lu):
             'b': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': {**bilan, **postes}})}
     x = fa.lire_exercices(raps)[-1]
     assert x['v'].get('immobilisations') == (None if lu is None else lu * M)
+
+
+# --- Les biens publiés sur une autre ligne que les immobilisations ----------------------------------------------------------
+
+@functools.lru_cache
+def cas_biens_a_part():
+    with gzip.open(os.path.join(ICI, 'donnees', 'biens-a-part-cas.json.gz')) as f:
+        return json.load(f)
+
+
+@pytest.mark.parametrize('symbole, montant', [
+    ('PR', 57.1 + 16249.4),    # Permian Resources : ses puits sont sur une autre ligne, trois cents fois plus grande
+    ('WSC', 390.2 + 3093.3),   # WillScot : ses bâtiments modulaires, donnés en location
+    ('OTTR', 171.4 + 2705.3),  # Otter Tail : son réseau électrique
+    ('TROX', 2007.0 + 608.0),  # Tronox : ses mines, plus petites que ses usines ; le compte de l'actif tombe juste avec elles
+    ('HPE', None),             # Hewlett Packard Enterprise : 2 972 de matériel loué ; dedans ou à part, rien ne le dit
+    ('NC', None),              # NACCO : ses puits, 22 % de ses immobilisations, même doute
+    ('TPL', None),             # Texas Pacific Land : la note sur le pétrole porte cinq fois plus que les immobilisations lues
+    ('DUK', 129959.0),         # Duke : la même ligne sous deux noms
+    ('AWK', 30576.0),          # American Water : 37 955 avant amortissements, plus que tout l'actif à long terme : autre chose
+    ('XOM', 299373.0),         # ExxonMobil : tout est sur la ligne ordinaire
+    ('SAH', 1562.9 + 328.4),   # Sonic Automotive : ses concessions prises en location-financement ; le compte tombe juste avec elles
+    ('AUPH', 2.1 + 73.9),      # Aurinia : son usine, prise en location-financement, trente fois plus que le reste
+    ('USFD', None),            # US Foods : 575 de biens en location-financement, un cinquième du reste ; dedans ou à part, rien ne le dit
+    ('FISV', 3084.0),          # Fiserv : les deux noms des immobilisations portent le même montant, donc les biens loués sont dedans
+    ('WCC', 466.8)])           # Wesco : le compte tombe juste sans eux
+def test_les_biens_publies_a_part(symbole, montant):
+    x = fa.lire_exercices(fa.rapports(cas_biens_a_part()[symbole]))[-1]
+    lu = x['v'].get('immobilisations')
+    assert lu is None if montant is None else abs(lu / M - montant) < 0.1
+
+
+BAIL = 'FinanceLeaseRightOfUseAsset'
+
+
+@pytest.mark.parametrize('postes, lu', [
+    # l'actif à long terme fait 1 000, les immobilisations 100
+    ({'MineralPropertiesNet': 300}, 400),                                                  # plus grand que les immobilisations, et tient avec elles dans l'actif
+    ({'MineralPropertiesNet': 300, 'Goodwill': 700}, None),                                # ne tient plus avec les écarts d'acquisition : quelque chose est compté deux fois
+    ({'MineralPropertiesNet': 950}, None),                                                 # tient dans l'actif, mais pas avec les immobilisations : elles sont peut-être dedans
+    ({'MineralPropertiesNet': 1100}, 100),                                                 # plus que tout l'actif à long terme : un montant avant amortissements
+    ({'MineralPropertiesNet': 101}, 100),                                                  # la même ligne sous deux noms
+    ({'MineralPropertiesNet': 60}, None),                                                  # plus petit : dedans ou à part, on ne sait pas
+    ({'MineralPropertiesNet': 19}, 100),                                                   # même doute, mais trop petit pour fausser un rang
+    ({'MineralPropertiesNet': 60, 'Goodwill': 890}, 100),                                  # pas la place pour les deux : les mines sont déjà dans les immobilisations
+    ({'MineralPropertiesNet': 60, 'Goodwill': 700, 'OtherAssetsNoncurrent': 140}, 160),    # avec les mines, le compte de l'actif tombe juste
+    ({'MineralPropertiesNet': 60, 'Goodwill': 700, 'OtherAssetsNoncurrent': 137}, None),   # à trois près : ce n'est pas juste
+    ({'MineralPropertiesNet': 60, 'Goodwill': 700, 'OtherAssetsNoncurrent': 200}, 100),    # il tombe juste sans elles : elles sont dedans
+    ({'MineralPropertiesNet': 15, 'Goodwill': 700, 'OtherAssetsNoncurrent': 185}, 115),    # petite, mais prouvée
+    ({'MineralPropertiesNet': 300, 'RealEstateInvestmentPropertyNet': 400}, 800),          # deux lignes à part
+    ({'MineralPropertiesNet': 500, 'RealEstateInvestmentPropertyNet': 450}, None),         # chacune tient, pas les deux
+    ({'MineralPropertiesNet': 15, 'RealEstateInvestmentPropertyNet': 16}, None),           # deux petits doutes en font un grand
+    ({'OilAndGasPropertyFullCostMethodNet': 300, 'OilAndGasPropertySuccessfulEffortMethodNet': 300}, 400),  # les deux méthodes de compte du pétrole : la même ligne
+    ({'PropertyPlantAndEquipmentOtherNet': 300}, 400),
+    ({'PropertyPlantAndEquipmentOtherNet': 60}, 100),                                      # « autres immobilisations » : une partie de la ligne
+    ({'CapitalizedCostsOilAndGasProducingActivitiesNet': 119}, 100),
+    ({'CapitalizedCostsOilAndGasProducingActivitiesNet': 130}, None),                      # la note du pétrole dit qu'il manque des puits
+    ({'CapitalizedCostsOilAndGasProducingActivitiesNet': 300, 'OilAndGasPropertyFullCostMethodNet': 280}, 380),
+    ({'MineralPropertiesNet': -300}, 100),
+    ({BAIL: 300}, 400), ({BAIL: 60}, None),                                                # les biens pris en location-financement : la même règle…
+    ({BAIL: 60, REUNIES: 160}, 160),                                                       # … et le nom de 2019, qui les compte toujours, peut trancher : à part
+    ({BAIL: 60, REUNIES: 100}, 100),                                                       # dedans
+    ({BAIL: 90, REUNIES: 100, BRUTES: 120, AMORTIES: 20, NET: None}, 100)])                # lues sous ce nom : ils y sont déjà
+def test_les_biens_a_part_sur_preuve(postes, lu):
+    bilan = {'LiabilitiesAndStockholdersEquity': 1500, 'Assets': 1500, 'AssetsCurrent': 500, NET: 100}
+    postes = {e: x for e, x in {**bilan, **postes}.items() if x is not None}
+    raps = {'a': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': postes})}
+    assert fa.lire_exercices(raps)[-1]['v'].get('immobilisations') == (None if lu is None else lu * M)
+
+
+def test_des_biens_a_part_sans_le_total_de_l_actif():
+    raps = {'a': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': {NET: 100, 'MineralPropertiesNet': 300}})}
+    assert 'immobilisations' not in fa.lire_exercices(raps)[-1]['v']
+
+
+def test_des_biens_a_part_sans_immobilisations_ne_les_remplacent_pas():
+    bilan = {'LiabilitiesAndStockholdersEquity': 1500, 'Assets': 1500, 'AssetsCurrent': 500, 'MineralPropertiesNet': 300}
+    raps = {'a': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': bilan})}
+    assert 'immobilisations' not in fa.lire_exercices(raps)[-1]['v']

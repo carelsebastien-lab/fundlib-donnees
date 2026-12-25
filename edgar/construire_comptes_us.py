@@ -27,8 +27,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, ICI)
-from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, ecrire_historique,  # noqa: E402
-                             ecrire_manques, historique, manques_ligne, methodes, resultats)
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, dans_ses_bornes,  # noqa: E402
+                             ecrire_historique, ecrire_manques, historique, manques_ligne, methodes, resultats)
 import faits_annuels as fa  # noqa: E402
 from dettes import dette_financiere, etiquettes_dementies  # noqa: E402
 
@@ -37,7 +37,7 @@ UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-do
 ARCHIVE = 'https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip'
 BOURSES = {'NYSE', 'Nasdaq'}
 AN = date.today().year
-# Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté.
+# Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté (sauf AU_MOINS, dans comptes_communs).
 CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 1), ('marge_ebitda', -1, 1),
          ('marge_fcf', -1, 1), ('croissance', -0.9, 3), ('dette', 0, 50), ('liquidite', 0, 50),
          ('dilution', -0.5, 0.5), ('distribution', 0, 3)]
@@ -193,7 +193,7 @@ def lignes_societe(exos):
             'dilution': v('actions') / x['actions_avant'] - 1 if v('actions') and x['actions_avant'] else None,
             'distribution': abs(v('dividendes')) / net if v('dividendes') is not None and net and net > 0 else None,
         }
-        valeurs = [borne(r[code], lo, hi) for code, lo, hi in CODES]
+        valeurs = [dans_ses_bornes(code, r[code], lo, hi) for code, lo, hi in CODES]
         passe = historique(serie, an)
         for i, n in ((0, 5), (1, 10)):  # ca_5 et ca_10 : d'une année à l'autre dans un même rapport, un retraitement ne fait pas de fausse croissance
             suite = [facteurs.get(an - k) for k in range(n)]

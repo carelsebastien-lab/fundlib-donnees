@@ -37,8 +37,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Immobilisations (25/12/2026) : beaucoup de sociétés les publient depuis 2019 sous un nom qui réunit les biens pris en crédit-bail (Alphabet, Meta,
     Home Depot). Il est lu sur preuve : le même ordre de grandeur que sous l'ancien nom à la dernière date où l'on a les deux, sinon brut moins
     amortissements. Elles ne servent qu'à la rentabilité du capital de Greenblatt (`roc_greenblatt`).
-  - `couverture_fdr` à 50 et `roc_greenblatt` à 100 se lisent « au moins » (25/12/2026) : au-delà, la case était vide, et une société qui tenait le mieux
-    un critère passait pour une société sans donnée. Les autres chiffres hors de leurs bornes restent vides.
+  - Biens publiés sur une autre ligne (25/12/2026) : puits de pétrole, mines, matériel donné en location, réseaux électriques, biens pris en
+    location-financement… Ils s'ajoutent aux immobilisations quand l'actif à long terme du même bilan le prouve (Permian Resources : 57 millions
+    d'immobilisations, 16 249 de puits). Si une ligne de plus d'un cinquième des immobilisations est peut-être déjà dedans, `roc_greenblatt` reste vide.
+  - `couverture_fdr`, `liquidite` et `benefice_10` à 50, `roc_greenblatt` à 100 se lisent « au moins » (25/12/2026) : au-delà, la case était vide, et une
+    société qui tenait le mieux un critère passait pour une société sans donnée. Les autres chiffres hors de leurs bornes restent vides.
   - Garde-fou : si les comptes se vident par rapport à ceux déjà publiés, rien n'est remplacé (`FORCER=1` pour passer outre, après lecture).
   - Un rapport qui se trompe d'échelle (mille fois trop), ou qui porte les comptes d'une filiale, est écarté.
   - Une fusion où l'acquise prend la place de l'acquéreur (Johnson Controls et Tyco, Aphria et Tilray) : seuls restent les comptes de

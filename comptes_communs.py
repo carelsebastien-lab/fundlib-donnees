@@ -3,7 +3,7 @@
 Des constats chiffrés, jamais un conseil. Une grandeur absente donne une case vide : rien n'est deviné.
 """
 
-# Colonnes tirées de l'historique : (code, borne basse, borne haute). Au-delà des bornes, le chiffre est écarté.
+# Colonnes tirées de l'historique : (code, borne basse, borne haute). Au-delà des bornes, le chiffre est écarté, sauf AU_MOINS.
 HISTORIQUE = [('ca_5', -0.9, 3), ('ca_10', -0.9, 3), ('fcf_5', -0.9, 3), ('fcf_10', -0.9, 3),
               ('pertes_5', 0, 5), ('pertes_10', 0, 10), ('benefice_10', -1, 50)]
 # Fonds de roulement ÷ dettes financières à long terme ; 50 : au moins 50 fois, ou aucune dette à long terme.
@@ -28,6 +28,15 @@ def au_plus(x, lo, hi, chiffres=4):
     """Comme borne, mais au-delà de la borne haute c'est elle qui est écrite : elle se lit « au moins ». Pour un chiffre que l'on compare à un seuil ou que
     l'on range : vide, une société qui le tient mieux que toutes les autres passerait pour une société dont la donnée manque."""
     return borne(min(x, float(hi)), lo, hi, chiffres) if x is not None else None
+
+
+# Les ratios écrits à leur borne haute quand ils la dépassent : la liquidité (50 : l'actif à court terme fait au moins 50 fois le passif à court terme) et la
+# hausse du bénéfice en dix ans (50 : au moins 50 fois en plus). Ailleurs, un tel chiffre est presque toujours une erreur ou un dénominateur presque nul.
+AU_MOINS = {'liquidite', 'benefice_10'}
+
+
+def dans_ses_bornes(code, x, lo, hi):
+    return (au_plus if code in AU_MOINS else borne)(x, lo, hi)
 
 
 def historique(serie, an):
@@ -58,7 +67,7 @@ def historique(serie, an):
         'pertes_5': pertes(5), 'pertes_10': pertes(10),
         'benefice_10': fin / debut - 1 if fin is not None and debut is not None and debut > 0 else None,
     }
-    return [borne(r[c], lo, hi) for c, lo, hi in HISTORIQUE]
+    return [dans_ses_bornes(c, r[c], lo, hi) for c, lo, hi in HISTORIQUE]
 
 
 def resultats(ca, fcf):

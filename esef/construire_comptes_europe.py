@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
-from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, ecrire_manques, historique,  # noqa: E402
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
@@ -442,7 +442,7 @@ def ratios(n, p):
         'dilution': v('actions') / p['actions'] - 1 if v('actions') and p.get('actions') else None,
         'distribution': abs(v('dividendes')) / net if v('dividendes') is not None and net and net > 0 else None,
     }
-    return [round(r[c], 4) if r[c] is not None and lo <= r[c] <= hi else None for c, lo, hi in CODES]
+    return [dans_ses_bornes(c, r[c], lo, hi) for c, lo, hi in CODES]
 
 
 def bilan_ifrs(n):

@@ -103,7 +103,24 @@ INSTANT = {
     'immobilisations_brutes': ['PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetBeforeAccumulatedDepreciationAndAmortization'],
     'immobilisations_amorties': ['PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAccumulatedDepreciationAndAmortization'],
     'biens_en_credit_bail': ['FinanceLeaseRightOfUseAsset'],
+    # le reste de l'actif à long terme, pour dire si des biens publiés à part tiennent à côté des immobilisations (avec_les_biens_a_part)
+    'biens_loues': ['OperatingLeaseRightOfUseAsset'],
+    'autres_actifs_lt': ['OtherAssetsNoncurrent'],
+    'placements_lt': ['LongTermInvestments'],
+    'impots_differes_actifs': ['DeferredIncomeTaxAssetsNet'],
 }
+# Des biens corporels nets que certains métiers publient sur leur propre ligne du bilan, à côté des immobilisations ou dedans : une ligne par métier.
+BIENS_A_PART = {
+    'puits': ['OilAndGasPropertyFullCostMethodNet', 'OilAndGasPropertySuccessfulEffortMethodNet'],  # deux méthodes de compte, une seule sert
+    'mines': ['MineralPropertiesNet'],
+    'materiel_donne_en_location': ['PropertySubjectToOrAvailableForOperatingLeaseNet'],
+    'immeubles_de_placement': ['RealEstateInvestmentPropertyNet'],
+    'reseaux': ['PublicUtilitiesPropertyPlantAndEquipmentNet'],
+    'avions': ['FlightEquipmentNet'],
+    'autres_immobilisations': ['PropertyPlantAndEquipmentOtherNet'],  # d'ordinaire une partie de la ligne : ne compte que si elle la dépasse
+}
+PUITS_EN_NOTE = 'CapitalizedCostsOilAndGasProducingActivitiesNet'  # la note sur le pétrole : elle montre qu'il manque des puits, sans dire lesquels
+INSTANT.update({e: [e] for l in BIENS_A_PART.values() for e in l} | {PUITS_EN_NOTE: [PUITS_EN_NOTE]})
 # Des étiquettes de dette moins courantes, tantôt toute la dette, tantôt une partie (dettes.py)
 DETTES_RARES = ['DebtAndCapitalLeaseObligations', 'NotesAndLoansPayable', 'NotesPayable', 'LoansPayable', 'SecuredLongTermDebt', 'SecuredDebt',
                 'ConvertibleDebt', 'ConvertibleNotesPayable']
@@ -125,6 +142,8 @@ GROUPES_BILAN = [
      'incorporels_franchises', 'incorporels_licences', 'incorporels_autres'),
     ('dettes_totales', 'passif_total', 'capitaux_totaux'),
     ('immobilisations_et_bail', 'immobilisations_brutes', 'immobilisations_amorties', 'biens_en_credit_bail'),
+    ('biens_loues', 'autres_actifs_lt', 'placements_lt', 'impots_differes_actifs'),
+    tuple([e for l in BIENS_A_PART.values() for e in l] + [PUITS_EN_NOTE]),
 ]
 TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 'actif_total', 'dettes_totales', 'passif_total'}
 
@@ -543,6 +562,51 @@ def immobilisations(v, commun):
     return x if brut is not None and amorti is not None and egal(brut - amorti, x) else None
 
 
+NOTABLE = 0.2  # un doute sur une ligne à part se néglige jusqu'à un cinquième des immobilisations lues
+
+
+def avec_les_biens_a_part(v, bail_compris):
+    """Les immobilisations d'un bilan (v), avec les biens corporels publiés sur une autre ligne (BIENS_A_PART, et les biens pris en location-financement) ; None
+    quand rien ne dit si une ligne notable s'y ajoute ou en fait partie. bail_compris : elles sont lues sous leur nom de 2019, qui compte ces biens loués.
+
+    La preuve est l'actif à long terme du même bilan (total moins court terme). Une ligne plus grande que les immobilisations n'en est pas une partie : elle
+    s'ajoute si elle tient à côté d'elles et des actifs incorporels (Permian Resources, WillScot). Plus petite, elle est dedans s'il n'y a pas la place pour les
+    deux ; sinon il faut que le compte de tout l'actif à long terme tombe juste, avec elle (Tronox, Sonic Automotive) ou sans elle (Wesco)."""
+    lues, somme = v['immobilisations'], v['immobilisations']
+    lignes = [x for nom, l in BIENS_A_PART.items() if (x := max(v.get(e, 0) for e in l)) > (lues if nom == 'autres_immobilisations' else 0)]
+    bail, reunies = v.get('biens_en_credit_bail', 0), v.get('immobilisations_et_bail')
+    if bail > 0 and not bail_compris and not (reunies and egal(reunies, lues)):
+        if reunies and egal(reunies, lues + bail):
+            somme += bail
+        else:
+            lignes.append(bail)
+    lignes = sorted((x for x in lignes if not egal(x, lues, 0.02)), reverse=True)
+    total = v.get('actif_total', v.get('passif_total'))
+    long = total - v['actif_ct'] if total is not None and 'actif_ct' in v else None
+    incorporels = v['incorporels'] if 'incorporels' in v else v.get('incorporels_fini', 0) + v.get('incorporels_indefini', 0)
+    incorporels = max(v.get('goodwill', 0) + incorporels, v.get('incorporels_et_ecart', 0))
+    reste = incorporels + sum(v.get(g, 0) for g in ('biens_loues', 'autres_actifs_lt', 'placements_lt', 'impots_differes_actifs'))
+    doute = 0
+    for x in lignes:
+        if long is None:
+            doute += x
+        elif x > long:
+            continue  # plus que tout l'actif à long terme : un montant avant amortissements (American Water)
+        elif x > lues:
+            if somme + x + incorporels <= 1.02 * long:
+                somme += x
+            else:
+                doute += x
+        elif somme + x + incorporels <= 1.02 * long:
+            manque, precision = long - somme - reste, min(0.002 * long, 0.05 * x)
+            if abs(manque - x) <= precision:
+                somme += x
+            elif abs(manque) > precision:
+                doute += x
+    doute = max(doute, v.get(PUITS_EN_NOTE, 0) - somme)
+    return somme if doute <= NOTABLE * lues else None
+
+
 def a_l_echelle(lus):
     """Les rapports à écarter parce qu'ils se trompent d'échelle (des milliers à la place des unités) : pour un même exercice, leurs ventes
     ou leur résultat valent mille fois (ou un million) ceux d'un autre rapport. À chaque tour, celui qui contredit le plus de rapports ; à
@@ -731,6 +795,10 @@ def lire_exercices(raps, *anciens, dire=None):
             v[nom], etiquettes[nom] = x, e
         if 'immobilisations' not in v and (x := immobilisations(v, commun)) is not None:
             v['immobilisations'], etiquettes['immobilisations'] = x, etiquettes['immobilisations_et_bail']
+        if v.get('immobilisations', 0) > 0:
+            v['immobilisations'] = avec_les_biens_a_part(v, etiquettes['immobilisations'] in INSTANT['immobilisations_et_bail'])
+            if v['immobilisations'] is None:
+                del v['immobilisations'], etiquettes['immobilisations']
         if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires') and (
                 'net_total' not in v or 'net_groupe' not in v or egal(v['net_total'], v['net_groupe'], 0.1)):  # StepStone : -743 en tout, -536 pour le groupe
             v['capitaux_propres'] = v['capitaux_totaux']  # une réserve négative sous l'étiquette du groupe, sans aucun minoritaire (Quad)
