@@ -118,7 +118,8 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   depuis le lancement (`niveaux`) et les jours de fermeture des bourses que l'appli lit (`fermetures`, copie de
   `indice/jours-fermes.json`). Voir « Niveau du jour du Portefeuille Fundlib ».
 - `indices-methodes.json` (à partir du 31/12/2026) : trois indices par méthode, Prudence (Graham), Rentabilité (Greenblatt) et Redressement (Piotroski) :
-  règles, nombre de sociétés, empreinte de chaque liste et niveau de chaque mois ; jamais la liste elle-même. Règles et forme du fichier :
+  règles, nombre de sociétés, empreinte de chaque liste, niveau de chaque mois avec le nombre d'événements lus à la main (rachats, divisions, scissions…) et
+  l'empreinte de leur fichier ; jamais la liste elle-même. Règles et forme du fichier :
   `indice/METHODE-INDICES.md` ; programme : `indice/indices_methodes.py`. Rentabilité lit aussi le secteur de l'appli dans `indice/secteurs-base.tsv`, une copie de
   son catalogue faite à la main : la comparer au catalogue avant chaque liste de décembre.
 
