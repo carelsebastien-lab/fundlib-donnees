@@ -34,6 +34,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Dette financière (`edgar/dettes.py`, 24/12/2026) : la dette lue est au moins aussi grande que chaque dette publiée à part, tient dans le total
     des dettes et explique les intérêts payés ; sinon la case reste vide (Berkshire Hathaway, Ford, beaucoup de banques). Un zéro veut dire
     « pas de dette », jamais « pas lue ».
+  - Immobilisations (25/12/2026) : beaucoup de sociétés les publient depuis 2019 sous un nom qui réunit les biens pris en crédit-bail (Alphabet, Meta,
+    Home Depot). Il est lu sur preuve : le même ordre de grandeur que sous l'ancien nom à la dernière date où l'on a les deux, sinon brut moins
+    amortissements. Elles ne servent qu'à la rentabilité du capital de Greenblatt (`roc_greenblatt`).
+  - `couverture_fdr` à 50 et `roc_greenblatt` à 100 se lisent « au moins » (25/12/2026) : au-delà, la case était vide, et une société qui tenait le mieux
+    un critère passait pour une société sans donnée. Les autres chiffres hors de leurs bornes restent vides.
   - Garde-fou : si les comptes se vident par rapport à ceux déjà publiés, rien n'est remplacé (`FORCER=1` pour passer outre, après lecture).
   - Un rapport qui se trompe d'échelle (mille fois trop), ou qui porte les comptes d'une filiale, est écarté.
   - Une fusion où l'acquise prend la place de l'acquéreur (Johnson Controls et Tyco, Aphria et Tilray) : seuls restent les comptes de

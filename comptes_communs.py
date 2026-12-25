@@ -6,7 +6,7 @@ Des constats chiffrés, jamais un conseil. Une grandeur absente donne une case v
 # Colonnes tirées de l'historique : (code, borne basse, borne haute). Au-delà des bornes, le chiffre est écarté.
 HISTORIQUE = [('ca_5', -0.9, 3), ('ca_10', -0.9, 3), ('fcf_5', -0.9, 3), ('fcf_10', -0.9, 3),
               ('pertes_5', 0, 5), ('pertes_10', 0, 10), ('benefice_10', -1, 50)]
-# Fonds de roulement ÷ dettes financières à long terme ; 50 : aucune dette à long terme.
+# Fonds de roulement ÷ dettes financières à long terme ; 50 : au moins 50 fois, ou aucune dette à long terme.
 COUVERTURE = ('couverture_fdr', -50, 50)
 # Montants du bilan, en millions de la devise des comptes ; « actions_m » : nombre moyen d'actions de l'exercice (dilué), en millions.
 MONTANTS = ['cp_m', 'incorporels_m', 'actif_ct_m', 'dettes_m', 'treso_m', 'dette_fin_m', 'actions_m']
@@ -22,6 +22,12 @@ GARDEES = 6
 
 def borne(x, lo, hi, chiffres=4):
     return round(x, chiffres) if x is not None and lo <= x <= hi else None
+
+
+def au_plus(x, lo, hi, chiffres=4):
+    """Comme borne, mais au-delà de la borne haute c'est elle qui est écrite : elle se lit « au moins ». Pour un chiffre que l'on compare à un seuil ou que
+    l'on range : vide, une société qui le tient mieux que toutes les autres passerait pour une société dont la donnée manque."""
+    return borne(min(x, float(hi)), lo, hi, chiffres) if x is not None else None
 
 
 def historique(serie, an):
@@ -73,7 +79,7 @@ def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_f
     # un bilan sans écart d'acquisition ni incorporel publiés n'en a pas : zéro, si les capitaux propres sont connus
     inc = None if cp is None else (goodwill or 0) + (incorporels or 0)
     montants = [m(cp), m(inc), m(actif_ct), m(dettes), m(treso), m(dette_fin), m(actions) if actions and actions > 0 else None]
-    return borne(couverture, COUVERTURE[1], COUVERTURE[2]), montants
+    return au_plus(couverture, COUVERTURE[1], COUVERTURE[2]), montants
 
 
 # Méthodes publiées (essai 111, 10/12/2026), après les montants :
@@ -82,7 +88,8 @@ def bilan(cp, goodwill, incorporels, actif_ct, passif_ct, dettes, treso, dette_f
 # - altman_sans_prix : le score Z d'Edward Altman (1968) sans sa part de marché, 1,2 X1 + 1,4 X2 + 3,3 X3 + 1,0 X5 ;
 #   l'appli ajoute 0,6 × capitalisation ÷ dettes totales avec le cours du jour ;
 # - roc_greenblatt : résultat d'exploitation ÷ (fonds de roulement d'exploitation + immobilisations corporelles nettes),
-#   la « rentabilité du capital » de Joel Greenblatt (« The Little Book That Beats the Market », 2005) ;
+#   la « rentabilité du capital » de Joel Greenblatt (« The Little Book That Beats the Market », 2005) ; 100 : au moins 100 ;
+#   vide quand ce capital est nul ou négatif, le rapport n'a alors plus de sens ;
 # - piotroski_sur : le nombre de signaux mesurés (9, ou 8 quand un seul manque, souvent la marge brute) ;
 # - piotroski_mesures : les signaux mesurés, un bit chacun (même ordre que piotroski_signaux) ;
 # - ebit_m : le résultat d'exploitation, en millions, pour le rendement d'exploitation (÷ valeur d'entreprise) calculé
@@ -166,7 +173,7 @@ def methodes(cur, prec, avant):
         roc = g(cur, 'ebit') / capital if capital > 0 else None
     ebit = g(cur, 'ebit')
     net = g(cur, 'net')
-    return [score, bits, borne(altman, -50, 50, 3), borne(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None, sur, masque,
+    return [score, bits, borne(altman, -50, 50, 3), au_plus(roc, -10, 100), round(ebit / 1e6, 3) if ebit is not None else None, sur, masque,
             round(net / 1e6, 3) if net is not None else None]
 
 

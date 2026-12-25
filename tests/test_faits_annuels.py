@@ -304,3 +304,48 @@ def test_bunge_continue_sous_un_nouveau_numero():
     x = lire('BG', 'BUNGE')
     assert [f[:4] for f in x] == [str(a) for a in range(2017, 2025)] and min(nouveau) == '2021-12-31'
     assert x['2020-12-31']['v']['ca'] == 41404 * M and x['2024-12-31']['v']['ca'] == 53108 * M
+
+
+# --- Les immobilisations sous leur nom de 2019 ----------------------------------------------------------------------------
+
+@functools.lru_cache
+def cas_immobilisations():
+    with gzip.open(os.path.join(ICI, 'donnees', 'immobilisations-cas.json.gz')) as f:
+        return json.load(f)
+
+
+@pytest.mark.parametrize('symbole, fin, montant', [
+    ('GOOGL', '2025-12-31', 246597.0),  # Alphabet change d'étiquette dans son rapport de 2025 ; 2024 porte les deux, au même montant
+    ('GOOGL', '2023-12-31', 134345.0),
+    ('META', '2025-12-31', 176400.0),   # Meta : jamais les deux à une même date ; brut - amortissements redonne le montant
+    ('HD', '2026-02-01', 28021.0),
+    ('MPC', '2019-12-31', 40870.0),     # Marathon Petroleum met d'abord sous ce nom ses seuls biens loués (525) : l'autre étiquette passe devant…
+    ('MPC', '2025-12-31', 37397.0),     # … puis toute la ligne du bilan
+    ('ALIT', '2023-12-31', 371.0),      # Alight : 21 sous ce nom dans le même rapport
+    ('ALIT', '2025-12-31', 378.0),
+    ('DAL', '2025-12-31', None),        # Delta : ni date commune, ni compte brut - amortissements : rien ne le prouve
+    ('GM', '2025-12-31', None)])        # General Motors : encore un autre nom, qui ne compte pas les voitures louées
+def test_immobilisations_avec_les_biens_loues(symbole, fin, montant):
+    x = next(x for x in fa.lire_exercices(fa.rapports(cas_immobilisations()[symbole])) if x['fin'] == fin)
+    assert x['v'].get('immobilisations') == (None if montant is None else montant * M)
+
+
+NET, REUNIES = 'PropertyPlantAndEquipmentNet', 'PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization'
+BRUTES, AMORTIES = REUNIES.replace('After', 'Before'), REUNIES.replace('AfterAccumulated', 'Accumulated')
+
+
+@pytest.mark.parametrize('postes, avant, lu', [
+    ({REUNIES: 80, BRUTES: 100, AMORTIES: 20}, {}, 80),
+    ({REUNIES: 80, BRUTES: 100, AMORTIES: 30}, {}, None),                                  # le compte ne tombe pas juste
+    ({REUNIES: 80}, {}, None),
+    ({REUNIES: 80}, {NET: 70, REUNIES: 70}, 80),                                           # les deux noms donnaient le même montant l'an passé
+    ({REUNIES: 80, BRUTES: 100, AMORTIES: 20}, {NET: 900, REUNIES: 70}, None),             # l'an passé, ce nom ne portait qu'une petite partie
+    ({REUNIES: 80, BRUTES: 100, AMORTIES: 20, 'FinanceLeaseRightOfUseAsset': 80}, {}, None),  # les seuls biens loués
+    ({REUNIES: 80, BRUTES: 100, AMORTIES: 20, 'Assets': 150, 'AssetsCurrent': 100}, {}, None),  # plus que tout l'actif à long terme
+    ({NET: 60, REUNIES: 80, BRUTES: 100, AMORTIES: 20}, {}, 60)])                          # l'étiquette ordinaire passe toujours devant
+def test_immobilisations_sur_preuve(postes, avant, lu):
+    bilan = {'LiabilitiesAndStockholdersEquity': 500}
+    raps = {'a': rapport('2025-02-01', {'2024-12-31': {'NetIncomeLoss': 5, 'Revenues': 50}}, {'2024-12-31': {**bilan, **avant}}),
+            'b': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': {**bilan, **postes}})}
+    x = fa.lire_exercices(raps)[-1]
+    assert x['v'].get('immobilisations') == (None if lu is None else lu * M)

@@ -98,6 +98,11 @@ INSTANT = {
     'actif_total': ['Assets'],
     'reserves': ['RetainedEarningsAccumulatedDeficit'],
     'immobilisations': ['PropertyPlantAndEquipmentNet'],
+    # la même ligne du bilan sous un nom de 2019, avec les biens pris en crédit-bail (Alphabet, Meta, Home Depot) : lue sur preuve (immobilisations)
+    'immobilisations_et_bail': ['PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization'],
+    'immobilisations_brutes': ['PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetBeforeAccumulatedDepreciationAndAmortization'],
+    'immobilisations_amorties': ['PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAccumulatedDepreciationAndAmortization'],
+    'biens_en_credit_bail': ['FinanceLeaseRightOfUseAsset'],
 }
 # Des étiquettes de dette moins courantes, tantôt toute la dette, tantôt une partie (dettes.py)
 DETTES_RARES = ['DebtAndCapitalLeaseObligations', 'NotesAndLoansPayable', 'NotesPayable', 'LoansPayable', 'SecuredLongTermDebt', 'SecuredDebt',
@@ -119,6 +124,7 @@ GROUPES_BILAN = [
     ('goodwill', 'incorporels', 'incorporels_fini', 'incorporels_indefini', 'incorporels_et_ecart', 'incorporels_marques',
      'incorporels_franchises', 'incorporels_licences', 'incorporels_autres'),
     ('dettes_totales', 'passif_total', 'capitaux_totaux'),
+    ('immobilisations_et_bail', 'immobilisations_brutes', 'immobilisations_amorties', 'biens_en_credit_bail'),
 ]
 TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 'actif_total', 'dettes_totales', 'passif_total'}
 
@@ -508,6 +514,35 @@ def bilan_du(raps, fin):
     return res
 
 
+def immobilisations_communes(raps):
+    """La dernière date où un rapport donne les immobilisations sous leur nom ordinaire et un rapport, le même ou un autre, sous leur nom de 2019 :
+    le second montant ÷ le premier (le couple le plus proche) ; None sans date commune."""
+    ordinaire, reunie = INSTANT['immobilisations'][0], INSTANT['immobilisations_et_bail'][0]
+    a, b = {}, {}
+    for r in raps.values():
+        for d, p in r['dates'].items():
+            for e, res in ((ordinaire, a), (reunie, b)):
+                if p.get(e, 0) > 0:
+                    res.setdefault(d, set()).add(p[e])
+    communes = set(a) & set(b)
+    return min((y / x for d in [max(communes)] for x in a[d] for y in b[d]), key=lambda k: abs(k - 1)) if communes else None
+
+
+def immobilisations(v, commun):
+    """Les immobilisations d'un bilan (v) qui ne les donne que sous leur nom de 2019 ; None si rien ne prouve que c'est bien la ligne entière : certains
+    n'y mettent que les biens pris en crédit-bail (Marathon Petroleum en 2019, 525 millions pour 40 870).
+
+    La preuve : le montant était du même ordre que sous le nom ordinaire à la dernière date où l'on a les deux (commun, immobilisations_communes) ; à
+    défaut, brut moins amortissements le redonne. Et il dépasse les seuls biens en crédit-bail, sans dépasser l'actif à long terme."""
+    x = v.get('immobilisations_et_bail')
+    if x is None or x <= 1.02 * v.get('biens_en_credit_bail', 0) or 'actif_total' in v and 'actif_ct' in v and x > v['actif_total'] - v['actif_ct']:
+        return None
+    if commun is not None:
+        return x if 0.5 <= commun <= 2 else None
+    brut, amorti = v.get('immobilisations_brutes'), v.get('immobilisations_amorties')
+    return x if brut is not None and amorti is not None and egal(brut - amorti, x) else None
+
+
 def a_l_echelle(lus):
     """Les rapports à écarter parce qu'ils se trompent d'échelle (des milliers à la place des unités) : pour un même exercice, leurs ventes
     ou leur résultat valent mille fois (ou un million) ceux d'un autre rapport. À chaque tour, celui qui contredit le plus de rapports ; à
@@ -664,6 +699,7 @@ def lire_exercices(raps, *anciens, dire=None):
         return []
     fins = exercices(raps)
     recents = sorted(raps.values(), key=lambda r: r['depot'], reverse=True)
+    commun = immobilisations_communes(raps)
     choix = []  # par rapport, du plus récent au plus ancien : {fin: (ventes, étiquette, preuve)}
     for r in recents:
         choix.append({f: ventes(p, usages) for f in fins if (p := _periode(r, f))})
@@ -693,6 +729,8 @@ def lire_exercices(raps, *anciens, dire=None):
             v['ca'], etiquettes['ca'] = ca[0], ca[1]  # un bénéfice plus grand que des ventes sans preuve : ce n'est qu'une partie des ventes
         for nom, (x, e) in bilan_du(raps, fin).items():
             v[nom], etiquettes[nom] = x, e
+        if 'immobilisations' not in v and (x := immobilisations(v, commun)) is not None:
+            v['immobilisations'], etiquettes['immobilisations'] = x, etiquettes['immobilisations_et_bail']
         if v.get('capitaux_propres', 0) < 0 < v.get('capitaux_totaux', 0) and not v.get('minoritaires_bilan') and not v.get('minoritaires') and (
                 'net_total' not in v or 'net_groupe' not in v or egal(v['net_total'], v['net_groupe'], 0.1)):  # StepStone : -743 en tout, -536 pour le groupe
             v['capitaux_propres'] = v['capitaux_totaux']  # une réserve négative sous l'étiquette du groupe, sans aucun minoritaire (Quad)
