@@ -59,11 +59,12 @@ def garder(concept):
 
 
 def une_fois(lignes):
-    """[(étiquette, montant)] → les montants, une même somme comptée une seule fois : un emprunt publié sous deux noms, « emprunts » puis « emprunts bancaires » (Apator).
+    """[(étiquette, montant)] → les montants, un emprunt publié sous deux noms compté une seule fois : « emprunts » puis « emprunts bancaires », ou un nom à elle (Apator). Des obligations et d'autres
+    emprunts presque égaux (Suominen) sont deux dettes.
     None si les emprunts et les emprunts bancaires sont donnés tous les deux avec des montants différents : les seconds sont peut-être dans les premiers."""
     gardes = []
     for nom, x in lignes:
-        if not any(egal(x, y, 0.002) for _, y in gardes):
+        if not ('Loan' in nom and any('Loan' in n and egal(x, y, 0.0005) for n, y in gardes)):
             gardes.append((nom, x))
     if any('LoansReceived' in n and 'BankLoans' not in n and n.startswith(I) for n, _ in gardes) and any('BankLoans' in n for n, _ in gardes):
         return None

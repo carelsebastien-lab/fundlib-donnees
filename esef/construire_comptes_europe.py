@@ -691,9 +691,14 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             lus[fin] = (g, annuel)  # sinon, deux rapports du même exercice : le plus récent de la liste
             monnaies[fin] = faits.get('_devise')
         lus = sorted((fin, g) for fin, (g, _) in lus.items())
-        if trop_proches([fin for fin, _ in lus]):
+        if lus and trop_proches([fin for fin, _ in lus] + non_lus):  # un exercice pas encore lu compte aussi : le trimestre qui le suit n'est pas le nouvel exercice
             cloture = (clotures or {}).get(ident) or mois_de_cloture([f for f, _ in liste])
-            lus = [x for x in lus if (mois_clos(x[0]) - cloture) % 12 in (0, 1, 11)]
+            au_mois = lambda m: [x for x in lus if (mois_clos(x[0]) - m) % 12 in (0, 1, 11)]
+            gardes = au_mois(cloture)
+            apres = [fin for fin, _ in lus if not gardes or fin > gardes[-1][0]]
+            # deux exercices ou plus, à un an l'un de l'autre, après le dernier gardé : la société a changé de clôture, la dernière est la bonne
+            ailleurs = any((date.fromisoformat(b) - date.fromisoformat(a)).days in range(350, 381) for a in apres for b in apres)
+            lus = au_mois(mois_clos(lus[-1][0])) if ailleurs else gardes
         marques = {k: x for k, x in (('non_relu', non_lus), ('sans_ligne', sans_ligne)) if x}
         if marques:
             if not ajoutee:
@@ -701,7 +706,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                                     **{('rapports_non_lus' if k == 'non_relu' else 'rapports_sans_ligne'): x for k, x in marques.items()}}
         # ses comptes déjà publiés ; pas ceux d'une autre société, reliée par erreur (Nacon), ni des trimestres pris pour des exercices (DFDS)
         garde = precedent[symbole] if marques and symbole in precedent and precedent[symbole].get('lei', ident) == ident and not trop_proches([e[0] for e in precedent[symbole]['exercices']]) else None
-        depasse = marques and max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default='')
+        depasse = marques and max(non_lus + sans_ligne) > max((fin for fin, _ in lus), default='')
         if depasse:  # le dernier rapport n'est pas lu ou ne donne rien : les comptes publiés, sinon rien plutôt qu'un exercice dépassé
             if garde:
                 sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
@@ -714,7 +719,9 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
         if corrige := remis + corrige:
             print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
         lignes = ecarter(colonnes, lignes_societe(lus))
-        if garde and len(garde['exercices']) > len(lignes):  # un rapport plus ancien manque encore : les comptes publiés remontent plus loin
+        fin_de = lambda l, c: l[c.index('fin_exercice')]
+        # un rapport plus ancien manque encore, et les comptes publiés remontent plus loin sans être dépassés
+        if garde and len(garde['exercices']) > len(lignes) and (not lignes or fin_de(garde['exercices'][-1], colonnes_precedentes) >= fin_de(lignes[-1], colonnes)):
             sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
             continue
         if lignes:

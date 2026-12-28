@@ -15,17 +15,21 @@ def test_moury_rapports_en_milliers():
     lus = [('2022-12-31', {'N': ex(155351, 83359, 15000), 'N-1': ex(134822, 69399, 12000)}),
            ('2023-12-31', {'N': ex(194027, 104778, 24000, dette={'lt': 5, 'ct': None, 'totale': 5, 'loyers_compris': False}), 'N-1': ex(155351, 83359, 15000)}),
            ('2024-12-31', {'N': ex(186340000.0, 124740000.0, 24422000.0), 'N-1': ex(194027000.0, 104779000.0, 24000000.0)})]
-    # un seul rapport plus grand que tous les autres : rien ne dit qui a raison, sauf un jugement (echelles-jugees.tsv) ou un autre rapport qui le confirme
-    assert raccorder(lus)[0] == [] and 'un seul rapport' in raccorder(lus)[1][0]
+    # un rapport plus grand que tous les autres, ou autant de grands que de petits : rien ne dit qui a raison, sauf un jugement (echelles-jugees.tsv)
+    for k in (2, 3):
+        assert raccorder(lus[-k:])[0] == [] and 'rien ne dit' in raccorder(lus[-k:])[1][0]
     lus.append(('2025-12-31', {'N': ex(190e6, 130e6, 25e6), 'N-1': ex(186340000.0, 124740000.0, 24422000.0)}))
+    assert raccorder(lus)[0] == []
+    lus.append(('2026-12-31', {'N': ex(200e6, 140e6, 26e6), 'N-1': ex(190e6, 130e6, 25e6)}))
     r, dit = raccorder(lus)
-    assert [g['N']['ca'] for _, g in r] == [155351000, 194027000, 186340000, 190e6] and r[1][1]['N']['dette'] == {'lt': 5000, 'ct': None, 'totale': 5000, 'loyers_compris': False}
+    assert [g['N']['ca'] for _, g in r] == [155351000, 194027000, 186340000, 190e6, 200e6] and r[1][1]['N']['dette'] == {'lt': 5000, 'ct': None, 'totale': 5000, 'loyers_compris': False}
     assert len(dit) == 2 and lus[0][1]['N']['ca'] == 155351  # l'original n'est pas touché
 
 
 def test_ageas_dernier_rapport_en_millions():
-    lus = [('2021-12-31', {'N': ex(13772e6, 11914e6, 845e6), 'N-1': ex(12370e6, 11555e6, 1141e6)}), ('2022-12-31', {'N': ex(10383, 7582, 1011), 'N-1': ex(13772, 11914, 845)})]
-    assert raccorder(lus)[0][1][1]['N']['capitaux_propres'] == 7582e6
+    lus = [('2020-12-31', {'N': ex(12370e6, 11555e6, 1141e6), 'N-1': ex(12000e6, 11000e6, 979e6)}),
+           ('2021-12-31', {'N': ex(13772e6, 11914e6, 845e6), 'N-1': ex(12370e6, 11555e6, 1141e6)}), ('2022-12-31', {'N': ex(10383, 7582, 1011), 'N-1': ex(13772, 11914, 845)})]
+    assert raccorder(lus)[0][2][1]['N']['capitaux_propres'] == 7582e6
 
 
 def test_cucinelli_une_seule_grandeur_fausse():

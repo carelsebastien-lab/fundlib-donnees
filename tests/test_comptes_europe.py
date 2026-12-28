@@ -491,3 +491,47 @@ def test_trimestres_pris_pour_des_exercices():
     assert eu.mois_de_cloture(['2024-06-30', '2025-06-30', '2025-12-31']) == 6 and eu.mois_de_cloture(['2025-06-30', '2025-12-31']) == 12 and eu.mois_de_cloture([]) == 12
     # les premiers jours de janvier et les derniers de décembre sont la même clôture
     assert eu.mois_clos('2025-01-04') == eu.mois_clos('2025-12-31') == 12
+
+
+def rapport_construit(fin, ca):
+    """Les faits d'un rapport annuel de douze mois clos à cette date, avec l'exercice d'avant."""
+    from datetime import date, timedelta
+    f = {'_devise': 'EUR'}
+    j = date.fromisoformat(fin) + timedelta(days=1)
+    for ans, k in ((0, 1.0), (1, 0.9)):
+        bout = j.replace(year=j.year - ans)
+        duree, instant = f'{bout.replace(year=bout.year - 1).isoformat()}T00:00:00/{bout.isoformat()}T00:00:00', f'{bout.isoformat()}T00:00:00'
+        for c, v in (('Revenue', 100), ('ProfitLoss', 10), ('ProfitLossAttributableToOwnersOfParent', 10)):
+            f.setdefault(f'ifrs-full:{c}', {})[duree] = v * k * ca
+        for c, v in (('Assets', 200), ('Equity', 90), ('EquityAttributableToOwnersOfParent', 90), ('Liabilities', 110)):
+            f.setdefault(f'ifrs-full:{c}', {})[instant] = v * k * ca
+    return f
+
+
+def passe(fins, non_lus=(), precedent=None, clotures=None, ajoutee=True):
+    lei, m = '213800T8PC8Q4FYJZR07', 1e6
+    lire = {f: rapport_construit(f, m) for f in fins if f not in non_lus}
+    p = {'X.PA': {'nom': 'X', 'lei': lei, 'devise': 'EUR', 'exercices': [[f] + [None] * (len(colonnes()) - 1) for f in precedent]}} if precedent else {}
+    s, _ = eu.assembler([('X.PA', lei, 'X', ajoutee)], {lei: [(f, f) for f in fins]}.get, lire.get, p, colonnes(), None, clotures and {lei: clotures})
+    return [e[0] for e in s['X.PA']['exercices']] if 'X.PA' in s else None
+
+
+def test_changement_de_cloture():
+    # de juin à décembre : le mois le plus fréquent est juin, et pourtant ses derniers exercices sont clos en décembre
+    juin = ['2020-06-30', '2021-06-30', '2022-06-30', '2023-06-30']
+    assert passe(juin + ['2023-12-31', '2024-12-31', '2025-12-31'], clotures=6) == ['2023-12-31', '2024-12-31', '2025-12-31']
+    # des douze derniers mois déposés au 30 juin par une société qui clôt en décembre
+    assert passe(['2024-12-31', '2025-06-30', '2025-12-31', '2026-06-30'], clotures=12) == ['2024-12-31', '2025-12-31']
+    # et des trimestres seuls : aucun exercice
+    assert passe(['2026-03-31', '2026-06-30', '2026-09-30'], clotures=12) is None
+
+
+def test_rapport_manquant_et_comptes_publies():
+    ans = ['2021-12-31', '2022-12-31', '2023-12-31', '2024-12-31', '2025-12-31']
+    # le dernier est lu, un ancien manque : les nouveaux comptes, même s'ils remontent moins loin que ceux d'avant, s'ils sont plus récents
+    assert passe(ans, ['2021-12-31'], precedent=ans[:4])[-1] == '2025-12-31'
+    # les comptes publiés s'arrêtent à la même année et remontent plus loin : ils restent
+    assert passe(ans, ['2021-12-31'], precedent=ans) == ans
+    # le dernier exercice n'est pas lu, un trimestre d'après l'est : rien plutôt que 2024 présenté comme le dernier
+    assert passe(ans[2:] + ['2026-03-31'], ['2025-12-31'], clotures=12) is None
+    assert passe(ans, ['2025-12-31'], precedent=ans[:4]) == ans[:4]

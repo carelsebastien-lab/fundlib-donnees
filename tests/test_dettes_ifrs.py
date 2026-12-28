@@ -120,6 +120,8 @@ def test_un_emprunt_sous_deux_noms_compte_une_fois():
     assert D.une_fois([(D.LIGNES_CT[0], 237.3), (D.LIGNES_CT[3], 237.3)]) == [237.3]
     # deux montants différents : les emprunts bancaires sont peut-être dans les emprunts
     assert D.une_fois([(D.LIGNES_CT[0], 237.3), (D.LIGNES_CT[3], 100.0)]) is None
+    # Suominen 2025 : des obligations et d'autres emprunts presque égaux sont deux dettes
+    assert D.une_fois([(D.LIGNES_LT[1], 49.765), (D.LIGNES_LT[6], 49.825)]) == [49.765, 49.825]
     assert D.une_fois([(D.LIGNES_LT[1], 500.0), (D.LIGNES_LT[3], 100.0)]) == [500.0, 100.0] and D.une_fois([]) == []
     g = {'interets': 20e6, 'loyers': 0, 'capitaux_propres': 500e6, 'actif_ct': 400e6}
     lue = D.lire({D.LIGNES_LT[0]: 3.1e6, D.LIGNES_LT[3]: 3.1e6, D.LIGNES_CT[0]: 237.3e6, D.LIGNES_CT[3]: 237.3e6}, g, 600e6)

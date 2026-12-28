@@ -180,14 +180,15 @@ def raccorder(lus, jugees=()):
     lus, dit = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus], []
     voisins = [i for i in range(1, len(lus)) if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) == 1]
     facteurs = [1.0] * len(lus)
-    for i in voisins:  # l'échelle de chaque rapport, par rapport au premier ; le plus grand a raison : une erreur d'échelle oublie des zéros
+    for i in voisins:  # l'échelle de chaque rapport, par rapport au premier ; une erreur d'échelle oublie presque toujours des zéros
         facteurs[i] = facteurs[i - 1] * echelle(lus[i - 1][1]['N'], lus[i][1]['N-1'])
     debut = 0
     for i in range(1, len(lus) + 1):
         if i == len(lus) or i not in voisins:
             haut = max(facteurs[debut:i])
-            if haut / min(facteurs[debut:i]) > 1.5 and sum(1 for f in facteurs[debut:i] if haut / f <= 1.5) == 1 and i - debut > 2:
-                return [], dit + ['un seul rapport a une autre échelle que tous les autres, et il est le plus grand : rien ne dit qui a raison']
+            grands = sum(1 for f in facteurs[debut:i] if haut / f <= 1.5)
+            if grands <= i - debut - grands:  # les plus grands ont raison s'ils sont les plus nombreux : une erreur isolée peut aussi ajouter des zéros (Newcap)
+                return [], dit + [f'{i - debut - grands} rapports sur {i - debut} à une échelle plus petite que les autres : rien ne dit qui a raison']
             for j in range(debut, i):
                 if haut / facteurs[j] > 1.5:
                     f = haut / facteurs[j]
