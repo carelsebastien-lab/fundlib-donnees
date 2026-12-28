@@ -16,6 +16,11 @@ CBOE = 'https://www.cboe.com/europe/equities/market_statistics/symbols_traded/cs
 GLEIF = 'https://mapping.gleif.org/api/v2/isin-lei/latest'
 BOURSES = {'XPAR': 'PA', 'XAMS': 'AS', 'XBRU': 'BR', 'XLIS': 'LS', 'MTAA': 'MI', 'XMAD': 'MC', 'XETR': 'DE', 'XSTO': 'ST', 'XCSE': 'CO', 'XHEL': 'HE',
            'XOSL': 'OL', 'XWBO': 'VI', 'XDUB': 'IR', 'XWAR': 'WA', 'XLON': 'L', 'XSWX': 'SW'}
+# les bourses d'un pays, d'après les deux premières lettres du code ISIN
+CHEZ_SOI = {'FR': 'PA', 'NL': 'AS', 'BE': 'BR', 'PT': 'LS', 'IT': 'MI', 'ES': 'MC', 'DE': 'DE', 'SE': 'ST', 'DK': 'CO', 'FI': 'HE', 'NO': 'OL', 'AT': 'VI', 'IE': 'IR',
+            'PL': 'WA', 'GB': 'L', 'GG': 'L', 'JE': 'L', 'IM': 'L', 'CH': 'SW', 'LI': 'SW'}
+# une société immatriculée hors du pays où elle est cotée : la bourse de cette liste qui vient d'abord (celle d'Amsterdam pour ArcelorMittal, Paris pour Airbus)
+SINON = ['PA', 'AS', 'BR', 'MI', 'DE', 'L', 'MC', 'ST', 'HE', 'CO', 'OL', 'VI', 'LS', 'IR', 'WA', 'SW']
 COLONNES = ['symbole', 'isin', 'lei', 'nom', 'devise', 'principale']
 MINIMUM = 2000  # lignes : au-dessous, une source a changé de forme ou n'a pas tout donné, la table d'avant reste
 
@@ -31,8 +36,15 @@ def lignes_cboe(texte):
     return [d for x in r[2:] if (d := dict(zip(r[1], x))).get('asset_class') == 'EQTY' and d.get('mic') in BOURSES and re.fullmatch(r'[A-Z]{2}[A-Z0-9]{9}\d', d.get('isin') or '')]
 
 
+def rang(isin, code, suffixe):
+    """L'ordre de préférence entre les bourses d'un même titre : celle de son pays d'abord, puis SINON ; en dernier, une ligne ouverte pour les titres
+    d'ailleurs (« 1NOKIA » à Milan, « NOKIASEK » à Stockholm). Sans cet ordre, la dernière ligne lue l'emportait : BBVA à Londres, AstraZeneca à Stockholm."""
+    invite = suffixe == 'MI' and code.startswith('1') or len(code) > 5 and code.endswith(('SEK', 'DKK', 'EUR'))
+    return (invite, suffixe != CHEZ_SOI.get(isin[:2]), SINON.index(suffixe))
+
+
 def symboles(titres):
-    """{isin: (symbole, nom, devise, échanges)}. Stockholm et Copenhague écrivent la catégorie d'actions après un tiret (ALIF-B) ; la liste, sans tiret."""
+    """{isin: (symbole, nom, devise, échanges)}, à la bourse d'origine du titre. Stockholm et Copenhague écrivent la catégorie d'actions après un tiret (ALIF-B) ; la liste, sans tiret."""
     bruts = {}
     for d in titres:
         t = re.sub(r'[\s./]+', '-', re.sub(r'\s+[A-Z]{2}(\s+Equity)?$', '', (d.get('bloomberg_primary') or '').strip())).strip('-').upper()
@@ -41,11 +53,13 @@ def symboles(titres):
                 echanges = float(d.get('reference_adt_eur') or 0)
             except ValueError:
                 echanges = 0
-            avant = bruts.get(d['isin'])
-            bruts[d['isin']] = (t, BOURSES[d['mic']], d['company_name'].strip(), d['currency'], max(echanges, avant[4] if avant else 0))
+            avant, s = bruts.get(d['isin']), BOURSES[d['mic']]
+            ordre, plus = rang(d['isin'], t, s), max(echanges, avant[4] if avant else 0)
+            ici = (t, s, d['company_name'].strip(), d['currency'], plus, ordre)
+            bruts[d['isin']] = ici if avant is None or ordre <= avant[5] else (*avant[:4], plus, avant[5])
     pris = {(t, s) for t, s, *_ in bruts.values()}
     sortie = {}
-    for isin, (t, s, nom, devise, echanges) in bruts.items():
+    for isin, (t, s, nom, devise, echanges, _) in bruts.items():
         if s in ('ST', 'CO') and len(t) >= 4 and '-' not in t and (t[-1] == 'B' or t[-1] in 'ACD' and (t[:-1] + 'B', s) in pris):
             t = f'{t[:-1]}-{t[-1]}'
         sortie[isin] = (f'{t}.{s}', nom, devise, echanges)

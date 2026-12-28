@@ -68,3 +68,14 @@ def test_table_livree():
     assert len(t) > r.MINIMUM and t['NESN.SW']['isin'] == 'CH0038863350' and t['NACON.PA']['nom'] == 'Nacon SA'
     assert all(set(x) == set(r.COLONNES) and s.rsplit('.', 1)[1] in eu.PAYS_SUFFIXE for s, x in t.items())
     assert not [s for s in eu.liens_juges() if s not in t]
+
+
+def test_bourse_d_origine():
+    """Un même titre a une ligne par bourse : celle de son pays l'emporte, dans n'importe quel ordre de lecture (BBVA était cotée à Londres, ABB à Stockholm)."""
+    l = [('Bbva', 'ES0113211835', 'XMAD', 'BBVA SQ'), ('Bbva', 'ES0113211835', 'XLON', 'BVA LN'), ('ABB', 'CH0012221716', 'MTAA', '1ABB IM'), ('ABB', 'CH0012221716', 'XSWX', 'ABBN SE'),
+         ('ABB', 'CH0012221716', 'XSTO', 'ABB SS'), ('Airbus', 'NL0000235190', 'XETR', 'AIR GY'), ('Airbus', 'NL0000235190', 'XPAR', 'AIR FP'), ('Nokia', 'FI0009000681', 'XSTO', 'NOKIASEK SS'),
+         ('Nvidia', 'US67066G1040', 'MTAA', '1NVDA IM'), ('Nvidia', 'US67066G1040', 'XETR', 'NVD GY')]
+    d = [{'company_name': n, 'isin': i, 'mic': m, 'bloomberg_primary': f'{b} Equity', 'currency': 'EUR', 'reference_adt_eur': '1'} for n, i, m, b in l]
+    attendu = {'ES0113211835': 'BBVA.MC', 'CH0012221716': 'ABBN.SW', 'NL0000235190': 'AIR.PA', 'FI0009000681': 'NOKIASEK.ST', 'US67066G1040': 'NVD.DE'}
+    for x in (d, d[::-1]):
+        assert {i: s[0] for i, s in r.symboles(x).items()} == attendu
