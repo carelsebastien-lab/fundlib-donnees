@@ -77,5 +77,8 @@ def test_bourse_d_origine():
          ('Nvidia', 'US67066G1040', 'MTAA', '1NVDA IM'), ('Nvidia', 'US67066G1040', 'XETR', 'NVD GY')]
     d = [{'company_name': n, 'isin': i, 'mic': m, 'bloomberg_primary': f'{b} Equity', 'currency': 'EUR', 'reference_adt_eur': '1'} for n, i, m, b in l]
     attendu = {'ES0113211835': 'BBVA.MC', 'CH0012221716': 'ABBN.SW', 'NL0000235190': 'AIR.PA', 'FI0009000681': 'NOKIASEK.ST', 'US67066G1040': 'NVD.DE'}
+    d += [{'company_name': 'Kerry', 'isin': 'IE0004906560', 'mic': m, 'bloomberg_primary': f'KYGA {b} Equity', 'bats_name': c, 'currency': 'EUR', 'reference_adt_eur': '1'} for m, b, c in [('XDUB', 'ID', 'KRZi'), ('XLON', 'LN', 'KYGAl')]]
+    d += [{'company_name': 'Genmab', 'isin': 'DK0010272202', 'mic': 'XCSE', 'bloomberg_primary': 'GMAB DC Equity', 'currency': 'DKK', 'reference_adt_eur': '1'}]
+    attendu |= {'IE0004906560': 'KRZ.IR', 'DK0010272202': 'GMAB.CO'}
     for x in (d, d[::-1]):
         assert {i: s[0] for i, s in r.symboles(x).items()} == attendu

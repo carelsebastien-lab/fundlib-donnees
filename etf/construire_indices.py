@@ -8,7 +8,7 @@ Ce sont des constats sur un indice, datés : ni un conseil, ni la liste de ce qu
 
     EDGAR_UA="Nom courriel" python3 etf/construire_indices.py
 """
-import csv, io, json, os, sys, zipfile
+import csv, io, json, os, re, sys, zipfile
 from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -94,8 +94,46 @@ def lire_indice(ligne):
     return {'liste': derniere, 'rendements': rendements if ligne['rendement'] != '0' else {}, 'rapport': rapport, 'euro': euro}
 
 
+def est_isin(x):
+    return re.fullmatch(r'[A-Z]{2}[A-Z0-9]{9}\d', x) is not None
+
+
 def mots(nom):
     return {m for m in nom.lower().replace('(r)', '').replace('state street', '').split() if m not in ('etf', 'core')}
+
+
+def noms_distincts(par):
+    """par : {isin: (nom, symboles, poids)}. {isin: nom} où deux sociétés ne portent jamais le même nom : l'appli réunit par le nom les catégories d'actions d'une
+    même société (Alphabet A et C), et réunissait aussi trois banques « First Bancorp », ou l'Orion finlandaise et deux Orion américaines.
+    La même société : le même émetteur dans le code ISIN (américain ou canadien : ses six premiers signes), un symbole commun, ou le même nom dans le même autre pays."""
+    groupes = {}
+    for i, (nom, *_) in par.items():
+        groupes.setdefault(re.sub(r'[^a-z0-9]+', '', nom.lower()), []).append(i)
+    res = {i: x[0] for i, x in par.items()}
+    for isins in groupes.values():
+        if len(isins) < 2:
+            continue
+        chef = {i: i for i in isins}
+
+        def tete(i):
+            while chef[i] != i:
+                i = chef[i]
+            return i
+        for k, a in enumerate(isins):
+            for b in isins[k + 1:]:
+                emetteur = lambda i: i[:8] if i[:2] in ('US', 'CA', 'PR') else i[:2]
+                if emetteur(a) == emetteur(b) or set(filter(None, par[a][1].split('|'))) & set(par[b][1].split('|')):
+                    chef[tete(b)] = tete(a)
+        societes = {}
+        for i in isins:
+            societes.setdefault(tete(i), []).append(i)
+        premiere = max(societes, key=lambda t: max(par[i][2] for i in societes[t]))
+        for t, siens in societes.items():
+            signe = next((s.split('|')[0].split('.')[0] for i in siens if (s := par[i][1])), siens[0][:2])
+            signe = siens[0][:2] if signe.lower() == par[siens[0]][0].lower() else signe  # « EQT (SE) », pas « EQT (EQT) »
+            for i in siens:
+                res[i] = par[premiere][0] if t == premiere else f'{par[i][0]} ({signe})'
+    return res
 
 
 def composer(lus, table, symboles, secteur_de):
@@ -107,6 +145,11 @@ def composer(lus, table, symboles, secteur_de):
             brut = t['nom'] or t['titre']
             if t['isin'] not in noms or (noms[t['isin']].isupper() and not brut.isupper()):
                 noms[t['isin']] = brut
+    poids_max = {}
+    for y in lus.values():
+        for t in y['liste']['titres']:
+            poids_max[t['isin'] or t['nom']] = max(poids_max.get(t['isin'] or t['nom'], 0), t['poids'])
+    distincts = noms_distincts({i: (symboles.get(i, ('', ''))[1] or nom_societe(noms.get(i, i) if est_isin(i) else i), symboles.get(i, ('', ''))[0], p) for i, p in poids_max.items()})
     for ligne in table:
         y = lus[ligne['cle']]
         par, pays, secteurs = {}, {}, {}
@@ -118,8 +161,7 @@ def composer(lus, table, symboles, secteur_de):
         tri = sorted(par.values(), key=lambda x: -x[1])
         lignes, societes = [], set()
         for i, (t, poids) in enumerate(tri):
-            s, nom = symboles.get(t['isin'], ('', ''))
-            nom = nom or nom_societe(noms.get(t['isin']) if t['isin'] else t['nom'])
+            s, nom = symboles.get(t['isin'], ('', ''))[0], distincts[t['isin'] or t['nom']]
             societes.add(nom.lower())
             pays[t['pays'] or 'Autres'] = pays.get(t['pays'] or 'Autres', 0) + poids
             if ligne['secteurs'] == 'titres':
@@ -160,7 +202,7 @@ def accord(a, b):
 
 
 # des mois déposés dans le désordre ne se voient pas dans la somme : un indice bouge avec son voisin, mois après mois
-VOISINS = {'dax': ('eurostoxx50', 0.85), 'zone-euro': ('eurostoxx50', 0.95), 'sp500': ('monde', 0.95), 'nasdaq100': ('sp500', 0.8), 'monde-emergents': ('monde', 0.95), 'emergents': ('monde-emergents', 0.4),
+VOISINS = {'dax': ('eurostoxx50', 0.85), 'zone-euro': ('eurostoxx50', 0.95), 'sp500': ('monde', 0.95), 'nasdaq100': ('sp500', 0.8), 'monde-emergents': ('monde', 0.95), 'emergents': ('monde-emergents', 0.4), 'emergents-imi': ('emergents', 0.97),
            'japon': ('monde', 0.4), 'russell2000': ('sp500-egal', 0.75), 'sp500-egal': ('sp500', 0.75), 'pacifique': ('monde', 0.5), 'chine': ('emergents', 0.4), 'inde': ('emergents', 0.2)}
 
 

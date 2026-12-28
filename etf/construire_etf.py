@@ -42,7 +42,10 @@ def symboles(cotations):
     for d in cotations:
         m = re.fullmatch(r'([A-Z0-9]{1,12})\s+([A-Z]{2})(?:\s+EQUITY)?', (d.get('bloomberg_primary') or '').strip().upper())
         if m and m[2] in BOURSES:
-            s = f'{m[1]}.{BOURSES[m[2]]}'
+            # à Francfort, le code de la bourse est celui de Cboe sans sa dernière lettre (« EXS1d ») ; Bloomberg a le sien (« DAXEX »)
+            # (à Milan et à Zurich aussi, où il s'arrête à cinq signes)
+            chez_cboe = {'DE': re.compile(r'([A-Z0-9]{2,6})d'), 'MI': re.compile(r'([A-Z0-9]{2,4})m'), 'SW': re.compile(r'([A-Z0-9]{2,4})z')}.get(BOURSES[m[2]], re.compile('(?!)')).fullmatch(d.get('bats_name') or '')
+            s = f'{chez_cboe[1] if chez_cboe else m[1]}.{BOURSES[m[2]]}'
             cle = (d['currency'] != 'EUR', rang.index(m[2]), s)
             if s not in vus or cle < vus[s][0]:
                 vus[s] = (cle, d['currency'])
@@ -68,8 +71,8 @@ def variante(nom, autres, pea=False):
     return v
 
 
-def construire(listes, autres_noms, indices, pea=()):
-    """[[isin, nom, 'SYM.PA|SYM.DE', devise, clé de l'indice, variante]]"""
+def construire(listes, autres_noms, indices, pea=(), retirer=None):
+    """retirer : {isin: lettres fausses} (variantes-jugees.tsv). [[isin, nom, 'SYM.PA|SYM.DE', devise, clé de l'indice, variante]]"""
     alias = {n: r['cle'] for r in indices for n in r['noms'].split('|')}
     par = {}
     for d in listes:
@@ -81,6 +84,7 @@ def construire(listes, autres_noms, indices, pea=()):
         if not s:
             continue
         v = GENRES[l[0]['asset_class']] + variante(brut, autres_noms.get(isin, []), isin in pea)
+        v = ''.join(x for x in v if x not in (retirer or {}).get(isin, ''))
         cle = '' if 'L' in v or 'M' in v else alias.get(indice_du_nom(brut), '')
         lignes.append([isin, nom_etf(brut), '|'.join(s[:6]), devise, cle, v])
     return lignes
@@ -143,7 +147,8 @@ def main():
     if nouveaux:
         noms.update(demander_noms(nouveaux))
         ecrire_autres_noms(noms)
-    lignes = construire(listes, noms, lire_table(os.path.join(ICI, 'indices.tsv')), {r['isin'] for r in lire_table(os.path.join(ICI, 'pea.tsv'))})
+    lignes = construire(listes, noms, lire_table(os.path.join(ICI, 'indices.tsv')), {r['isin'] for r in lire_table(os.path.join(ICI, 'pea.tsv'))},
+                        {r['isin']: r['retirer'] for r in lire_table(os.path.join(ICI, 'variantes-jugees.tsv'))})
     avant = None
     if os.path.exists(SORTIE):
         with open(SORTIE, encoding='utf-8') as f:

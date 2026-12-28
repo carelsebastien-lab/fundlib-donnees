@@ -47,6 +47,7 @@ FORME = r'Core|PEA|Easy|Swap|UCITS|ETF|SICAV|II|III|Monde|Emergent|Acc|Dist|EUR|
 
 def indice_du_nom(nom):
     """Ce qui reste du nom : « iShares Core MSCI World UCITS ETF » → « msci world ». Une variante garde son mot (« msci world esg », « s&p 500 hedged »)."""
+    nom = re.sub(r'(?<=ETF) DE$', '', nom)  # « iShares Core DAX UCITS ETF DE » : le pays du fonds
     return re.sub(r'\s+', ' ', re.sub(rf'(?<![\w&])(?:{MAISONS}|{FORME})(?![\w&])|[-–]', ' ', nom)).strip(' .').lower()
 
 
@@ -54,5 +55,5 @@ def nom_etf(brut):
     """Le nom montré : sans « UCITS ETF », que tous portent."""
     n = re.sub(r'\biShare\b', 'iShares', re.sub(r'\s+', ' ', brut)).strip()
     n = re.sub(r'^SS ', 'State Street ', n)
-    n = re.sub(r'\s*\bUCITS\b(\s+ETF\b)?|\s+ETF$', '', n)
+    n = re.sub(r'\s*\bUCITS\b(\s+ETF\b)?( DE$)?|\s+ETF$', '', n)
     return re.sub(r'\s+', ' ', n).strip(' -')[:80]

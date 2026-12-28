@@ -116,11 +116,15 @@ def main():
         with open(gardees, encoding='utf-8') as f:
             g = json.load(f)
         reponses = {(i, b): g[f'{i}|{b}'][0][0] for i, b in q if g.get(f'{i}|{b}')}
+        reponses.update(openfigi([(i, b) for i, b in q if f'{i}|{b}' not in g]))
     else:
         reponses = openfigi(q)
     liens = relier(nouveaux, europe, reponses, americains, juges)
     for i in nouveaux:
         deja[i] = {'isin': i, 'symboles': liens.get(i, ''), 'nom': ''}
+    for i, l in juges.items():  # une vérification ajoutée après coup compte aussi pour un titre déjà relié
+        if i in deja:
+            deja[i]['symboles'] = '|'.join(dict.fromkeys([*l, *filter(None, deja[i]['symboles'].split('|'))]))
     with open(SORTIE, 'w', encoding='utf-8', newline='') as f:
         f.write('# Fichier tenu par etf/relier_titres.py. symboles : la cotation d’origine, puis New York ; vide : pas coté là où l’appli lit ses cours. nom : seulement s’il faut corriger celui du dépôt.\n')
         w = csv.DictWriter(f, ['isin', 'symboles', 'nom'], delimiter='\t', lineterminator='\n')

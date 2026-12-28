@@ -31,6 +31,8 @@ class Noms(unittest.TestCase):
         for nom, reste in [('iShares Core MSCI World UCITS ETF', 'msci world'), ('Amundi PEA Monde MSCI World UCITS ETF', 'msci world'), ('Amundi MSCI World Swap II UCITS ETF', 'msci world'), ('BNP Paribas Easy S&P 500 UCITS ETF', 's&p 500'),
                            ('iShares MSCI World ESG Screened UCITS ETF', 'msci world esg screened'), ('Xtrackers S&P 500 2x Leveraged Daily Swap UCITS ETF', 's&p 500 2x leveraged daily'), ('iShares MSCI World Small Cap UCITS ETF', 'msci world small cap')]:
             self.assertEqual(indice_du_nom(nom), reste)
+        self.assertEqual((indice_du_nom('iShares Core DAX UCITS ETF DE'), nom_etf('iShares Core DAX UCITS ETF DE')), ('dax', 'iShares Core DAX'))
+        self.assertEqual(ce.symboles([{'bloomberg_primary': 'DAXEX GT Equity', 'bats_name': 'EXS1d', 'currency': 'EUR'}, {'bloomberg_primary': 'DAXEX IM Equity', 'bats_name': 'EXS1m', 'currency': 'EUR'}])[0], ['EXS1.DE', 'EXS1.MI'])
         self.assertEqual(nom_etf('iShare MSCI World Swap PEA UCITS ETF'), 'iShares MSCI World Swap PEA')
 
 
@@ -63,6 +65,11 @@ class Etf(unittest.TestCase):
         avant = {'etf': [[str(i), '', '', '', 'monde', ''] for i in range(2000)]}
         self.assertEqual(ce.controler(avant['etf'], avant), [])
         self.assertTrue(ce.controler([x[:4] + ['', ''] for x in avant['etf']], avant))
+
+
+    def test_part_tranchee(self):
+        l = lambda r: ce.construire([self.ligne('FR0010315770', 'Amundi MSCI World Swap II UCITS ETF', 'WLD FP Equity')], {'FR0010315770': ['AM MSCI W SPII ETF EUR H DIS']}, [{'cle': 'monde', 'noms': 'msci world'}], (), r)[0][5]
+        self.assertEqual((l(None), l({'FR0010315770': 'C'})), ('SCD', 'SD'))
 
 
 class Indices(unittest.TestCase):
@@ -112,6 +119,20 @@ class Indices(unittest.TestCase):
         for change in ({'nombre': 60}, {'rendements': [0.1] * 5}, {'rendements': [0.9] * 20}, {'secteurs': [['Finance', 0.5]]}, {'date': '2020-01-01'}, {'lignes': [0, 900000]}):
             self.assertTrue(ci.controler({'indices': {'x': {**bon['indices']['x'], **change}}}, bon), change)
         self.assertTrue(ci.controler({'indices': {}}, bon))
+
+    def test_certificats_et_foncieres(self):
+        autre = lambda genre: NPORT.replace('</invstOrSecs>', f'<invstOrSec><name>PDD Holdings Inc.</name><title>PINDUODUO INC</title><identifiers><isin value="US7223041028"/></identifiers><pctVal>2.0</pctVal>'
+                                            f'<assetConditional assetCat="OTHER" desc="{genre}"/><invCountry>KY</invCountry></invstOrSec></invstOrSecs>')
+        for genre in ('ADR', 'UNITS', 'DEPOSITORY RECEIPT', 'GDR'):
+            self.assertEqual(lire_nport(autre(genre))['titres'][-1]['isin'], 'US7223041028', genre)
+        for genre in ('currency', 'Right', 'RIGHTS'):
+            self.assertEqual(len(lire_nport(autre(genre))['titres']), 4, genre)
+
+    def test_noms_distincts(self):
+        n = ci.noms_distincts({'US02079K3059': ('Alphabet', 'GOOGL', 5), 'US02079K1079': ('Alphabet', 'GOOG', 4), 'NL0010273215': ('ASML', 'ASML.AS', 3), 'USN070592100': ('ASML', 'ASML|ASML.AS', 1),
+                               'FI0009014377': ('Orion', 'ORNBV.HE', 2), 'US68628V3087': ('Orion', 'ORN', 1), 'LU1092234845': ('Orion', 'OEC', 1), 'SE0012853455': ('EQT', 'EQT.ST', 1), 'US26884L1098': ('EQT', 'EQT', 2)})
+        self.assertEqual(sorted(set(n.values())), ['ASML', 'Alphabet', 'EQT', 'EQT (SE)', 'Orion', 'Orion (OEC)', 'Orion (ORN)'])
+        self.assertEqual(n['FI0009014377'], 'Orion')
 
     def test_mois_dans_le_desordre(self):
         """Global X dépose ses trois mois du dernier au premier : la somme de l'année est presque juste, chaque mois est faux."""

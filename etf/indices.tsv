@@ -8,6 +8,7 @@ sp500	S&P 500	IVV	1100663	S000004310	C000012040	iShares Core S&P 500 ETF	rapport
 nasdaq100	Nasdaq-100	QQQM	1378872	S000069448	C000221604	Invesco NASDAQ 100 ETF	rapport	1	siege	nasdaq 100|eqqq nasdaq 100
 monde-emergents	MSCI ACWI	ACWI	1100663	S000021461	C000061364	iShares MSCI ACWI ETF	rapport	1	rapport	msci acwi|msci all country world|msci ac world
 emergents	MSCI Emerging Markets	EEM	930667	S000004266	C000011970	iShares MSCI Emerging Markets ETF	rapport	1	rapport	msci emerging markets|msci em|msci emerging
+emergents-imi	MSCI Emerging Markets IMI	IEMG	930667	S000038923	C000119708	iShares Core MSCI Emerging Markets ETF	rapport	1	rapport	msci em imi|msci emerging markets imi|msci emerging markets investable market
 zone-euro	MSCI EMU	EZU	930667	S000004268	C000011972	iShares MSCI Eurozone ETF	rapport	1	rapport	msci emu
 europe	MSCI Europe	DBEU	1503123	S000042012	C000130527	Xtrackers MSCI Europe Hedged Equity ETF	rapport	0	rapport	msci europe
 eurostoxx50	Euro Stoxx 50	FEZ	1168164	S000006392	C000017550	SPDR EURO STOXX 50 ETF	titres	1	siege	euro stoxx 50
