@@ -1,0 +1,20 @@
+# Les indices dont la composition se lit chez le régulateur américain : le fonds de la colonne « fonds » suit exactement cet indice (nom vérifié dans son rapport annuel, 28/12/2026).
+# noms : ce qui reste du nom d'un ETF quand on retire la maison et la forme (nom exact, une variante « ESG », « 25/50 » ou « couverte » est un autre indice).
+# secteurs : « rapport » = répartition publiée par le fonds ; « titres » = d'après le secteur de chaque société. rendement : « inverse » si la maison dépose ses trois mois du dernier au premier (Global X : le DAX y perdait 9 % en avril 2020, il les gagnait) ; 0 si le fonds couvre le change (sa performance n'est pas celle de l'indice).
+# pays : « rapport » = répartition publiée par le fonds (les dix premiers) ; un code = l'indice est celui d'un seul pays ; « siege » = d'après le siège légal de chaque société.
+cle	nom	symbole	cik	serie	classe	fonds	secteurs	rendement	pays	noms
+monde	MSCI World	URTH	930667	S000035395	C000108746	iShares MSCI World ETF	rapport	1	rapport	msci world
+sp500	S&P 500	IVV	1100663	S000004310	C000012040	iShares Core S&P 500 ETF	rapport	1	US	s&p 500
+nasdaq100	Nasdaq-100	QQQM	1378872	S000069448	C000221604	Invesco NASDAQ 100 ETF	rapport	1	siege	nasdaq 100|eqqq nasdaq 100
+monde-emergents	MSCI ACWI	ACWI	1100663	S000021461	C000061364	iShares MSCI ACWI ETF	rapport	1	rapport	msci acwi|msci all country world|msci ac world
+emergents	MSCI Emerging Markets	EEM	930667	S000004266	C000011970	iShares MSCI Emerging Markets ETF	rapport	1	rapport	msci emerging markets|msci em|msci emerging
+zone-euro	MSCI EMU	EZU	930667	S000004268	C000011972	iShares MSCI Eurozone ETF	rapport	1	rapport	msci emu
+europe	MSCI Europe	DBEU	1503123	S000042012	C000130527	Xtrackers MSCI Europe Hedged Equity ETF	rapport	0	rapport	msci europe
+eurostoxx50	Euro Stoxx 50	FEZ	1168164	S000006392	C000017550	SPDR EURO STOXX 50 ETF	titres	1	siege	euro stoxx 50
+dax	DAX	DAX	1432353	S000063351	C000205374	Global X DAX Germany ETF	titres	inverse	DE	dax
+japon	MSCI Japan	EWJ	930667	S000004249	C000011953	iShares MSCI Japan ETF	rapport	1	JP	msci japan
+russell2000	Russell 2000	IWM	1100663	S000004344	C000012074	iShares Russell 2000 ETF	rapport	1	US	russell 2000
+sp500-egal	S&P 500 Equal Weight	RSP	1209466	S000060812	C000197628	Invesco S&P 500 Equal Weight ETF	rapport	1	US	s&p 500 equal weight
+inde	MSCI India	INDA	1100663	S000034702	C000106878	iShares MSCI India ETF	rapport	1	IN	msci india
+chine	MSCI China	MCHI	1100663	S000031717	C000098688	iShares MSCI China ETF	rapport	1	CN	msci china
+pacifique	MSCI Pacific ex Japan	EPP	930667	S000004253	C000011957	iShares MSCI Pacific ex Japan ETF	rapport	1	rapport	msci pacific ex japan

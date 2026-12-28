@@ -1,0 +1,49 @@
+name: ETF et indices (Cboe Europe, SEC)
+
+on:
+  schedule:
+    # le 3 et le 18 de chaque mois, 5 h 52 (UTC) : les fonds déposent leur liste chaque trimestre, à des dates différentes ; de nouveaux ETF arrivent chaque semaine
+    - cron: '52 5 3,18 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: etf
+  cancel-in-progress: false
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # les dépôts ne changent jamais : gardés d'un passage à l'autre
+      - uses: actions/cache@v4
+        with:
+          path: .cache/etf
+          key: etf-${{ github.run_id }}
+          restore-keys: etf-
+      - name: Relier les nouveaux titres, puis lire les indices et la liste des ETF
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: |
+          python3 etf/relier_titres.py
+          python3 etf/construire_indices.py
+          python3 etf/construire_etf.py
+      - name: Vérifier avant de publier
+        run: |
+          pip install -q pytest
+          python3 -m pytest -q tests/test_etf.py
+      - name: Publier si les fichiers ont changé
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          git add indices-etf.json etf-europe.json etf/titres.tsv etf/autres-noms.tsv
+          git diff --cached --quiet && exit 0
+          git commit -q -m "ETF et indices au $(date -u +%F)"
+          git pull -q --rebase origin main && git push -q origin HEAD:main

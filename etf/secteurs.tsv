@@ -1,0 +1,2956 @@
+symbole	secteur
+000100.KS	Santé
+000150.KS	Industrie / Services
+000270.KS	Consommation discrétionnaire
+000500.KS	Industrie / Services
+000660.KS	Technologie
+000720.KS	Industrie / Services
+000810.KS	Finance
+000880.KS	Industrie / Services
+001040.KS	Consommation de base
+003230.KS	Consommation de base
+003490.KS	Industrie / Services
+003550.KS	Industrie / Services
+003670.KS	Matériaux
+005380.KS	Consommation discrétionnaire
+005490.KS	Matériaux
+005830.KS	Finance
+005930.KS	Technologie
+005940.KS	Finance
+006260.KS	Industrie / Services
+006400.KS	Technologie
+006800.KS	Finance
+007660.KS	Technologie
+009150.KS	Technologie
+009540.KS	Industrie / Services
+009830.KS	Matériaux
+010120.KS	Industrie / Services
+010130.KS	Matériaux
+010140.KS	Industrie / Services
+010950.KS	Énergie / Ressources naturelles
+011070.KS	Technologie
+011200.KS	Industrie / Services
+012330.KS	Consommation discrétionnaire
+012450.KS	Industrie / Services
+015760.KS	Services publics
+016360.KS	Finance
+017670.KS	Communication
+018260.KS	Technologie
+021240.KS	Consommation discrétionnaire
+024110.KS	Finance
+028050.KS	Industrie / Services
+028260.KS	Industrie / Services
+029780.KS	Finance
+030200.KS	Communication
+032640.KS	Communication
+032830.KS	Finance
+033780.KS	Consommation de base
+034020.KS	Industrie / Services
+034730.KS	Industrie / Services
+035420.KS	Communication
+035720.KS	Communication
+039490.KS	Finance
+042660.KS	Industrie / Services
+042700.KS	Technologie
+047040.KS	Industrie / Services
+047050.KS	Industrie / Services
+047810.KS	Industrie / Services
+051910.KS	Matériaux
+055550.KS	Finance
+064350.KS	Industrie / Services
+064400.KS	Technologie
+066570.KS	Consommation discrétionnaire
+068270.KS	Santé
+071050.KS	Finance
+078930.KS	Énergie / Ressources naturelles
+079550.KS	Industrie / Services
+086280.KS	Industrie / Services
+086520.KQ	Matériaux
+086790.KS	Finance
+090430.KS	Consommation de base
+096770.KS	Énergie / Ressources naturelles
+105560.KS	Finance
+128940.KS	Santé
+1332.T	Consommation de base
+138040.KS	Finance
+1605.T	Énergie / Ressources naturelles
+161390.KS	Consommation discrétionnaire
+1721.T	Industrie / Services
+175330.KS	Finance
+1801.T	Industrie / Services
+1802.T	Industrie / Services
+1803.T	Industrie / Services
+180640.KS	Industrie / Services
+1808.T	Immobilier
+1812.T	Industrie / Services
+1925.T	Immobilier
+1928.T	Immobilier
+196170.KQ	Santé
+1963.T	Industrie / Services
+1U1.DE	Communication
+2002.T	Consommation de base
+207940.KS	Santé
+2269.T	Consommation de base
+2282.T	Consommation de base
+2413.T	Santé
+241560.KS	Industrie / Services
+2432.T	Communication
+247540.KQ	Matériaux
+2501.T	Consommation de base
+2502.T	Consommation de base
+2503.T	Consommation de base
+259960.KS	Communication
+267250.KS	Industrie / Services
+267260.KS	Industrie / Services
+271560.KS	Consommation de base
+272210.KS	Industrie / Services
+2768.T	Industrie / Services
+277810.KQ	Industrie / Services
+278470.KS	Consommation de base
+2801.T	Consommation de base
+2802.T	Consommation de base
+285A.T	Technologie
+2871.T	Consommation de base
+2914.T	Consommation de base
+298040.KS	Industrie / Services
+307950.KS	Technologie
+3086.T	Consommation discrétionnaire
+3092.T	Consommation discrétionnaire
+3099.T	Consommation discrétionnaire
+316140.KS	Finance
+323410.KS	Finance
+326030.KS	Santé
+3289.T	Immobilier
+329180.KS	Industrie / Services
+3382.T	Consommation discrétionnaire
+3401.T	Consommation discrétionnaire
+3402.T	Consommation discrétionnaire
+3405.T	Matériaux
+3407.T	Matériaux
+3436.T	Technologie
+352820.KS	Communication
+3659.T	Communication
+3697.T	Technologie
+373220.KS	Industrie / Services
+377300.KS	Finance
+3861.T	Matériaux
+3IN.L	Finance
+4004.T	Matériaux
+4005.T	Matériaux
+4021.T	Matériaux
+402340.KS	Finance
+4042.T	Matériaux
+4043.T	Matériaux
+4061.T	Matériaux
+4062.T	Technologie
+4063.T	Matériaux
+4151.T	Santé
+4183.T	Matériaux
+4188.T	Matériaux
+4208.T	Matériaux
+4307.T	Industrie / Services
+4324.T	Industrie / Services
+4385.T	Industrie / Services
+443060.KS	Industrie / Services
+4452.T	Consommation de base
+4502.T	Santé
+4503.T	Santé
+4506.T	Santé
+4507.T	Santé
+4519.T	Santé
+4523.T	Santé
+4543.T	Industrie / Services
+4568.T	Santé
+4578.T	Santé
+4661.T	Consommation discrétionnaire
+4689.T	Industrie / Services
+4704.T	Technologie
+4751.T	Industrie / Services
+4755.T	Industrie / Services
+4901.T	Santé
+4911.T	Consommation discrétionnaire
+4DX.AX	Santé
+5016.T	Matériaux
+5019.T	Énergie / Ressources naturelles
+5020.T	Énergie / Ressources naturelles
+5101.T	Matériaux
+5108.T	Matériaux
+5201.T	Matériaux
+5214.T	Matériaux
+5233.T	Matériaux
+5301.T	Matériaux
+5332.T	Matériaux
+5333.T	Matériaux
+5401.T	Matériaux
+5406.T	Matériaux
+5411.T	Matériaux
+5631.T	Industrie / Services
+5706.T	Matériaux
+5711.T	Matériaux
+5713.T	Matériaux
+5714.T	Matériaux
+5801.T	Matériaux
+5802.T	Matériaux
+5803.T	Matériaux
+5831.T	Finance
+6098.T	Industrie / Services
+6103.T	Industrie / Services
+6113.T	Industrie / Services
+6146.T	Technologie
+6178.T	Industrie / Services
+6273.T	Industrie / Services
+6301.T	Industrie / Services
+6302.T	Industrie / Services
+6305.T	Industrie / Services
+6326.T	Industrie / Services
+6361.T	Industrie / Services
+6367.T	Industrie / Services
+6471.T	Industrie / Services
+6472.T	Industrie / Services
+6473.T	Industrie / Services
+6479.T	Technologie
+6501.T	Technologie
+6503.T	Technologie
+6504.T	Industrie / Services
+6506.T	Industrie / Services
+6525.T	Technologie
+6526.T	Technologie
+6532.T	Technologie
+6645.T	Technologie
+6701.T	Technologie
+6702.T	Technologie
+6723.T	Technologie
+6724.T	Technologie
+6752.T	Technologie
+6753.T	Technologie
+6758.T	Technologie
+6762.T	Technologie
+6770.T	Technologie
+6841.T	Technologie
+6857.T	Technologie
+6861.T	Technologie
+6902.T	Technologie
+6920.T	Technologie
+6954.T	Industrie / Services
+6963.T	Technologie
+6971.T	Technologie
+6976.T	Technologie
+6981.T	Technologie
+6988.T	Matériaux
+7011.T	Industrie / Services
+7012.T	Industrie / Services
+7013.T	Industrie / Services
+7186.T	Finance
+7201.T	Consommation discrétionnaire
+7202.T	Industrie / Services
+7203.T	Consommation discrétionnaire
+7211.T	Consommation discrétionnaire
+7261.T	Consommation discrétionnaire
+7267.T	Industrie / Services
+7269.T	Consommation discrétionnaire
+7270.T	Consommation discrétionnaire
+7272.T	Consommation discrétionnaire
+7453.T	Consommation discrétionnaire
+7532.T	Consommation discrétionnaire
+7731.T	Industrie / Services
+7733.T	Industrie / Services
+7735.T	Technologie
+7741.T	Industrie / Services
+7751.T	Technologie
+7752.T	Technologie
+7832.T	Industrie / Services
+7911.T	Industrie / Services
+7912.T	Industrie / Services
+7951.T	Industrie / Services
+7974.T	Technologie
+8001.T	Industrie / Services
+8002.T	Industrie / Services
+8015.T	Industrie / Services
+8031.T	Industrie / Services
+8035.T	Technologie
+8053.T	Industrie / Services
+8058.T	Industrie / Services
+8233.T	Consommation discrétionnaire
+8252.T	Consommation discrétionnaire
+8253.T	Finance
+8267.T	Consommation discrétionnaire
+8304.T	Finance
+8306.T	Finance
+8308.T	Finance
+8309.T	Finance
+8316.T	Finance
+8331.T	Finance
+8354.T	Finance
+8411.T	Finance
+8591.T	Finance
+8601.T	Finance
+8604.T	Finance
+8630.T	Finance
+8697.T	Finance
+8725.T	Finance
+8750.T	Finance
+8766.T	Finance
+8795.T	Finance
+8801.T	Immobilier
+8802.T	Immobilier
+8804.T	Immobilier
+8830.T	Immobilier
+8TRA.DE	Consommation discrétionnaire
+9001.T	Industrie / Services
+9005.T	Industrie / Services
+9007.T	Industrie / Services
+9008.T	Industrie / Services
+9009.T	Industrie / Services
+9020.T	Industrie / Services
+9021.T	Industrie / Services
+9022.T	Industrie / Services
+9064.T	Industrie / Services
+9101.T	Industrie / Services
+9104.T	Industrie / Services
+9107.T	Industrie / Services
+9147.T	Industrie / Services
+9201.T	Industrie / Services
+9202.T	Industrie / Services
+9432.T	Communication
+9433.T	Communication
+9434.T	Communication
+9501.T	Services publics
+9502.T	Énergie / Ressources naturelles
+9503.T	Services publics
+9531.T	Services publics
+9532.T	Services publics
+9602.T	Industrie / Services
+9697.T	Communication
+9735.T	Industrie / Services
+9766.T	Communication
+9843.T	Consommation discrétionnaire
+9983.T	Consommation discrétionnaire
+9984.T	Communication
+A	Santé
+A2A.MI	Services publics
+A2M.AX	Consommation de base
+A5G.IR	Finance
+AA	Matériaux
+AAD.DE	Industrie / Services
+AAK.ST	Consommation de base
+AAL	Industrie / Services
+AAL.L	Matériaux
+AALB.AS	Industrie / Services
+AAMI	Finance
+AAON	Industrie / Services
+AAP	Consommation discrétionnaire
+AAPL	Technologie
+AAT	Immobilier
+ABBN.SW	Industrie / Services
+ABBV	Santé
+ABCB	Finance
+ABDN.L	Finance
+ABF.L	Consommation de base
+ABG	Consommation discrétionnaire
+ABI.BR	Consommation de base
+ABM	Industrie / Services
+ABN.AS	Finance
+ABNB	Consommation discrétionnaire
+ABR	Finance
+ABT	Santé
+ABVX.PA	Santé
+ABX.TO	Matériaux
+AC.PA	Consommation discrétionnaire
+ACA	Industrie / Services
+ACA.PA	Finance
+ACAD	Santé
+ACGL	Finance
+ACHC	Santé
+ACI	Consommation de base
+ACIW	Technologie
+ACKB.BR	Finance
+ACLN.SW	Industrie / Services
+ACLS	Technologie
+ACM	Industrie / Services
+ACMR	Technologie
+ACN	Technologie
+ACS.MC	Industrie / Services
+ACT	Finance
+ACX.MC	Matériaux
+AD.AS	Consommation de base
+ADAM	Immobilier
+ADBE	Technologie
+ADC	Immobilier
+ADDT-B.ST	Industrie / Services
+ADEA	Technologie
+ADEN.SW	Industrie / Services
+ADI	Technologie
+ADIG	Technologie
+ADM	Consommation de base
+ADM.L	Finance
+ADMA	Santé
+ADN1.DE	Technologie
+ADNT	Consommation discrétionnaire
+ADP	Industrie / Services
+ADP.PA	Industrie / Services
+ADS.DE	Consommation discrétionnaire
+ADSK	Technologie
+ADT	Consommation discrétionnaire
+ADUS	Santé
+ADYEN.AS	Finance
+AED.BR	Immobilier
+AEE	Services publics
+AEIS	Technologie
+AEM.TO	Matériaux
+AENA.MC	Industrie / Services
+AEO	Consommation discrétionnaire
+AEP	Services publics
+AEP.L	Consommation de base
+AES	Services publics
+AESI	Énergie / Ressources naturelles
+AF.PA	Industrie / Services
+AFG	Finance
+AFI.AX	Finance
+AFL	Finance
+AFX.DE	Santé
+AG1.DE	Consommation discrétionnaire
+AGCO	Industrie / Services
+AGL.AX	Services publics
+AGN.AS	Finance
+AGNC	Finance
+AGNT	Immobilier
+AGO	Finance
+AGS.BR	Finance
+AGX	Industrie / Services
+AGYS	Technologie
+AHCO	Santé
+AHR	Immobilier
+AI.PA	Matériaux
+AIA.AX	Industrie / Services
+AIG	Finance
+AIN	Industrie / Services
+AIR	Industrie / Services
+AIR.PA	Industrie / Services
+AIT	Industrie / Services
+AIXA.DE	Technologie
+AIZ	Finance
+AJB.L	Finance
+AJG	Finance
+AKAM	Technologie
+AKE.PA	Matériaux
+AKR	Immobilier
+AKRBP.OL	Énergie / Ressources naturelles
+AKZA.AS	Matériaux
+ALB	Matériaux
+ALC.SW	Santé
+ALD.AX	Énergie / Ressources naturelles
+ALE.WA	Consommation discrétionnaire
+ALFA.L	Technologie
+ALFA.ST	Industrie / Services
+ALFEN.AS	Technologie
+ALG	Industrie / Services
+ALGM	Technologie
+ALGN	Santé
+ALGT	Industrie / Services
+ALHC	Santé
+ALK	Industrie / Services
+ALK-B.CO	Santé
+ALK.AX	Matériaux
+ALKS	Santé
+ALL	Finance
+ALL.AX	Consommation discrétionnaire
+ALLE	Industrie / Services
+ALLFG.AS	Finance
+ALLN.SW	Immobilier
+ALLY	Finance
+ALO.PA	Industrie / Services
+ALQ.AX	Industrie / Services
+ALRM	Finance
+ALSN	Industrie / Services
+ALSYDB.CO	Finance
+ALTR.LS	Matériaux
+ALV	Consommation discrétionnaire
+ALV.DE	Finance
+ALX.AX	Industrie / Services
+AM	Énergie / Ressources naturelles
+AM.PA	Industrie / Services
+AMAT	Technologie
+AMBU-B.CO	Santé
+AMCR	Matériaux
+AMD	Technologie
+AME	Industrie / Services
+AMG	Finance
+AMG.AS	Industrie / Services
+AMGN	Santé
+AMH	Immobilier
+AMKR	Technologie
+AMN	Santé
+AMP	Finance
+AMP.AX	Finance
+AMP.MI	Santé
+AMPH	Santé
+AMR	Matériaux
+AMRQ.L	Matériaux
+AMRX	Santé
+AMS.MC	Technologie
+AMSF	Finance
+AMT	Immobilier
+AMTM	Industrie / Services
+AMUN.PA	Finance
+AMZN	Consommation discrétionnaire
+AN	Consommation discrétionnaire
+ANA.MC	Services publics
+ANDE	Consommation de base
+ANDR.VI	Industrie / Services
+ANE.MC	Énergie / Ressources naturelles
+ANET	Technologie
+ANF	Consommation discrétionnaire
+ANIP	Santé
+ANN.AX	Santé
+ANTO.L	Matériaux
+ANZ.AX	Finance
+AO.L	Consommation discrétionnaire
+AOF.DE	Technologie
+AON	Finance
+AORT	Santé
+AOS	Industrie / Services
+AOSL	Technologie
+APA	Énergie / Ressources naturelles
+APA.AX	Services publics
+APAM	Finance
+APAM.AS	Matériaux
+APD	Matériaux
+APE.AX	Consommation discrétionnaire
+APG	Industrie / Services
+APH	Technologie
+APLE	Immobilier
+APN.L	Consommation de base
+APO	Finance
+APOG	Industrie / Services
+APP	Communication
+APPF	Technologie
+APTV	Consommation discrétionnaire
+AR	Énergie / Ressources naturelles
+ARB.AX	Consommation discrétionnaire
+ARCAD.AS	Industrie / Services
+ARCB	Industrie / Services
+ARE	Immobilier
+ARES	Finance
+ARG.AX	Finance
+ARG.PA	Immobilier
+ARGX.BR	Santé
+ARLO	Technologie
+ARMK	Consommation discrétionnaire
+AROC	Énergie / Ressources naturelles
+ARR	Immobilier
+ARW	Technologie
+ARWR	Santé
+ASB	Finance
+ASB.AX	Industrie / Services
+ASC.L	Consommation discrétionnaire
+ASH	Matériaux
+ASHM.L	Finance
+ASK.AX	Immobilier
+ASM.AS	Technologie
+ASML.AS	Technologie
+ASO	Consommation discrétionnaire
+ASRNL.AS	Finance
+ASSA-B.ST	Industrie / Services
+ASTE	Industrie / Services
+ASTH	Santé
+ASX.AX	Finance
+AT1.DE	Immobilier
+ATCO-A.ST	Industrie / Services
+ATD.TO	Consommation discrétionnaire
+ATE.PA	Industrie / Services
+ATEN	Technologie
+ATG.L	Technologie
+ATI	Industrie / Services
+ATMU	Industrie / Services
+ATO	Services publics
+ATO.PA	Industrie / Services
+ATR	Matériaux
+ATYM.L	Matériaux
+AUB	Finance
+AUB.AX	Finance
+AUTO.L	Communication
+AV.L	Finance
+AVA	Services publics
+AVAV	Industrie / Services
+AVGO	Technologie
+AVIO.MI	Industrie / Services
+AVNT	Matériaux
+AVOL.SW	Consommation discrétionnaire
+AVON.L	Industrie / Services
+AVT	Technologie
+AVTR	Santé
+AVY	Matériaux
+AWI	Industrie / Services
+AWK	Services publics
+AWR	Services publics
+AX	Finance
+AXFO.ST	Consommation de base
+AXON	Industrie / Services
+AXP	Finance
+AXTA	Matériaux
+AYI	Industrie / Services
+AYV.PA	Industrie / Services
+AZA.ST	Finance
+AZE.BR	Industrie / Services
+AZJ.AX	Industrie / Services
+AZM.MI	Finance
+AZN.L	Santé
+AZO	Consommation discrétionnaire
+AZTA	Santé
+AZZ	Industrie / Services
+BA	Industrie / Services
+BA.L	Industrie / Services
+BAB.L	Industrie / Services
+BAC	Finance
+BAER.SW	Finance
+BAG.L	Consommation de base
+BAH	Industrie / Services
+BAKKA.OL	Consommation de base
+BALD-B.ST	Immobilier
+BALL	Matériaux
+BAM.TO	Finance
+BAMI.MI	Finance
+BANB.SW	Santé
+BANC	Finance
+BANF	Finance
+BANR	Finance
+BARC.L	Finance
+BARN.SW	Consommation de base
+BAS.DE	Matériaux
+BATS.L	Consommation de base
+BAVA.CO	Santé
+BAX	Santé
+BAYN.DE	Santé
+BB.PA	Industrie / Services
+BBOX.L	Immobilier
+BBT	Finance
+BBVA.MC	Finance
+BBWI	Consommation discrétionnaire
+BBY	Consommation discrétionnaire
+BBY.L	Industrie / Services
+BC	Consommation discrétionnaire
+BC.MI	Consommation discrétionnaire
+BC8.DE	Technologie
+BCC	Industrie / Services
+BCE.TO	Communication
+BCG.L	Communication
+BCO	Industrie / Services
+BCP.LS	Finance
+BCPC	Matériaux
+BCVN.SW	Finance
+BDC	Technologie
+BDX	Santé
+BE	Industrie / Services
+BEAN.SW	Industrie / Services
+BEI.DE	Consommation de base
+BEIJ-B.ST	Industrie / Services
+BEN	Finance
+BEN.AX	Finance
+BEN.PA	Consommation discrétionnaire
+BESI.AS	Technologie
+BF.B	Consommation de base
+BFAM	Consommation discrétionnaire
+BFH	Finance
+BFIT.AS	Consommation discrétionnaire
+BFL.AX	Finance
+BFS	Immobilier
+BG	Consommation de base
+BG.VI	Finance
+BGA.AX	Consommation de base
+BGC	Finance
+BGEO.L	Finance
+BGL.AX	Matériaux
+BGN.MI	Finance
+BHE	Technologie
+BHF	Finance
+BHP.AX	Matériaux
+BIIB	Santé
+BILL	Technologie
+BIM.PA	Santé
+BIO	Santé
+BIP-UN.TO	Services publics
+BIRG.IR	Finance
+BJ	Consommation de base
+BJRI	Consommation discrétionnaire
+BKE	Consommation discrétionnaire
+BKG.L	Industrie / Services
+BKNG	Consommation discrétionnaire
+BKR	Énergie / Ressources naturelles
+BKT.MC	Finance
+BKU	Finance
+BKW.SW	Services publics
+BL	Technologie
+BLFS	Santé
+BLK	Finance
+BLKB	Technologie
+BLND.L	Immobilier
+BME.L	Consommation discrétionnaire
+BMED.MI	Finance
+BMI	Technologie
+BMO.TO	Finance
+BMPS.MI	Finance
+BMRN	Santé
+BMW.DE	Consommation discrétionnaire
+BMY	Santé
+BMY.L	Communication
+BN.PA	Consommation de base
+BN.TO	Finance
+BNL	Immobilier
+BNP.PA	Finance
+BNR.DE	Industrie / Services
+BNS.TO	Finance
+BNY	Finance
+BNZL.L	Industrie / Services
+BOH	Finance
+BOL.PA	Industrie / Services
+BOL.ST	Matériaux
+BOOT	Consommation discrétionnaire
+BOQ.AX	Finance
+BOSS.DE	Consommation discrétionnaire
+BOWL.L	Consommation discrétionnaire
+BOX	Technologie
+BOY.L	Industrie / Services
+BP.L	Énergie / Ressources naturelles
+BPE.MI	Finance
+BPT.AX	Énergie / Ressources naturelles
+BPT.L	Finance
+BR	Industrie / Services
+BRBY.L	Consommation discrétionnaire
+BRC	Industrie / Services
+BREE.L	Matériaux
+BRG.AX	Consommation discrétionnaire
+BRK.B	Finance
+BRKR	Santé
+BRO	Finance
+BROS	Consommation discrétionnaire
+BRX	Immobilier
+BSL.AX	Matériaux
+BSX	Santé
+BSY	Technologie
+BT.A.L	Communication
+BTRW.L	Industrie / Services
+BTSG	Santé
+BTU	Énergie / Ressources naturelles
+BUCN.SW	Industrie / Services
+BURL	Consommation discrétionnaire
+BVI.PA	Industrie / Services
+BWA	Consommation discrétionnaire
+BWP.AX	Immobilier
+BWXT	Industrie / Services
+BWY.L	Industrie / Services
+BX	Finance
+BXB.AX	Industrie / Services
+BXMT	Finance
+BXP	Immobilier
+BYD	Consommation discrétionnaire
+BYG.L	Immobilier
+BYIT.L	Industrie / Services
+BZU.MI	Matériaux
+C	Finance
+CA.PA	Consommation de base
+CABK.MC	Finance
+CACC	Finance
+CACI	Industrie / Services
+CAE.TO	Industrie / Services
+CAG	Consommation de base
+CAH	Santé
+CAKE	Consommation discrétionnaire
+CALM	Consommation de base
+CALX	Technologie
+CALY	Consommation discrétionnaire
+CAMX.ST	Santé
+CAP.PA	Technologie
+CAR	Industrie / Services
+CAR.AX	Communication
+CARG	Communication
+CARL-B.CO	Consommation de base
+CARM.PA	Immobilier
+CARR	Industrie / Services
+CART	Consommation de base
+CASH	Finance
+CAST.ST	Immobilier
+CASY	Consommation de base
+CAT	Industrie / Services
+CATY	Finance
+CAVA	Consommation discrétionnaire
+CB	Finance
+CBA.AX	Finance
+CBG.L	Finance
+CBK.DE	Finance
+CBOE	Finance
+CBRE	Immobilier
+CBRL	Consommation discrétionnaire
+CBSH	Finance
+CBT	Matériaux
+CBU	Finance
+CC	Matériaux
+CCH.L	Consommation de base
+CCI	Immobilier
+CCK	Matériaux
+CCL	Consommation discrétionnaire
+CCL-B.TO	Consommation discrétionnaire
+CCO.TO	Énergie / Ressources naturelles
+CCOI	Communication
+CCS	Consommation discrétionnaire
+CDA.AX	Technologie
+CDE	Matériaux
+CDI.PA	Consommation discrétionnaire
+CDNS	Technologie
+CDP	Immobilier
+CDR.WA	Communication
+CDW	Technologie
+CE	Matériaux
+CEG	Services publics
+CELH	Consommation de base
+CEN.AX	Services publics
+CENT	Consommation de base
+CENX	Matériaux
+CERT	Santé
+CF	Matériaux
+CFFN	Finance
+CFG	Finance
+CFR	Finance
+CFR.SW	Consommation discrétionnaire
+CG	Finance
+CGF.AX	Finance
+CGNX	Technologie
+CHC.AX	Immobilier
+CHCO	Finance
+CHD	Consommation de base
+CHDN	Consommation discrétionnaire
+CHE	Santé
+CHEF	Consommation de base
+CHG.L	Industrie / Services
+CHH	Consommation discrétionnaire
+CHRD	Énergie / Ressources naturelles
+CHRW	Industrie / Services
+CHTR	Communication
+CHWY	Consommation discrétionnaire
+CHYM	Finance
+CI	Santé
+CIA.AX	Matériaux
+CIEN	Technologie
+CINF	Finance
+CIP.AX	Immobilier
+CKN.L	Industrie / Services
+CL	Consommation de base
+CLARI.PA	Santé
+CLF	Matériaux
+CLH	Industrie / Services
+CLN.SW	Matériaux
+CLNX.MC	Communication
+CLS.TO	Technologie
+CLSK	Technologie
+CLW.AX	Immobilier
+CLX	Consommation de base
+CM.TO	Finance
+CMBN.SW	Finance
+CMC	Matériaux
+CMCSA	Communication
+CMCX.L	Finance
+CME	Finance
+CMG	Consommation discrétionnaire
+CMI	Industrie / Services
+CMM.AX	Matériaux
+CMS	Services publics
+CNA.L	Services publics
+CNC	Santé
+CNH	Industrie / Services
+CNK	Communication
+CNM	Industrie / Services
+CNMD	Santé
+CNO	Finance
+CNP	Services publics
+CNQ.TO	Énergie / Ressources naturelles
+CNR	Énergie / Ressources naturelles
+CNR.TO	Industrie / Services
+CNS	Finance
+CNU.AX	Communication
+CNX	Énergie / Ressources naturelles
+CNXC	Industrie / Services
+CNXN	Technologie
+COA.L	Consommation de base
+COCO	Consommation de base
+COF	Finance
+COFA.PA	Finance
+COH.AX	Santé
+COHR	Technologie
+COHU	Technologie
+COIN	Finance
+COK.DE	Technologie
+COKE	Consommation de base
+COL.AX	Consommation de base
+COL.MC	Immobilier
+COLB	Finance
+COLL	Santé
+COLM	Consommation discrétionnaire
+COLO-B.CO	Santé
+CON	Santé
+CON.DE	Consommation discrétionnaire
+COO	Santé
+COP	Énergie / Ressources naturelles
+COR	Santé
+COR.LS	Industrie / Services
+CORT	Santé
+COST	Consommation de base
+COST.L	Industrie / Services
+COTN.SW	Technologie
+COTY	Consommation de base
+COV.PA	Immobilier
+CP.TO	Industrie / Services
+CPAY	Finance
+CPB	Consommation de base
+CPF	Finance
+CPG.L	Consommation discrétionnaire
+CPK	Services publics
+CPR.MI	Consommation de base
+CPRT	Industrie / Services
+CPT	Immobilier
+CPU.AX	Technologie
+CQR.AX	Immobilier
+CR	Industrie / Services
+CRBG	Finance
+CRBN.AS	Consommation de base
+CRC	Énergie / Ressources naturelles
+CRDA.L	Matériaux
+CRGY	Énergie / Ressources naturelles
+CRH	Matériaux
+CRI	Consommation discrétionnaire
+CRK	Énergie / Ressources naturelles
+CRL	Santé
+CRM	Technologie
+CROX	Consommation discrétionnaire
+CRS	Industrie / Services
+CRSR	Technologie
+CRUS	Technologie
+CRVL	Santé
+CRWD	Technologie
+CS.PA	Finance
+CSC.AX	Matériaux
+CSCO	Technologie
+CSGP	Immobilier
+CSL	Industrie / Services
+CSL.AX	Santé
+CSN.L	Finance
+CSR	Immobilier
+CSU.TO	Technologie
+CSW	Industrie / Services
+CSX	Industrie / Services
+CTAS	Industrie / Services
+CTC-A.TO	Consommation discrétionnaire
+CTD.AX	Consommation discrétionnaire
+CTEC.L	Santé
+CTRE	Immobilier
+CTS	Technologie
+CTSH	Technologie
+CTT.LS	Industrie / Services
+CTVA	Matériaux
+CUBE	Immobilier
+CUBI	Finance
+CURB	Immobilier
+CURY.L	Consommation discrétionnaire
+CUZ	Immobilier
+CVBF	Finance
+CVC.AS	Finance
+CVCO	Consommation discrétionnaire
+CVE.TO	Énergie / Ressources naturelles
+CVI	Énergie / Ressources naturelles
+CVLT	Technologie
+CVNA	Consommation discrétionnaire
+CVS	Santé
+CVSA	Consommation discrétionnaire
+CVSG.L	Santé
+CVX	Énergie / Ressources naturelles
+CW	Industrie / Services
+CWC.DE	Industrie / Services
+CWEN	Services publics
+CWK	Immobilier
+CWK.L	Consommation de base
+CWR.L	Énergie / Ressources naturelles
+CWST	Industrie / Services
+CWT	Services publics
+CWY.AX	Industrie / Services
+CXM	Technologie
+CXT	Technologie
+CXW	Industrie / Services
+CYL.AX	Matériaux
+CYTK	Santé
+CZR	Consommation discrétionnaire
+D	Services publics
+DAL	Industrie / Services
+DAN	Consommation discrétionnaire
+DANSKE.CO	Finance
+DAR	Consommation de base
+DASH	Consommation discrétionnaire
+DATA.L	Industrie / Services
+DAVE	Finance
+DB1.DE	Finance
+DBD	Technologie
+DBG.PA	Industrie / Services
+DBI.AX	Industrie / Services
+DBK.DE	Finance
+DBX	Technologie
+DCC.L	Industrie / Services
+DCH	Consommation discrétionnaire
+DCI	Industrie / Services
+DCOM	Finance
+DD	Industrie / Services
+DDOG	Technologie
+DE	Industrie / Services
+DEA	Immobilier
+DEC.PA	Communication
+DECK	Consommation discrétionnaire
+DEI	Immobilier
+DELL	Technologie
+DEMANT.CO	Santé
+DEZ.DE	Industrie / Services
+DFH	Consommation discrétionnaire
+DFIN	Finance
+DG	Consommation de base
+DG.PA	Industrie / Services
+DGE.L	Consommation de base
+DGII	Technologie
+DGX	Santé
+DHER.DE	Consommation discrétionnaire
+DHI	Consommation discrétionnaire
+DHL.DE	Industrie / Services
+DHR	Santé
+DIA.MI	Santé
+DIE.BR	Consommation discrétionnaire
+DIM.PA	Industrie / Services
+DINO	Énergie / Ressources naturelles
+DIOD	Technologie
+DIS	Communication
+DKS	Consommation discrétionnaire
+DKSH.SW	Industrie / Services
+DLB	Technologie
+DLN.L	Immobilier
+DLR	Immobilier
+DLTR	Consommation de base
+DLX	Industrie / Services
+DMC	Consommation de base
+DMP.DE	Santé
+DNB.OL	Finance
+DNL.AX	Matériaux
+DNLM.L	Consommation discrétionnaire
+DNOW	Industrie / Services
+DNP.WA	Consommation de base
+DOC	Immobilier
+DOCN	Technologie
+DOCS	Santé
+DOCS.L	Consommation discrétionnaire
+DOCU	Technologie
+DOL.TO	Consommation de base
+DOM.L	Consommation discrétionnaire
+DORM	Consommation discrétionnaire
+DOV	Industrie / Services
+DOW	Matériaux
+DOW.AX	Industrie / Services
+DPLM.L	Industrie / Services
+DPZ	Consommation discrétionnaire
+DRH	Immobilier
+DRI	Consommation discrétionnaire
+DRO.AX	Industrie / Services
+DRR.AX	Matériaux
+DRW3.DE	Santé
+DRX.L	Services publics
+DSCV.L	Industrie / Services
+DSFIR.AS	Matériaux
+DSV.CO	Industrie / Services
+DSY.PA	Technologie
+DT	Technologie
+DTE	Services publics
+DTE.DE	Communication
+DTG.DE	Industrie / Services
+DTM	Énergie / Ressources naturelles
+DUE.DE	Industrie / Services
+DUK	Services publics
+DUOL	Consommation discrétionnaire
+DV	Communication
+DVA	Santé
+DVN	Énergie / Ressources naturelles
+DXC	Technologie
+DXCM	Santé
+DXPE	Industrie / Services
+DXS.AX	Immobilier
+DY	Industrie / Services
+DYL.AX	Énergie / Ressources naturelles
+EAT	Consommation discrétionnaire
+EBAY	Consommation discrétionnaire
+EBC	Finance
+EBO.AX	Santé
+EBS.VI	Finance
+ECG	Industrie / Services
+ECHO	Communication
+ECL	Matériaux
+ECMPA.AS	Immobilier
+ECPG	Finance
+ED	Services publics
+EDEN.PA	Finance
+EDP.LS	Services publics
+EDPR.LS	Services publics
+EDV.AX	Consommation de base
+EEFT	Finance
+EFC	Finance
+EFOR	Technologie
+EFX	Industrie / Services
+EG	Finance
+EGBN	Finance
+EGL.LS	Matériaux
+EGP	Immobilier
+EHC	Santé
+EIG	Finance
+EIX	Services publics
+EKT.DE	Énergie / Ressources naturelles
+EKTA-B.ST	Santé
+EL	Consommation de base
+EL.PA	Santé
+ELAN	Santé
+ELE.MC	Services publics
+ELF	Consommation de base
+ELI.BR	Services publics
+ELIOR.PA	Consommation de base
+ELIS.PA	Industrie / Services
+ELISA.HE	Communication
+ELM.L	Matériaux
+ELS	Immobilier
+ELUX-B.ST	Consommation discrétionnaire
+ELV	Santé
+EMA.TO	Services publics
+EME	Industrie / Services
+EMEIS.PA	Santé
+EMG.L	Finance
+EMN	Matériaux
+EMR	Industrie / Services
+EMR.AX	Matériaux
+EMSN.SW	Matériaux
+EN.PA	Industrie / Services
+ENB.TO	Énergie / Ressources naturelles
+ENEL.MI	Services publics
+ENG.MC	Services publics
+ENGI.PA	Services publics
+ENI.MI	Énergie / Ressources naturelles
+ENOG.L	Énergie / Ressources naturelles
+ENOV	Santé
+ENPH	Technologie
+ENQ.L	Énergie / Ressources naturelles
+ENR	Consommation de base
+ENR.DE	Industrie / Services
+ENS	Industrie / Services
+ENSG	Santé
+ENT.L	Consommation discrétionnaire
+ENTG	Technologie
+ENVA	Finance
+ENX.PA	Finance
+EOAN.DE	Services publics
+EOG	Énergie / Ressources naturelles
+EOS.AX	Industrie / Services
+EPAC	Industrie / Services
+EPAM	Technologie
+EPC	Consommation de base
+EPI-A.ST	Industrie / Services
+EPR	Immobilier
+EPRT	Immobilier
+EQH	Finance
+EQIX	Immobilier
+EQNR	Énergie / Ressources naturelles
+EQT	Énergie / Ressources naturelles
+EQT.ST	Finance
+ERA.PA	Industrie / Services
+ERF.PA	Santé
+ERIC-B.ST	Technologie
+ERIE	Finance
+ES	Services publics
+ESAB	Industrie / Services
+ESE	Industrie / Services
+ESI	Matériaux
+ESNT	Finance
+ESS	Immobilier
+ESSITY-B.ST	Consommation de base
+ETN	Industrie / Services
+ETR	Services publics
+ETSY	Consommation discrétionnaire
+EUZ.DE	Santé
+EVD.DE	Communication
+EVK.DE	Matériaux
+EVN.AX	Matériaux
+EVO.ST	Consommation discrétionnaire
+EVR	Finance
+EVRG	Services publics
+EVT.AX	Communication
+EVT.DE	Santé
+EVTC	Finance
+EW	Santé
+EWBC	Finance
+EWG.L	Finance
+EXC	Services publics
+EXE	Énergie / Ressources naturelles
+EXEL	Santé
+EXLS	Industrie / Services
+EXO.AS	Finance
+EXP	Matériaux
+EXPD	Industrie / Services
+EXPE	Consommation discrétionnaire
+EXPN.L	Industrie / Services
+EXPO	Industrie / Services
+EXR	Immobilier
+EXTR	Technologie
+EYE	Consommation discrétionnaire
+EZJ.L	Industrie / Services
+EZPW	Finance
+F	Consommation discrétionnaire
+FA	Industrie / Services
+FAF	Finance
+FAGR.AS	Santé
+FAN.L	Matériaux
+FANG	Énergie / Ressources naturelles
+FAST	Industrie / Services
+FBIN	Industrie / Services
+FBK	Finance
+FBK.MI	Finance
+FBNC	Finance
+FBP	Finance
+FBRT	Immobilier
+FBU.AX	Industrie / Services
+FCF	Finance
+FCFS	Finance
+FCH.L	Finance
+FCN	Industrie / Services
+FCPT	Immobilier
+FCT.MI	Industrie / Services
+FCX	Matériaux
+FDE.PA	Consommation discrétionnaire
+FDJU.PA	Consommation discrétionnaire
+FDR.MC	Industrie / Services
+FDS	Finance
+FDX	Industrie / Services
+FDXF	Industrie / Services
+FE	Services publics
+FELE	Industrie / Services
+FER.MC	Industrie / Services
+FERG	Industrie / Services
+FFBC	Finance
+FFH.TO	Finance
+FFIN	Finance
+FFIV	Technologie
+FG	Finance
+FGP.L	Consommation discrétionnaire
+FGR.PA	Industrie / Services
+FHB	Finance
+FHI	Finance
+FHN	Finance
+FHZN.SW	Industrie / Services
+FIBK	Finance
+FICO	Technologie
+FIS	Finance
+FISV	Finance
+FITB	Finance
+FIVE	Consommation discrétionnaire
+FIVN	Technologie
+FIX	Industrie / Services
+FIZZ	Consommation de base
+FLEX	Technologie
+FLG	Finance
+FLO	Consommation de base
+FLOW.AS	Finance
+FLR	Industrie / Services
+FLS	Industrie / Services
+FLS.CO	Industrie / Services
+FLT.AX	Consommation discrétionnaire
+FM.TO	Matériaux
+FMC	Matériaux
+FME.DE	Santé
+FMG.AX	Matériaux
+FN	Technologie
+FNB	Finance
+FND	Consommation discrétionnaire
+FNF	Finance
+FNTN.DE	Communication
+FNV.TO	Matériaux
+FORM	Technologie
+FORTUM.HE	Services publics
+FOUR	Finance
+FOUR.L	Communication
+FOX	Communication
+FOXA	Communication
+FOXF	Consommation discrétionnaire
+FPE3.DE	Matériaux
+FPH.AX	Santé
+FR	Immobilier
+FR.PA	Consommation discrétionnaire
+FRA.DE	Industrie / Services
+FRAS.L	Consommation discrétionnaire
+FRE.DE	Santé
+FRES.L	Matériaux
+FRO	Énergie / Ressources naturelles
+FRPT	Consommation de base
+FRT	Immobilier
+FRVIA.PA	Consommation discrétionnaire
+FRW.AX	Industrie / Services
+FSG.L	Finance
+FSLR	Technologie
+FSS	Industrie / Services
+FSV.TO	Immobilier
+FTDR	Consommation discrétionnaire
+FTI	Énergie / Ressources naturelles
+FTNT	Technologie
+FTRE	Santé
+FTS.TO	Services publics
+FTV	Industrie / Services
+FUL	Matériaux
+FULT	Finance
+FUN	Consommation discrétionnaire
+FUR.AS	Industrie / Services
+G	Industrie / Services
+G.MI	Finance
+G1A.DE	Industrie / Services
+G24.DE	Communication
+GALD.SW	Santé
+GALE.SW	Santé
+GALP.LS	Énergie / Ressources naturelles
+GAMA.L	Communication
+GAP	Consommation discrétionnaire
+GATX	Industrie / Services
+GAW.L	Consommation discrétionnaire
+GBCI	Finance
+GBF.DE	Industrie / Services
+GBLB.BR	Finance
+GBX	Industrie / Services
+GCP.L	Finance
+GD	Industrie / Services
+GDDY	Technologie
+GDG.AX	Finance
+GDWN.L	Industrie / Services
+GE	Industrie / Services
+GEBN.SW	Industrie / Services
+GEF	Matériaux
+GEHC	Santé
+GEN	Technologie
+GEN.L	Matériaux
+GEO	Industrie / Services
+GET.PA	Industrie / Services
+GETI-B.ST	Santé
+GEV	Industrie / Services
+GF.SW	Industrie / Services
+GFC.PA	Immobilier
+GFF	Industrie / Services
+GFRD.L	Industrie / Services
+GFT.DE	Technologie
+GFTU.L	Industrie / Services
+GGG	Industrie / Services
+GGP.AX	Matériaux
+GHC	Consommation discrétionnaire
+GIB-A.TO	Technologie
+GIII	Consommation discrétionnaire
+GIL.TO	Consommation discrétionnaire
+GILD	Santé
+GIS	Consommation de base
+GIVN.SW	Matériaux
+GJF.OL	Finance
+GKOS	Santé
+GL	Finance
+GL9.IR	Consommation de base
+GLE.PA	Finance
+GLEN.L	Matériaux
+GLJ.DE	Finance
+GLPG.AS	Santé
+GLPI	Immobilier
+GLW	Technologie
+GM	Consommation discrétionnaire
+GMAB.CO	Santé
+GMD.AX	Matériaux
+GME	Consommation discrétionnaire
+GMED	Santé
+GMG.AX	Immobilier
+GN.CO	Santé
+GNC.L	Consommation de base
+GNE.AX	Services publics
+GNL	Immobilier
+GNRC	Industrie / Services
+GNS.L	Santé
+GNTX	Consommation discrétionnaire
+GNW	Finance
+GO	Consommation de base
+GOLF	Consommation discrétionnaire
+GOOG	Communication
+GOOGL	Communication
+GPC	Consommation discrétionnaire
+GPE.L	Immobilier
+GPI	Consommation discrétionnaire
+GPK	Matériaux
+GPN	Finance
+GPOR	Énergie / Ressources naturelles
+GPT.AX	Immobilier
+GQG.AX	Finance
+GRBK	Consommation discrétionnaire
+GRF.MC	Santé
+GRG.L	Consommation de base
+GRI.L	Immobilier
+GRMN	Consommation discrétionnaire
+GROW.L	Finance
+GS	Finance
+GSHD	Finance
+GSK.L	Santé
+GT	Consommation discrétionnaire
+GTES	Industrie / Services
+GTM	Communication
+GTT.PA	Industrie / Services
+GTY	Immobilier
+GVA	Industrie / Services
+GWRE	Technologie
+GWW	Industrie / Services
+GXI.DE	Matériaux
+GXO	Industrie / Services
+GYC.DE	Immobilier
+H	Consommation discrétionnaire
+H.TO	Services publics
+HAB.DE	Immobilier
+HAE	Santé
+HAFC	Finance
+HAG.DE	Industrie / Services
+HAL	Énergie / Ressources naturelles
+HALO	Santé
+HAS	Consommation discrétionnaire
+HAS.L	Industrie / Services
+HASI	Finance
+HAYW	Industrie / Services
+HBAN	Finance
+HBAN.SW	Finance
+HBR.L	Énergie / Ressources naturelles
+HCA	Santé
+HCC	Matériaux
+HCI	Finance
+HCSG	Industrie / Services
+HD	Consommation discrétionnaire
+HDD.DE	Industrie / Services
+HDN.AX	Immobilier
+HE	Services publics
+HEI.DE	Matériaux
+HEIA.AS	Consommation de base
+HEIO.AS	Consommation de base
+HEM.ST	Communication
+HEN3.DE	Consommation de base
+HER.MI	Services publics
+HEXA-B.ST	Technologie
+HFD.L	Consommation discrétionnaire
+HFG.DE	Consommation discrétionnaire
+HFG.L	Consommation de base
+HFWA	Finance
+HGV	Consommation discrétionnaire
+HIAB.HE	Industrie / Services
+HIG	Finance
+HII	Industrie / Services
+HIK.L	Santé
+HILS.L	Industrie / Services
+HIMS	Santé
+HIW	Immobilier
+HL	Matériaux
+HLE.DE	Consommation discrétionnaire
+HLI	Finance
+HLIT	Technologie
+HLMA.L	Industrie / Services
+HLN.L	Consommation de base
+HLNE	Finance
+HLT	Consommation discrétionnaire
+HLX	Énergie / Ressources naturelles
+HM-B.ST	Consommation discrétionnaire
+HMN	Finance
+HMSO.L	Immobilier
+HNI	Industrie / Services
+HNR1.DE	Finance
+HO.PA	Industrie / Services
+HOC.L	Matériaux
+HOG	Consommation discrétionnaire
+HOLM-B.ST	Matériaux
+HOLN.SW	Matériaux
+HOMB	Finance
+HON	Industrie / Services
+HONA	Industrie / Services
+HOOD	Finance
+HOPE	Finance
+HOT.DE	Industrie / Services
+HP	Énergie / Ressources naturelles
+HPE	Technologie
+HPOL-B.ST	Matériaux
+HPQ	Technologie
+HQY	Santé
+HR	Immobilier
+HRB	Consommation discrétionnaire
+HRL	Consommation de base
+HRMY	Santé
+HSBA.L	Finance
+HSIC	Santé
+HST	Immobilier
+HSTM	Santé
+HSX.L	Finance
+HSY	Consommation de base
+HTG.L	Énergie / Ressources naturelles
+HTH	Finance
+HTLD	Industrie / Services
+HTO	Services publics
+HTWS.L	Communication
+HUB.AX	Finance
+HUBB	Industrie / Services
+HUBG	Industrie / Services
+HUBS	Technologie
+HUH1V.HE	Matériaux
+HUM	Santé
+HUSQ-B.ST	Industrie / Services
+HVN.AX	Consommation discrétionnaire
+HWC	Finance
+HWDN.L	Industrie / Services
+HWKN	Matériaux
+HWM	Industrie / Services
+HXL	Industrie / Services
+HYQ.DE	Technologie
+HZN	Services publics
+HZO	Consommation discrétionnaire
+IAG.AX	Finance
+IAG.MC	Industrie / Services
+IART	Santé
+IBE.MC	Services publics
+IBKR	Finance
+IBM	Technologie
+IBOC	Finance
+IBP	Consommation discrétionnaire
+IBS.LS	Consommation discrétionnaire
+ICAD.PA	Immobilier
+ICE	Finance
+ICG.L	Finance
+ICHR	Technologie
+ICUI	Santé
+IDA	Services publics
+IDCC	Technologie
+IDL.PA	Industrie / Services
+IDR.MC	Technologie
+IDXX	Santé
+IESC	Industrie / Services
+IEX	Industrie / Services
+IFC.TO	Finance
+IFCN.SW	Industrie / Services
+IFF	Matériaux
+IFL.AX	Finance
+IFT.AX	Finance
+IFX.DE	Technologie
+IG.MI	Services publics
+IGG.L	Finance
+IGO.AX	Matériaux
+IHG.L	Consommation discrétionnaire
+IHP.L	Finance
+III.L	Finance
+IIPR	Immobilier
+ILMN	Santé
+ILU.AX	Matériaux
+IMB.L	Consommation de base
+IMCD.AS	Industrie / Services
+IMD.AX	Matériaux
+IMI.L	Industrie / Services
+IMO.TO	Énergie / Ressources naturelles
+INCH.L	Consommation discrétionnaire
+INCY	Santé
+INDB	Finance
+INDT.ST	Industrie / Services
+INDU-C.ST	Finance
+INDV	Santé
+INF.L	Communication
+INGA.AS	Finance
+INGR	Consommation de base
+INH.DE	Finance
+INPP.L	Finance
+INPST.AS	Industrie / Services
+INSP	Santé
+INSW	Énergie / Ressources naturelles
+INTC	Technologie
+INTU	Technologie
+INVA	Santé
+INVE-B.ST	Finance
+INVH	Immobilier
+INVP.L	Finance
+INVX	Énergie / Ressources naturelles
+INW.MI	Communication
+IOSP	Matériaux
+IP	Matériaux
+IP.MI	Industrie / Services
+IPAR	Consommation de base
+IPGP	Technologie
+IPN.PA	Santé
+IPO.L	Finance
+IPS.PA	Industrie / Services
+IQV	Santé
+IR	Industrie / Services
+IRDM	Communication
+IRM	Immobilier
+IRT	Immobilier
+ISP.MI	Finance
+ISRG	Santé
+ISS.CO	Industrie / Services
+IT	Technologie
+ITGR	Santé
+ITP.PA	Consommation discrétionnaire
+ITRI	Technologie
+ITRK.L	Industrie / Services
+ITT	Industrie / Services
+ITV.L	Communication
+ITW	Industrie / Services
+ITX.MC	Consommation discrétionnaire
+IVG.MI	Industrie / Services
+IVT	Immobilier
+IVZ	Finance
+IWG.L	Industrie / Services
+J	Industrie / Services
+JAZZ	Santé
+JBGS	Immobilier
+JBH.AX	Consommation discrétionnaire
+JBHT	Industrie / Services
+JBL	Technologie
+JBLU	Industrie / Services
+JBSS	Consommation de base
+JBTM	Industrie / Services
+JCI	Industrie / Services
+JD.L	Consommation discrétionnaire
+JDEP.AS	Consommation de base
+JDW.L	Consommation discrétionnaire
+JEF	Finance
+JEN.DE	Technologie
+JHX	Matériaux
+JHX.AX	Matériaux
+JJSF	Consommation de base
+JKHY	Finance
+JLL	Immobilier
+JMAT.L	Matériaux
+JMT.LS	Consommation de base
+JNJ	Santé
+JOE	Immobilier
+JPM	Finance
+JSG.L	Industrie / Services
+JST.DE	Consommation discrétionnaire
+JUN3.DE	Industrie / Services
+JUP.L	Finance
+JXN	Finance
+JYSK.CO	Finance
+K.TO	Matériaux
+KAI	Industrie / Services
+KALMAR.HE	Industrie / Services
+KALU	Matériaux
+KBC.BR	Finance
+KBH	Consommation discrétionnaire
+KBR	Industrie / Services
+KBX.DE	Industrie / Services
+KCO.DE	Matériaux
+KCR.HE	Industrie / Services
+KD	Technologie
+KDP	Consommation de base
+KEMIRA.HE	Matériaux
+KER.PA	Consommation discrétionnaire
+KESKOB.HE	Consommation de base
+KEX	Industrie / Services
+KEY	Finance
+KEYS	Technologie
+KFY	Industrie / Services
+KGF.L	Consommation discrétionnaire
+KGH.WA	Matériaux
+KGS	Énergie / Ressources naturelles
+KGX.DE	Industrie / Services
+KHC	Consommation de base
+KIE.L	Matériaux
+KIM	Immobilier
+KINV-B.ST	Finance
+KKR	Finance
+KLAC	Technologie
+KLIC	Technologie
+KLR.L	Matériaux
+KMB	Consommation de base
+KMI	Énergie / Ressources naturelles
+KMPR	Finance
+KMT	Industrie / Services
+KMX	Consommation discrétionnaire
+KN	Technologie
+KNEBV.HE	Industrie / Services
+KNF	Matériaux
+KNIN.SW	Industrie / Services
+KNOS.L	Technologie
+KNSL	Finance
+KNTK	Énergie / Ressources naturelles
+KNX	Industrie / Services
+KO	Consommation de base
+KOG.OL	Industrie / Services
+KOJAMO.HE	Immobilier
+KOP	Matériaux
+KPN.AS	Communication
+KR	Consommation de base
+KRC	Immobilier
+KRG	Immobilier
+KRMN	Industrie / Services
+KRN.DE	Industrie / Services
+KRX.IR	Industrie / Services
+KRYS	Santé
+KRZ.IR	Consommation de base
+KSS	Consommation discrétionnaire
+KTB	Consommation discrétionnaire
+KTOS	Industrie / Services
+KWR	Matériaux
+KWS.DE	Consommation de base
+L	Finance
+L.TO	Consommation de base
+L1G.AX	Finance
+LAD	Consommation discrétionnaire
+LAGR-B.ST	Industrie / Services
+LAMR	Immobilier
+LAND.L	Immobilier
+LATO-B.ST	Finance
+LAUR	Consommation discrétionnaire
+LAZ	Finance
+LBRT	Énergie / Ressources naturelles
+LCII	Consommation discrétionnaire
+LDO.MI	Industrie / Services
+LDOS	Industrie / Services
+LEA	Consommation discrétionnaire
+LECO	Industrie / Services
+LEG	Consommation discrétionnaire
+LEG.DE	Immobilier
+LEN	Consommation discrétionnaire
+LEU	Énergie / Ressources naturelles
+LFST	Santé
+LFUS	Technologie
+LGEN.L	Finance
+LGIH	Consommation discrétionnaire
+LGND	Santé
+LH	Santé
+LHA.DE	Industrie / Services
+LHX	Industrie / Services
+LI.PA	Immobilier
+LIF	Technologie
+LIFCO-B.ST	Industrie / Services
+LIGHT.AS	Industrie / Services
+LII	Industrie / Services
+LIN	Matériaux
+LISP.SW	Consommation de base
+LITE	Technologie
+LIVN	Santé
+LKFN	Finance
+LKQ	Consommation discrétionnaire
+LLC.AX	Immobilier
+LLOY.L	Finance
+LLY	Santé
+LMAT	Santé
+LMP.L	Immobilier
+LMT	Industrie / Services
+LNC	Finance
+LNN	Matériaux
+LNT	Services publics
+LNTH	Santé
+LNW.AX	Consommation discrétionnaire
+LOG.MC	Industrie / Services
+LOGN.SW	Technologie
+LONN.SW	Santé
+LOOMIS.ST	Industrie / Services
+LOPE	Consommation discrétionnaire
+LOTB.BR	Consommation de base
+LOV.AX	Consommation discrétionnaire
+LOW	Consommation discrétionnaire
+LPG	Énergie / Ressources naturelles
+LPP.WA	Consommation discrétionnaire
+LPX	Industrie / Services
+LQDA	Santé
+LQDT	Industrie / Services
+LR.PA	Industrie / Services
+LRCX	Technologie
+LRE.L	Finance
+LRN	Consommation discrétionnaire
+LSCC	Technologie
+LSEG.L	Finance
+LSF.AX	Finance
+LSTR	Industrie / Services
+LTC	Immobilier
+LTH	Consommation discrétionnaire
+LTMC.MI	Consommation discrétionnaire
+LTR.AX	Matériaux
+LULU	Consommation discrétionnaire
+LUMN	Communication
+LUND-B.ST	Finance
+LUV	Industrie / Services
+LVS	Consommation discrétionnaire
+LW	Consommation de base
+LXP	Immobilier
+LXS.DE	Matériaux
+LYB	Matériaux
+LYC.AX	Matériaux
+LYFT	Industrie / Services
+LYV	Communication
+LZ	Industrie / Services
+LZB	Consommation discrétionnaire
+M	Consommation discrétionnaire
+MA	Finance
+MAA	Immobilier
+MAB.L	Consommation discrétionnaire
+MAC	Immobilier
+MAERSK-B.CO	Industrie / Services
+MAN	Industrie / Services
+MANH	Technologie
+MANTA.HE	Finance
+MAP.MC	Finance
+MAR	Consommation discrétionnaire
+MARA	Technologie
+MAS	Industrie / Services
+MAT	Consommation discrétionnaire
+MATW	Consommation discrétionnaire
+MATX	Industrie / Services
+MAU.PA	Énergie / Ressources naturelles
+MB.MI	Finance
+MBC	Industrie / Services
+MBG.DE	Consommation discrétionnaire
+MBGL	Industrie / Services
+MBIN	Finance
+MBK.WA	Finance
+MC	Finance
+MC.PA	Consommation discrétionnaire
+MCD	Consommation discrétionnaire
+MCHP	Technologie
+MCK	Santé
+MCO	Finance
+MCRI	Consommation discrétionnaire
+MCY	Finance
+MCY.AX	Services publics
+MD	Santé
+MDLZ	Consommation de base
+MDT	Santé
+MDU	Services publics
+MEDCL.PA	Santé
+MEDP	Santé
+MEGP.L	Consommation discrétionnaire
+MELE.BR	Technologie
+MERY.PA	Immobilier
+MET	Finance
+META	Communication
+METSO.HE	Industrie / Services
+MEZ.AX	Services publics
+MF.PA	Finance
+MFC.TO	Finance
+MFF.AX	Finance
+MFG.AX	Finance
+MFP	Industrie / Services
+MG.TO	Consommation discrétionnaire
+MGAM.L	Technologie
+MGEE	Services publics
+MGM	Consommation discrétionnaire
+MGNS.L	Matériaux
+MGR.AX	Immobilier
+MGY	Énergie / Ressources naturelles
+MHK	Consommation discrétionnaire
+MHO	Consommation discrétionnaire
+MIDD	Industrie / Services
+MIN.AX	Matériaux
+MIR	Technologie
+MKC	Consommation de base
+MKS.L	Consommation de base
+MKSI	Technologie
+MKTX	Finance
+ML.PA	Consommation discrétionnaire
+MLI	Industrie / Services
+MLKN	Industrie / Services
+MLM	Matériaux
+MMI	Immobilier
+MMM	Industrie / Services
+MMS	Industrie / Services
+MMSI	Santé
+MMT.PA	Communication
+MND.AX	Industrie / Services
+MNDI.L	Matériaux
+MNG.L	Finance
+MNO.L	Matériaux
+MNST	Consommation de base
+MO	Consommation de base
+MOBN.SW	Immobilier
+MOG.A	Industrie / Services
+MOH	Santé
+MONC.MI	Consommation discrétionnaire
+MONT.BR	Immobilier
+MONY.L	Communication
+MOON.L	Consommation discrétionnaire
+MORN	Finance
+MOS	Matériaux
+MOWI.OL	Consommation de base
+MP	Matériaux
+MPC	Énergie / Ressources naturelles
+MPL.AX	Finance
+MPT	Immobilier
+MPWR	Technologie
+MQG.AX	Finance
+MRCY	Industrie / Services
+MRK	Santé
+MRK.DE	Santé
+MRL.MC	Immobilier
+MRN.PA	Matériaux
+MRNA	Santé
+MRO.L	Industrie / Services
+MRP	Immobilier
+MRSH	Finance
+MRTN	Industrie / Services
+MRU.TO	Consommation de base
+MRVL	Technologie
+MS	Finance
+MSA	Industrie / Services
+MSB.AX	Santé
+MSCI	Finance
+MSEX	Services publics
+MSFT	Technologie
+MSGK	Communication
+MSI	Technologie
+MSM	Industrie / Services
+MT.AS	Matériaux
+MTB	Finance
+MTCH	Communication
+MTD	Santé
+MTDR	Énergie / Ressources naturelles
+MTG	Finance
+MTH	Consommation discrétionnaire
+MTN	Consommation discrétionnaire
+MTO.L	Industrie / Services
+MTRN	Matériaux
+MTRO.L	Finance
+MTS.AX	Consommation de base
+MTSI	Technologie
+MTUS	Matériaux
+MTX	Matériaux
+MTX.DE	Industrie / Services
+MTZ	Industrie / Services
+MU	Technologie
+MUR	Énergie / Ressources naturelles
+MUSA	Consommation discrétionnaire
+MUV2.DE	Finance
+MWA	Industrie / Services
+MXL	Technologie
+MXT.AX	Finance
+MYCR.ST	Technologie
+MYRG	Industrie / Services
+MZTI	Consommation de base
+N91.L	Finance
+NA9.DE	Technologie
+NAB.AX	Finance
+NABL	Technologie
+NATL	Finance
+NAVI	Finance
+NBA.LS	Technologie
+NBHC	Finance
+NBIX	Santé
+NBTB	Finance
+NCC.L	Technologie
+NCLH	Consommation discrétionnaire
+NDA-FI.HE	Finance
+NDA.DE	Matériaux
+NDAQ	Finance
+NDSN	Industrie / Services
+NDX1.DE	Industrie / Services
+NE	Énergie / Ressources naturelles
+NEE	Services publics
+NEM	Matériaux
+NEM.DE	Technologie
+NEO	Santé
+NEOG	Santé
+NESN.SW	Consommation de base
+NESTE.HE	Énergie / Ressources naturelles
+NEU	Matériaux
+NEX.PA	Industrie / Services
+NEXI.MI	Finance
+NFG	Services publics
+NFLX	Communication
+NG.L	Services publics
+NGVT	Matériaux
+NHC	Santé
+NHC.AX	Énergie / Ressources naturelles
+NHF.AX	Finance
+NHI	Immobilier
+NHY.OL	Matériaux
+NI	Services publics
+NIBE-B.ST	Industrie / Services
+NIC	Finance
+NIC.AX	Matériaux
+NJR	Services publics
+NK.PA	Matériaux
+NKE	Consommation discrétionnaire
+NKT.CO	Industrie / Services
+NLY	Finance
+NMIH	Finance
+NN.AS	Finance
+NNN	Immobilier
+NOC	Industrie / Services
+NOEJ.DE	Industrie / Services
+NOG	Énergie / Ressources naturelles
+NOKIA.HE	Technologie
+NOS.LS	Communication
+NOV	Énergie / Ressources naturelles
+NOVN.SW	Santé
+NOVO-B.CO	Santé
+NOVT	Technologie
+NOW	Technologie
+NPK	Industrie / Services
+NPO	Industrie / Services
+NRG	Services publics
+NSC	Industrie / Services
+NSIS-B.CO	Matériaux
+NSIT	Industrie / Services
+NSP	Industrie / Services
+NSR.AX	Immobilier
+NSSC	Technologie
+NST.AX	Matériaux
+NTAP	Technologie
+NTCT	Technologie
+NTGY.MC	Services publics
+NTNX	Technologie
+NTR.TO	Matériaux
+NTRS	Finance
+NTST	Immobilier
+NUE	Matériaux
+NVDA	Technologie
+NVG.LS	Matériaux
+NVR	Consommation discrétionnaire
+NVST	Santé
+NVT	Industrie / Services
+NWBI	Finance
+NWG.L	Finance
+NWH.AX	Industrie / Services
+NWL	Consommation discrétionnaire
+NWL.AX	Finance
+NWN	Services publics
+NWS	Communication
+NWSA	Communication
+NX	Industrie / Services
+NXG.AX	Énergie / Ressources naturelles
+NXI.PA	Immobilier
+NXPI	Technologie
+NXRT	Immobilier
+NXST	Communication
+NXT	Industrie / Services
+NXT.AX	Technologie
+NXT.L	Consommation discrétionnaire
+NYT	Communication
+O	Immobilier
+OBM.AX	Matériaux
+OC	Industrie / Services
+OCDO.L	Consommation de base
+OCI.AS	Matériaux
+ODFL	Industrie / Services
+OFG	Finance
+OGE	Services publics
+OGN	Santé
+OGS	Services publics
+OHI	Immobilier
+OI	Matériaux
+OII	Énergie / Ressources naturelles
+OKE	Énergie / Ressources naturelles
+OKTA	Technologie
+OLED	Technologie
+OLLI	Consommation discrétionnaire
+OMC	Communication
+OMCL	Santé
+OMV.VI	Matériaux
+ON	Technologie
+ONB	Finance
+ONT.L	Santé
+ONTO	Technologie
+OPCH	Santé
+OPLN	Industrie / Services
+OPM.PA	Consommation discrétionnaire
+OR.PA	Consommation de base
+ORA	Services publics
+ORA.AX	Matériaux
+ORA.PA	Communication
+ORCL	Technologie
+ORG.AX	Services publics
+ORI	Finance
+ORI.AX	Matériaux
+ORK.OL	Consommation de base
+ORLY	Consommation discrétionnaire
+ORNBV.HE	Santé
+ORSTED.CO	Services publics
+OSB.L	Finance
+OSIS	Technologie
+OSK	Industrie / Services
+OSW	Consommation discrétionnaire
+OTEX.TO	Technologie
+OTIS	Industrie / Services
+OTTR	Services publics
+OUT	Immobilier
+OUT1V.HE	Matériaux
+OVV	Énergie / Ressources naturelles
+OXB.L	Santé
+OXIG.L	Technologie
+OXY	Énergie / Ressources naturelles
+OZK	Finance
+P	Technologie
+P911.DE	Consommation discrétionnaire
+PAF.L	Matériaux
+PAG	Consommation discrétionnaire
+PAG.L	Finance
+PAGE.L	Industrie / Services
+PAH3.DE	Finance
+PAHC	Santé
+PANW	Technologie
+PARR	Énergie / Ressources naturelles
+PAT.DE	Immobilier
+PATH	Technologie
+PATK	Consommation discrétionnaire
+PAYC	Industrie / Services
+PAYO	Finance
+PAYX	Industrie / Services
+PB	Finance
+PBB.DE	Finance
+PBF	Énergie / Ressources naturelles
+PBH	Santé
+PBI	Industrie / Services
+PCAR	Industrie / Services
+PCG	Services publics
+PCRX	Santé
+PCTY	Industrie / Services
+PDFS	Technologie
+PDI.AX	Matériaux
+PDN.AX	Énergie / Ressources naturelles
+PEB	Immobilier
+PECO	Immobilier
+PEG	Services publics
+PEGA	Technologie
+PEN	Santé
+PENG	Technologie
+PENN	Consommation discrétionnaire
+PEO.WA	Finance
+PEP	Consommation de base
+PETS.L	Consommation discrétionnaire
+PFBC	Finance
+PFD.L	Consommation de base
+PFE	Santé
+PFG	Finance
+PFGC	Consommation de base
+PFS	Finance
+PG	Consommation de base
+PGHN.SW	Finance
+PGNY	Santé
+PGR	Finance
+PH	Industrie / Services
+PHIA.AS	Santé
+PHIN	Consommation discrétionnaire
+PHM	Consommation discrétionnaire
+PHP.L	Immobilier
+PHR.LS	Communication
+PI	Technologie
+PII	Consommation discrétionnaire
+PINS	Communication
+PIPR	Finance
+PIRC.MI	Consommation discrétionnaire
+PJT	Finance
+PK	Immobilier
+PKG	Matériaux
+PKN.WA	Énergie / Ressources naturelles
+PKO.WA	Finance
+PLAB	Technologie
+PLD	Immobilier
+PLMR	Finance
+PLNT	Consommation discrétionnaire
+PLNW.PA	Technologie
+PLS.AX	Matériaux
+PLTR	Technologie
+PLUS	Technologie
+PLUS.L	Finance
+PLX.PA	Industrie / Services
+PLXS	Technologie
+PM	Consommation de base
+PME.AX	Santé
+PMT	Immobilier
+PMV.AX	Consommation discrétionnaire
+PNC	Finance
+PNDORA.CO	Consommation discrétionnaire
+PNE3.DE	Énergie / Ressources naturelles
+PNFP	Finance
+PNI.AX	Finance
+PNL.AS	Industrie / Services
+PNN.L	Services publics
+PNR	Industrie / Services
+PNW	Services publics
+PODD	Santé
+POLN.L	Finance
+POOL	Consommation discrétionnaire
+POR	Services publics
+POST	Consommation de base
+POW.TO	Finance
+POWI	Technologie
+POWL	Industrie / Services
+PPC	Consommation de base
+PPET.L	Finance
+PPG	Matériaux
+PPH.L	Consommation discrétionnaire
+PPL	Services publics
+PPL.TO	Énergie / Ressources naturelles
+PPLI	Communication
+PPT.AX	Finance
+PR	Énergie / Ressources naturelles
+PRDO	Consommation discrétionnaire
+PRG	Finance
+PRGO	Santé
+PRGS	Technologie
+PRI	Finance
+PRIM	Industrie / Services
+PRK	Finance
+PRKS	Consommation discrétionnaire
+PRLB	Industrie / Services
+PRN.AX	Matériaux
+PRN.L	Consommation de base
+PRSU	Consommation discrétionnaire
+PRU	Finance
+PRU.AX	Matériaux
+PRU.L	Finance
+PRVA	Santé
+PRX.AS	Consommation discrétionnaire
+PRY.MI	Industrie / Services
+PSA	Immobilier
+PSM.DE	Communication
+PSMT	Consommation de base
+PSN	Industrie / Services
+PSN.L	Industrie / Services
+PSON.L	Consommation discrétionnaire
+PSPN.SW	Immobilier
+PST.MI	Finance
+PSX	Énergie / Ressources naturelles
+PTC	Technologie
+PTCT	Santé
+PTEC.L	Consommation discrétionnaire
+PTEN	Énergie / Ressources naturelles
+PTGX	Santé
+PTON	Consommation discrétionnaire
+PUB.PA	Communication
+PUIG.MC	Consommation de base
+PUM.DE	Consommation discrétionnaire
+PVH	Consommation discrétionnaire
+PWR	Industrie / Services
+PXA.AX	Immobilier
+PYPL	Finance
+PZU.WA	Finance
+PZZA	Consommation discrétionnaire
+Q	Technologie
+QAN.AX	Industrie / Services
+QBE.AX	Finance
+QCOM	Technologie
+QDEL	Santé
+QIA.DE	Santé
+QLT.L	Finance
+QLYS	Technologie
+QNST	Communication
+QQ.L	Industrie / Services
+QRVO	Technologie
+QSR.TO	Consommation discrétionnaire
+QTCOM.HE	Technologie
+QTWO	Technologie
+QUB.AX	Industrie / Services
+R	Industrie / Services
+R3NK.DE	Industrie / Services
+RAA.DE	Industrie / Services
+RACE.MI	Consommation discrétionnaire
+RAL	Technologie
+RAMP	Technologie
+RAND.AS	Industrie / Services
+RAT.L	Finance
+RBA	Industrie / Services
+RBC	Industrie / Services
+RBI.VI	Finance
+RBREW.CO	Consommation de base
+RBT.PA	Matériaux
+RCI-B.TO	Communication
+RCL	Consommation discrétionnaire
+RCO.PA	Consommation de base
+RCUS	Santé
+RDDT	Communication
+RDN	Finance
+RDNT	Santé
+RDX.AX	Industrie / Services
+REA.AX	Communication
+REC.MI	Santé
+RED.MC	Énergie / Ressources naturelles
+REG	Immobilier
+REG.AX	Santé
+REGN	Santé
+REH.AX	Industrie / Services
+REL.L	Industrie / Services
+RELY	Finance
+RENE.LS	Services publics
+REP.MC	Énergie / Ressources naturelles
+RES	Énergie / Ressources naturelles
+REX	Énergie / Ressources naturelles
+REXR	Immobilier
+REY.MI	Technologie
+REYN	Consommation de base
+REZI	Industrie / Services
+RF	Finance
+RF.PA	Finance
+RGA	Finance
+RGEN	Santé
+RGLD	Matériaux
+RGN.AX	Immobilier
+RH	Consommation discrétionnaire
+RHC.AX	Santé
+RHI	Industrie / Services
+RHIM.L	Industrie / Services
+RHM.DE	Industrie / Services
+RHP	Immobilier
+RI.PA	Consommation de base
+RILBA.CO	Finance
+RIO.L	Matériaux
+RITM	Finance
+RJF	Finance
+RKT.L	Consommation de base
+RL	Consommation discrétionnaire
+RLI	Finance
+RMBS	Technologie
+RMD	Santé
+RMS.AX	Matériaux
+RMS.PA	Consommation discrétionnaire
+RMV.L	Communication
+RNG	Technologie
+RNK.L	Consommation discrétionnaire
+RNO.PA	Consommation discrétionnaire
+RNR	Finance
+RNST	Finance
+RO.SW	Santé
+ROAD	Industrie / Services
+ROCK	Industrie / Services
+ROCK-B.CO	Industrie / Services
+ROG	Technologie
+ROIV	Santé
+ROK	Industrie / Services
+ROL	Industrie / Services
+ROP	Technologie
+ROR.L	Industrie / Services
+ROSE.L	Industrie / Services
+ROST	Consommation discrétionnaire
+ROVI.MC	Santé
+RPI.L	Technologie
+RPM	Matériaux
+RR.L	Industrie / Services
+RRC	Énergie / Ressources naturelles
+RRL.AX	Matériaux
+RRR	Consommation discrétionnaire
+RRTL.DE	Communication
+RRX	Industrie / Services
+RS	Matériaux
+RS1.L	Industrie / Services
+RSG	Industrie / Services
+RSG.AX	Matériaux
+RSI	Consommation discrétionnaire
+RSW.L	Technologie
+RTO.L	Industrie / Services
+RTX	Industrie / Services
+RUI.PA	Services publics
+RUN	Industrie / Services
+RUSHA	Industrie / Services
+RVTY	Santé
+RWC.AX	Industrie / Services
+RWE.DE	Services publics
+RXL.PA	Industrie / Services
+RXO	Industrie / Services
+RY.TO	Finance
+RYA.IR	Industrie / Services
+RYAN	Finance
+RYM.AX	Santé
+RYN	Immobilier
+S32.AX	Matériaux
+S92.DE	Technologie
+SAAB-B.ST	Industrie / Services
+SAB.MC	Finance
+SABR	Consommation discrétionnaire
+SAE.DE	Santé
+SAF.PA	Industrie / Services
+SAFE	Immobilier
+SAFE.L	Immobilier
+SAFT	Finance
+SAGA-B.ST	Immobilier
+SAGA.L	Consommation discrétionnaire
+SAH	Consommation discrétionnaire
+SAIA	Industrie / Services
+SAIC	Industrie / Services
+SALM.OL	Consommation de base
+SAMPO.HE	Finance
+SAN.MC	Finance
+SAN.PA	Santé
+SAND.ST	Industrie / Services
+SANM	Technologie
+SAP.DE	Technologie
+SAP.TO	Consommation de base
+SARO	Industrie / Services
+SAVE.ST	Finance
+SAX.DE	Communication
+SBAC	Immobilier
+SBCF	Finance
+SBH	Consommation discrétionnaire
+SBMO.AS	Énergie / Ressources naturelles
+SBRA	Immobilier
+SBRY.L	Consommation de base
+SBS.DE	Santé
+SBSI	Finance
+SBUX	Consommation discrétionnaire
+SCA-B.ST	Matériaux
+SCG.AX	Immobilier
+SCHL	Consommation discrétionnaire
+SCHN.SW	Industrie / Services
+SCHW	Finance
+SCI	Consommation discrétionnaire
+SCL	Matériaux
+SCMN.SW	Communication
+SCR.PA	Finance
+SCSC	Technologie
+SCT.L	Technologie
+SCYR.MC	Industrie / Services
+SDF.AX	Finance
+SDF.DE	Matériaux
+SDGR	Santé
+SDLF.L	Finance
+SDZ.SW	Santé
+SEB-A.ST	Finance
+SECT-B.ST	Technologie
+SECU-B.ST	Industrie / Services
+SEDG	Technologie
+SEI	Énergie / Ressources naturelles
+SEIC	Finance
+SEIT.L	Énergie / Ressources naturelles
+SEK.AX	Communication
+SEM.LS	Matériaux
+SEQI.L	Finance
+SESG.PA	Communication
+SEZL	Finance
+SF	Finance
+SFBS	Finance
+SFM	Consommation de base
+SFNC	Finance
+SFQ.DE	Industrie / Services
+SFR.AX	Matériaux
+SFSN.SW	Industrie / Services
+SFZN.SW	Santé
+SGE.L	Technologie
+SGH.AX	Industrie / Services
+SGI	Consommation discrétionnaire
+SGM.AX	Matériaux
+SGM.DE	Technologie
+SGO.PA	Industrie / Services
+SGP.AX	Immobilier
+SGRO.L	Immobilier
+SGSN.SW	Industrie / Services
+SHA.DE	Consommation discrétionnaire
+SHAK	Consommation discrétionnaire
+SHAW.L	Finance
+SHB-A.ST	Finance
+SHC	Santé
+SHC.L	Immobilier
+SHEL.L	Énergie / Ressources naturelles
+SHEN	Communication
+SHL.AX	Santé
+SHL.DE	Santé
+SHO	Immobilier
+SHOO	Consommation discrétionnaire
+SHOP.TO	Technologie
+SHW	Matériaux
+SIE.DE	Industrie / Services
+SIG	Consommation discrétionnaire
+SIG.AX	Santé
+SIGI	Finance
+SIGN.SW	Industrie / Services
+SIKA.SW	Matériaux
+SIRI	Communication
+SITM	Technologie
+SIX2.DE	Industrie / Services
+SJM	Consommation de base
+SK.PA	Consommation discrétionnaire
+SKA-B.ST	Industrie / Services
+SKF-B.ST	Industrie / Services
+SKT	Immobilier
+SKY	Consommation discrétionnaire
+SKYD	Communication
+SKYW	Industrie / Services
+SLAB	Technologie
+SLB	Énergie / Ressources naturelles
+SLF.TO	Finance
+SLG	Immobilier
+SLGN	Matériaux
+SLHN.SW	Finance
+SLM	Finance
+SLR.MC	Énergie / Ressources naturelles
+SLVM	Matériaux
+SM	Énergie / Ressources naturelles
+SMCI	Technologie
+SMG	Matériaux
+SMIN.L	Industrie / Services
+SMP	Consommation discrétionnaire
+SMPL	Consommation de base
+SMR.AX	Matériaux
+SMTC	Technologie
+SMWH.L	Consommation discrétionnaire
+SN	Consommation discrétionnaire
+SN.L	Santé
+SNA	Industrie / Services
+SNDK	Technologie
+SNDR	Industrie / Services
+SNEX	Finance
+SNPS	Technologie
+SNX	Technologie
+SNZ.AX	Santé
+SO	Services publics
+SOBI.ST	Santé
+SOF.BR	Finance
+SOI.L	Finance
+SOI.PA	Technologie
+SOL.AX	Finance
+SOLB.BR	Matériaux
+SOLS	Matériaux
+SOLV	Santé
+SON	Matériaux
+SON.LS	Consommation de base
+SONC.LS	Finance
+SONO	Consommation discrétionnaire
+SOON.SW	Santé
+SOP.PA	Technologie
+SPG	Immobilier
+SPGI	Finance
+SPHR	Communication
+SPIE.PA	Industrie / Services
+SPK.AX	Communication
+SPM.MI	Énergie / Ressources naturelles
+SPNT	Finance
+SPSC	Technologie
+SPSN.SW	Immobilier
+SPX.L	Industrie / Services
+SPXC	Industrie / Services
+SQN.SW	Finance
+SR	Services publics
+SRE	Services publics
+SRE.L	Immobilier
+SREN.SW	Finance
+SRG.MI	Services publics
+SRP.L	Industrie / Services
+SRPT	Santé
+SRT3.DE	Industrie / Services
+SSAB-A.ST	Matériaux
+SSB	Finance
+SSD	Industrie / Services
+SSE.L	Services publics
+SSPG.L	Consommation discrétionnaire
+ST	Industrie / Services
+STAA	Santé
+STAG	Immobilier
+STAN.L	Finance
+STB.OL	Finance
+STBA	Finance
+STC	Finance
+STE	Santé
+STEP	Finance
+STERV.HE	Matériaux
+STJ.L	Finance
+STLAP.PA	Consommation discrétionnaire
+STLD	Matériaux
+STMN.SW	Santé
+STMPA.PA	Technologie
+STO.AX	Énergie / Ressources naturelles
+STO3.DE	Matériaux
+STRA	Consommation discrétionnaire
+STRL	Industrie / Services
+STT	Finance
+STWD	Finance
+STX	Technologie
+STZ	Consommation de base
+SU.PA	Industrie / Services
+SU.TO	Énergie / Ressources naturelles
+SUBC.OL	Énergie / Ressources naturelles
+SUI	Immobilier
+SUL.AX	Consommation discrétionnaire
+SUN.AX	Finance
+SUN.SW	Industrie / Services
+SUNN.SW	Communication
+SUPN	Santé
+SUPR.L	Immobilier
+SVS.L	Immobilier
+SVT.L	Services publics
+SW	Matériaux
+SW.PA	Consommation discrétionnaire
+SWEC-B.ST	Industrie / Services
+SWED-A.ST	Finance
+SWK	Industrie / Services
+SWKS	Technologie
+SWX	Services publics
+SXI	Industrie / Services
+SXT	Matériaux
+SY1.DE	Matériaux
+SYENS.BR	Matériaux
+SYF	Finance
+SYK	Santé
+SYNA	Technologie
+SYNC.L	Santé
+SYY	Consommation de base
+SZG.DE	Matériaux
+SZU.DE	Consommation de base
+T	Communication
+T.TO	Communication
+TAH.AX	Consommation discrétionnaire
+TALO	Énergie / Ressources naturelles
+TATE.L	Consommation de base
+TBBK	Finance
+TBCG.L	Finance
+TCAP.L	Industrie / Services
+TCBI	Finance
+TCL.AX	Industrie / Services
+TD.TO	Finance
+TDC	Technologie
+TDG	Industrie / Services
+TDS	Communication
+TDW	Énergie / Ressources naturelles
+TDY	Technologie
+TE.PA	Industrie / Services
+TECH	Santé
+TECK-B.TO	Matériaux
+TECN.SW	Industrie / Services
+TEF.MC	Communication
+TEG.DE	Immobilier
+TEL	Technologie
+TEL.OL	Communication
+TEL2-B.ST	Communication
+TELIA.ST	Communication
+TEMN.SW	Technologie
+TEN.MI	Matériaux
+TEP.L	Communication
+TEP.PA	Industrie / Services
+TER	Technologie
+TEX	Industrie / Services
+TFC	Finance
+TFI.PA	Communication
+TFIN	Finance
+TFX	Santé
+TGT	Consommation de base
+TGTX	Santé
+THC	Santé
+THG	Finance
+THG.L	Consommation de base
+THO	Consommation discrétionnaire
+THRL.L	Immobilier
+THRM	Consommation discrétionnaire
+THULE.ST	Consommation discrétionnaire
+TIETO.HE	Technologie
+TILE	Industrie / Services
+TIT.MI	Communication
+TJX	Consommation discrétionnaire
+TKA.DE	Industrie / Services
+TKO	Communication
+TKR	Industrie / Services
+TLC.AX	Consommation discrétionnaire
+TLN	Services publics
+TLS.AX	Communication
+TLX.AX	Santé
+TLX.DE	Finance
+TMDX	Santé
+TMO	Santé
+TMP	Finance
+TMUS	Communication
+TMV.DE	Technologie
+TNC	Industrie / Services
+TNDM	Santé
+TNE.AX	Technologie
+TNL	Consommation discrétionnaire
+TOL	Consommation discrétionnaire
+TOM.OL	Industrie / Services
+TOST	Finance
+TOU.TO	Énergie / Ressources naturelles
+TPC	Industrie / Services
+TPE.DE	Industrie / Services
+TPG.AX	Communication
+TPK.L	Industrie / Services
+TPL	Énergie / Ressources naturelles
+TPR	Consommation discrétionnaire
+TPRO.MI	Technologie
+TR	Consommation de base
+TREL-B.ST	Industrie / Services
+TREX	Industrie / Services
+TRGP	Énergie / Ressources naturelles
+TRI.PA	Consommation discrétionnaire
+TRI.TO	Industrie / Services
+TRIP	Communication
+TRMB	Technologie
+TRMK	Finance
+TRN	Industrie / Services
+TRN.L	Industrie / Services
+TRN.MI	Services publics
+TRNO	Immobilier
+TROW	Finance
+TRP.TO	Énergie / Ressources naturelles
+TRST	Finance
+TRST.L	Technologie
+TRU	Industrie / Services
+TRUP	Finance
+TRV	Finance
+TRYG.CO	Finance
+TSCO	Consommation discrétionnaire
+TSCO.L	Consommation de base
+TSLA	Consommation discrétionnaire
+TSN	Consommation de base
+TT	Industrie / Services
+TTC	Industrie / Services
+TTE.PA	Énergie / Ressources naturelles
+TTEK	Industrie / Services
+TTMI	Technologie
+TTWO	Communication
+TUA.AX	Communication
+TUB.BR	Finance
+TUI1.DE	Consommation discrétionnaire
+TW.L	Industrie / Services
+TWE.AX	Consommation de base
+TWEKA.AS	Industrie / Services
+TWLO	Technologie
+TXN	Technologie
+TXNM	Services publics
+TXRH	Consommation discrétionnaire
+TXT	Industrie / Services
+TYL	Technologie
+TYRES.HE	Consommation discrétionnaire
+UA	Consommation discrétionnaire
+UAL	Industrie / Services
+UBER	Industrie / Services
+UBI.PA	Technologie
+UBSG.SW	Finance
+UBSI	Finance
+UCB	Finance
+UCB.BR	Santé
+UCG.MI	Finance
+UCTT	Technologie
+UDR	Immobilier
+UE	Immobilier
+UFCS	Finance
+UFPI	Industrie / Services
+UFPT	Santé
+UGI	Services publics
+UHR.SW	Consommation discrétionnaire
+UHS	Santé
+UKW.L	Services publics
+ULS	Industrie / Services
+ULTA	Consommation discrétionnaire
+ULVR.L	Consommation de base
+UMBF	Finance
+UMI.BR	Matériaux
+UNF	Industrie / Services
+UNFI	Consommation de base
+UNH	Santé
+UNI.MC	Finance
+UNI.MI	Finance
+UNIT	Communication
+UNM	Finance
+UNP	Industrie / Services
+UPBD	Consommation discrétionnaire
+UPM.HE	Matériaux
+UPS	Industrie / Services
+UPWK	Industrie / Services
+URBN	Consommation discrétionnaire
+URI	Industrie / Services
+URW.PA	Immobilier
+USB	Finance
+USFD	Consommation de base
+USLM	Matériaux
+USPH	Santé
+UTDI.DE	Communication
+UTG.L	Immobilier
+UTHR	Santé
+UTI	Consommation discrétionnaire
+UTL	Services publics
+UU.L	Services publics
+UVV	Consommation de base
+V	Finance
+VAC	Consommation discrétionnaire
+VACN.SW	Industrie / Services
+VAL	Énergie / Ressources naturelles
+VALMT.HE	Industrie / Services
+VAR.OL	Énergie / Ressources naturelles
+VAU.AX	Matériaux
+VC	Consommation discrétionnaire
+VCEL	Santé
+VCT.L	Matériaux
+VCT.PA	Matériaux
+VCTR	Finance
+VCX.AX	Immobilier
+VCYT	Santé
+VEA.AX	Énergie / Ressources naturelles
+VECO	Technologie
+VEEV	Santé
+VEIL.L	Finance
+VER.VI	Services publics
+VFC	Consommation discrétionnaire
+VGN.AX	Industrie / Services
+VGNT	Consommation discrétionnaire
+VIAV	Technologie
+VICI	Immobilier
+VICR	Industrie / Services
+VID.MC	Matériaux
+VIE.PA	Services publics
+VIR	Santé
+VIRI.PA	Énergie / Ressources naturelles
+VIRP.PA	Santé
+VIRT	Finance
+VIS.MC	Consommation de base
+VIV.PA	Communication
+VK.PA	Matériaux
+VLA.PA	Santé
+VLO	Énergie / Ressources naturelles
+VLTO	Industrie / Services
+VLX.L	Industrie / Services
+VLY	Finance
+VMC	Matériaux
+VMI	Industrie / Services
+VMRK	Immobilier
+VNA.DE	Immobilier
+VNO	Immobilier
+VNOM	Énergie / Ressources naturelles
+VNT	Technologie
+VNT.AX	Industrie / Services
+VOD.L	Communication
+VOE.VI	Matériaux
+VOF.L	Finance
+VOLV-B.ST	Industrie / Services
+VOW3.DE	Consommation discrétionnaire
+VOYA	Finance
+VPK.AS	Énergie / Ressources naturelles
+VRLA.PA	Matériaux
+VRRM	Industrie / Services
+VRSK	Industrie / Services
+VRSN	Technologie
+VRT	Industrie / Services
+VRTS	Finance
+VRTX	Santé
+VSAT	Technologie
+VSEC	Industrie / Services
+VSH	Technologie
+VSNT	Communication
+VST	Services publics
+VSTS	Industrie / Services
+VSVS.L	Industrie / Services
+VSXY	Consommation discrétionnaire
+VTOL	Énergie / Ressources naturelles
+VTR	Immobilier
+VTRS	Santé
+VTY.L	Industrie / Services
+VU.PA	Technologie
+VVV	Consommation discrétionnaire
+VVX	Industrie / Services
+VWS.CO	Industrie / Services
+VYLR	Consommation de base
+VYX	Technologie
+VZ	Communication
+VZN.SW	Finance
+WAB	Industrie / Services
+WABC	Finance
+WAC.DE	Industrie / Services
+WAF.AX	Matériaux
+WAF.DE	Technologie
+WAFD	Finance
+WAL	Finance
+WALL-B.ST	Immobilier
+WAM.AX	Finance
+WAT	Santé
+WAY	Santé
+WBC.AX	Finance
+WCC	Industrie / Services
+WCH.DE	Matériaux
+WCN.TO	Industrie / Services
+WD	Finance
+WDAY	Technologie
+WDC	Technologie
+WDFC	Consommation de base
+WDP.AS	Immobilier
+WDP.BR	Immobilier
+WDS.AX	Énergie / Ressources naturelles
+WEC	Services publics
+WEIR.L	Industrie / Services
+WELL	Immobilier
+WEN	Consommation discrétionnaire
+WERN	Industrie / Services
+WES.AX	Consommation discrétionnaire
+WEX	Finance
+WFC	Finance
+WFRD	Énergie / Ressources naturelles
+WGO	Consommation discrétionnaire
+WGX.AX	Matériaux
+WH	Consommation discrétionnaire
+WHC.AX	Énergie / Ressources naturelles
+WHD	Énergie / Ressources naturelles
+WHR	Consommation discrétionnaire
+WIE.VI	Matériaux
+WIHL.ST	Immobilier
+WINA	Consommation discrétionnaire
+WING	Consommation discrétionnaire
+WISE.L	Finance
+WIX.L	Consommation discrétionnaire
+WIZZ.L	Consommation discrétionnaire
+WKC	Énergie / Ressources naturelles
+WKL.AS	Industrie / Services
+WKP.L	Immobilier
+WLE.AX	Finance
+WLK	Matériaux
+WLN.PA	Technologie
+WLY	Communication
+WM	Industrie / Services
+WMB	Énergie / Ressources naturelles
+WMG	Communication
+WMS	Industrie / Services
+WMT	Consommation de base
+WN.TO	Consommation de base
+WOR	Industrie / Services
+WOR.AX	Énergie / Ressources naturelles
+WOSG.L	Consommation discrétionnaire
+WOW.AX	Consommation de base
+WPC	Immobilier
+WPM.TO	Matériaux
+WPP.L	Communication
+WRB	Finance
+WRBY	Consommation discrétionnaire
+WRLD	Finance
+WRT1V.HE	Industrie / Services
+WS	Matériaux
+WSBC	Finance
+WSC	Industrie / Services
+WSFS	Finance
+WSM	Consommation discrétionnaire
+WSO	Industrie / Services
+WSP.TO	Industrie / Services
+WST	Santé
+WT	Finance
+WTB.L	Consommation discrétionnaire
+WTC.AX	Technologie
+WTFC	Finance
+WTRG	Services publics
+WTS	Industrie / Services
+WTW	Finance
+WU	Finance
+WWD	Industrie / Services
+WWW	Consommation discrétionnaire
+WY	Immobilier
+WYNN	Consommation discrétionnaire
+XEL	Services publics
+XHR	Immobilier
+XNCR	Santé
+XOM	Énergie / Ressources naturelles
+XPEL	Consommation discrétionnaire
+XPO	Industrie / Services
+XPP.L	Industrie / Services
+XPS.L	Finance
+XRAY	Santé
+XRO.AX	Technologie
+XYL	Industrie / Services
+XYZ	Finance
+YAL.AX	Matériaux
+YAR.OL	Matériaux
+YELP	Communication
+YETI	Consommation discrétionnaire
+YNGA.L	Consommation discrétionnaire
+YOU	Technologie
+YSN.DE	Technologie
+YUM	Consommation discrétionnaire
+ZAL.DE	Consommation discrétionnaire
+ZBH	Santé
+ZBRA	Technologie
+ZD	Communication
+ZEAL.CO	Santé
+ZEG.L	Finance
+ZIG.L	Industrie / Services
+ZIM.AX	Matériaux
+ZION	Finance
+ZIP.AX	Finance
+ZTS	Santé
+ZURN.SW	Finance
+ZWS	Industrie / Services

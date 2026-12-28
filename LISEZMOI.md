@@ -96,6 +96,12 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   est une estimation (la même publication un an plus tôt, 52 semaines plus tard). Chaque dimanche, par
   `edgar/construire_calendrier_us.py`.
 
+- `etf-europe.json` (28/12/2026) : les ETF et matières premières cotés en Europe : `[code ISIN, nom, symboles séparés par « | », monnaie, indice, variante]`.
+  L'indice n'est donné que si le nom de l'ETF, sans sa maison ni sa forme, est exactement le sien (« MSCI World ESG » est un autre indice). Variante : P éligible au
+  PEA (dans le nom, ou vérifié dans `etf/pea.tsv`), S swap, C couverte contre le change, L levier ou inverse, A dividendes gardés, D versés, M matière première.
+- `indices-etf.json` : la composition de 15 indices, d'après ce que des fonds américains qui les suivent déposent à la SEC (N-PORT, N-CSR). `titres` : `[nom, symboles, pays]` ;
+  `lignes` d'un indice : rang du titre, poids en millionièmes, à la suite. `rendements` : chaque mois, en euros, dividendes compris, depuis `rendements_depuis`.
+  `pays_du_siege` à 1 : pays du siège légal, sinon répartition publiée par le fonds. Robot `etf.yml`, deux fois par mois ; `etf/symboles-juges.tsv` : les symboles vérifiés à la main.
 - `cours-us.json` (24/12/2026) : pour chaque société de `comptes-us.json`, la dernière clôture publiée par la SEC, avec sa date, la
   capitalisation (en millions de dollars), le PER (cours ÷ bénéfice dilué par action du dernier exercice) et la fin de cet exercice. Source : les fichiers
   « Fails-to-Deliver » de la SEC, deux par mois, gratuits, avec deux à cinq semaines de retard : ce n'est jamais le cours du jour.
