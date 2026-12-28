@@ -9,9 +9,19 @@ permissions:
 jobs:
   lire:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      # les rapports déjà lus par le robot des comptes européens, sans rien relire en ligne : de quoi rejouer la lecture ailleurs
+      - uses: actions/cache/restore@v4
         with:
-          python-version: '3.12'
-      - run: python3 outils/diagnostic_esef.py
+          path: .cache
+          key: esef-${{ github.run_id }}
+          restore-keys: esef-
+      - run: du -sh .cache; ls .cache | sed 's/-.*//' | sort | uniq -c; tar cf rapports-lus.tar .cache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapports-lus
+          path: rapports-lus.tar
+          retention-days: 2
+          compression-level: 0
