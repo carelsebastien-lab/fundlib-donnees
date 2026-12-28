@@ -185,8 +185,20 @@ Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que de
 `python3 -m pytest tests indice` : les règles de lecture des comptes (EDGAR, ESEF) sur de petits extraits réels des sources
 (`tests/donnees/`), dont des cas où le chiffre doit rester vide.
 
-## Contrôle de la semaine
+## Contrôle du jour
 
-Chaque lundi, `outils/verifier_donnees.py` vérifie que les fichiers sont frais et assez remplis, et que le dernier passage
-de chaque robot a réussi. S'il y a un point à regarder, un ticket « Contrôle des données : à regarder » s'ouvre (GitHub
-prévient par courriel ou dans l'application) ; il se referme tout seul quand tout est revenu en ordre.
+Chaque jour, deux passages :
+
+- `outils/verifier_comptes.py` passe **toutes** les sociétés publiées à des règles que des comptes justes respectent toujours (échelle, dette, comptes
+  jumeaux). Ce qu'il trouve va dans `a-verifier.json`, avec la date où on l'a vu la première fois ;
+- `outils/verifier_donnees.py` vérifie que les fichiers sont frais et assez remplis, que le dernier passage de chaque robot a réussi, et que rien
+  n'attend dans `a-verifier.json` depuis plus de sept jours.
+
+S'il y a un point à regarder, un ticket « Contrôle des données : à regarder » s'ouvre ; son texte est l'état du jour, et il se referme tout seul quand
+tout est revenu en ordre. Un point se règle de deux façons : corriger la lecture, ou écrire dans `outils/anomalies-jugees.tsv` pourquoi le chiffre est juste.
+
+## Une société européenne et ses comptes
+
+`esef/repertoire.py` relie chaque action cotée à sa société par le code ISIN (liste des titres de Cboe Europe, table ISIN-LEI de la GLEIF) :
+`esef/cotations-europe.tsv`. `esef/dettes_ifrs.py` lit la dette, ou la dit inconnue ; `esef/etiquettes-dette.tsv` range les noms que des sociétés lui donnent.
+`esef/raccord.py` vérifie les rapports successifs l'un par l'autre (échelle, chiffre démenti, nombre d'actions).

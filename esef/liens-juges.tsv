@@ -1,0 +1,5 @@
+# Les sociétés dont l'identifiant officiel (table ISIN-LEI) n'a aucun rapport, et dont les rapports sont déposés sous un autre identifiant : vérifiées une par une (28/12/2026).
+symbole	lei	pourquoi
+SKF-B.ST	894500JU9WRAJQOVBI12	« SKF Group » : les comptes consolidés d'AB SKF
+AFK.OL	5967007LIEEXZXG4U097	Arendals Fossekompani ASA : même société, deux identifiants
+IGG.L	2138003A5Q1M7ANOUD76	IG Group Holdings PLC : l'ancienne tête du groupe, avant le changement de siège

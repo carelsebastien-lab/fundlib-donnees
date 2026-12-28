@@ -1,5 +1,6 @@
-name: Diagnostic ESEF (ponctuel, lecture seule)
+name: Lire les rapports européens sans rien publier
 
+# Pour préparer un changement de lecture : le robot européen tel qu'il est sur la branche choisie, et ce qu'il donnerait, en pièce jointe.
 on:
   workflow_dispatch:
 
@@ -9,19 +10,29 @@ permissions:
 jobs:
   lire:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v5
-      # les rapports déjà lus par le robot des comptes européens, sans rien relire en ligne : de quoi rejouer la lecture ailleurs
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: actions/cache/restore@v4
         with:
           path: .cache
           key: esef-${{ github.run_id }}
           restore-keys: esef-
-      - run: du -sh .cache; ls .cache | sed 's/-.*//' | sort | uniq -c; tar cf rapports-lus.tar .cache
+      - run: python3 esef/repertoire.py
+      - name: Préparer comptes-europe.json, sans le publier
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+          ESEF_MINUTES: '290'
+        run: python3 esef/construire_comptes_europe.py
+      - if: always()
+        run: tar cf resultat.tar .cache comptes-europe.json manques-europe.json societes-europe.json esef/cotations-europe.tsv
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: rapports-lus
-          path: rapports-lus.tar
+          name: resultat
+          path: resultat.tar
           retention-days: 2
           compression-level: 0

@@ -1,4 +1,4 @@
-"""Contrôle de la semaine : les fichiers publiés pour l'appli sont-ils frais, assez remplis, et les robots ont-ils réussi ?
+"""Contrôle du jour : les fichiers publiés pour l'appli sont-ils frais, assez remplis, et les robots ont-ils réussi ?
 
 Écrit la liste des points à regarder dans controle.md (vide si tout va bien) ; le workflow ouvre alors un ticket
 « Contrôle des données : à regarder » (ou le referme quand tout est revenu en ordre).
@@ -13,6 +13,7 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RACINE, 'ia'))
 from decouper import PAQUETS, numero_paquet  # noqa: E402
 sys.path.insert(0, os.path.join(RACINE, 'indice'))
+import verifier_comptes  # noqa: E402
 from niveau_quotidien import avertissements_niveaux, lire_fermes, pf, points_fermetures, points_fermetures_publiees, points_niveaux  # noqa: E402
 
 AUJOURDHUI = date.today()
@@ -140,8 +141,22 @@ def points_paquets():
     return points
 
 
+def points_a_verifier(aujourdhui):
+    """Les chiffres publiés que les règles de verifier_comptes.py refusent, et qui attendent depuis plus de sept jours : c'est à eux qu'on voit qu'un
+    contrôle ne sert à rien si personne ne le ramasse."""
+    if not os.path.exists(verifier_comptes.SORTIE):
+        return ['`a-verifier.json` : absent (relancer `python3 outils/verifier_comptes.py`)']
+    with open(verifier_comptes.SORTIE, encoding='utf-8') as f:
+        tard = verifier_comptes.en_retard(json.load(f)['points'], aujourdhui.isoformat())
+    if not tard:
+        return []
+    noms = sorted({p['symbole'] for p in tard})
+    return [f'`a-verifier.json` : {len(tard)} point(s) sans suite depuis plus de {verifier_comptes.RETARD} jours ({", ".join(noms[:20])}{"…" if len(noms) > 20 else ""}) : '
+            'à corriger, ou à juger dans `outils/anomalies-jugees.tsv`']
+
+
 def main():
-    points = []
+    points = points_a_verifier(AUJOURDHUI)
     for fichier, (age_max, minimum, colonnes) in ATTENDUS.items():
         chemin = os.path.join(RACINE, fichier)
         if not os.path.exists(chemin):

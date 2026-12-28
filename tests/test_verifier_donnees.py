@@ -106,3 +106,13 @@ def test_controle_du_lundi_branche_sur_les_clotures(tmp_path, monkeypatch):
     v.main()
     texte = (tmp_path / 'controle.md').read_text()
     assert '`cours-us.json` : séance du 2026-01-02' in texte and 'cours-us.yml' in v.ROBOTS
+
+
+def test_points_a_verifier_en_retard(tmp_path, monkeypatch):
+    fichier = tmp_path / 'a-verifier.json'
+    monkeypatch.setattr(v.verifier_comptes, 'SORTIE', str(fichier))
+    assert 'absent' in v.points_a_verifier(date(2026, 12, 28))[0]
+    fichier.write_text(json.dumps({'points': [{'symbole': 'A', 'vu_le': '2026-12-21'}, {'symbole': 'B', 'vu_le': '2026-12-20'}]}))
+    assert v.points_a_verifier(date(2026, 12, 27)) == []
+    points = v.points_a_verifier(date(2026, 12, 28))
+    assert len(points) == 1 and '1 point' in points[0] and '(B)' in points[0]

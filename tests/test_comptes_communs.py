@@ -79,3 +79,29 @@ def test_la_liquidite_des_deux_robots():
     assert dict(zip(us.COLONNES, us.lignes_societe([exo])[0]))['liquidite'] == 50.0
     r = dict(zip([c for c, _, _ in eu.CODES], eu.ratios({'actif_ct': 90 * M, 'passif_ct': 1 * M, 'ca': 50 * M, 'net': 900 * M}, {})))
     assert r['liquidite'] == 50.0 and r['marge'] is None
+
+
+def ligne(fin, **x):
+    c = ['fin_exercice', 'roic', 'dette', 'cp_m', 'actif_ct_m', 'dettes_m', 'dette_fin_m', 'actions_m']
+    return c, [fin] + [x.get(k) for k in c[1:]]
+
+
+def ecartees(*xs):
+    c = ligne('')[0]
+    return [dict(zip(c, l)) for l in cc.ecarter(c, [ligne(str(2020 + i), **x)[1] for i, x in enumerate(xs)])]
+
+
+def test_ecarter_un_nombre_d_actions_isole():
+    assert [x['actions_m'] for x in ecartees({'actions_m': 83.3}, {'actions_m': 110671.7}, {'actions_m': 90.0})] == [83.3, None, 90.0]  # Repay
+    assert [x['actions_m'] for x in ecartees({'actions_m': 717}, {'actions_m': 7.2}, {'actions_m': 7.3})] == [717, 7.2, 7.3]  # un regroupement dure
+    assert [x['actions_m'] for x in ecartees({'actions_m': 80}, {'actions_m': 300}, {'actions_m': 320})] == [80, 300, 320]
+
+
+def test_ecarter_une_dette_plus_grande_que_les_dettes():
+    fausse = ecartees({'cp_m': 230, 'actif_ct_m': 25, 'dettes_m': 3.2, 'dette_fin_m': 996, 'dette': 4.3, 'roic': -0.01})[0]  # ioneer 2025
+    assert (fausse['dettes_m'], fausse['dette_fin_m'], fausse['dette'], fausse['roic']) == (3.2, None, None, None)
+    partielles = ecartees({'cp_m': 9913, 'actif_ct_m': 23386, 'dettes_m': 344, 'dette_fin_m': 35370, 'dette': 3.6, 'roic': 0.1})[0]  # CSN 2020
+    assert (partielles['dettes_m'], partielles['dette_fin_m'], partielles['roic']) == (None, 35370, 0.1)
+    assert ecartees({'cp_m': 275, 'actif_ct_m': 104, 'dettes_m': 0, 'dette_fin_m': 123})[0]['dettes_m'] is None  # Johnson Service 2025
+    juste = {'cp_m': 100, 'actif_ct_m': 50, 'dettes_m': 200, 'dette_fin_m': 150, 'dette': 1.5}
+    assert ecartees(juste)[0]['dette_fin_m'] == 150

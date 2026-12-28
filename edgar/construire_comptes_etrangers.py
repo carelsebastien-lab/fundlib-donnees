@@ -21,7 +21,9 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, os.path.join(RACINE, 'esef'))
-from comptes_communs import GARDEES, chemin_historique, ecrire_historique, ecrire_manques, manques_ligne  # noqa: E402
+from comptes_communs import GARDEES, chemin_historique, ecarter, ecrire_historique, ecrire_manques, manques_ligne  # noqa: E402
+import dettes_ifrs  # noqa: E402
+from raccord import accorder_actions, actions_du_benefice  # noqa: E402
 import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
 sys.path.insert(0, ICI)
 from construire_comptes_us import ARCHIVE, cotees, telecharger  # noqa: E402
@@ -48,11 +50,10 @@ DUREE_US = {
     'actions': ['WeightedAverageNumberOfDilutedSharesOutstanding', 'WeightedAverageNumberOfSharesOutstandingBasic'],
     'bpa': ['EarningsPerShareBasic'],
     'net_parent': ['NetIncomeLoss'],
+    'interets': ['InterestExpense', 'InterestExpenseNonoperating', 'InterestExpenseDebt', 'InterestPaidNet', 'InterestPaid'],
 }
 INSTANT_US = {
     'capitaux_propres': ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest'],
-    'emprunts_lt': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations'],
-    'emprunts_ct': ['LongTermDebtCurrent', 'DebtCurrent'],
     'loyers': ['OperatingLeaseLiability'],
     'loyers_lt': ['OperatingLeaseLiabilityNoncurrent'],
     'loyers_ct': ['OperatingLeaseLiabilityCurrent'],
@@ -71,6 +72,15 @@ INSTANT_US = {
 # les étiquettes IFRS du calcul européen, sans le préfixe « ifrs-full: »
 DUREE_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.DUREE.items()}
 INSTANT_IFRS = {g: [c.split(':', 1)[1] for c in l] for g, l in eu.INSTANT.items()}
+# les étiquettes de la dette, lues toutes à la fois par dettes_ifrs ; les américaines, sous le nom de celle qui dit la même chose en IFRS
+DETTE_IFRS = {c: [c.split(':', 1)[1]] for c in dettes_ifrs.CONCEPTS}
+_I = dettes_ifrs.I
+DETTE_US = {_I + 'LongtermBorrowings': ['LongTermDebtNoncurrent', 'LongTermDebtAndCapitalLeaseObligations'],
+            _I + 'NoncurrentPortionOfNoncurrentBondsIssued': ['ConvertibleDebtNoncurrent', 'ConvertibleNotesPayableNoncurrent', 'ConvertibleLongTermNotesPayable'],
+            _I + 'CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings': ['DebtCurrent'], _I + 'ShorttermBorrowings': ['ShortTermBorrowings', 'ShortTermBankLoansAndNotesPayable'],
+            _I + 'CurrentPortionOfLongtermBorrowings': ['LongTermDebtCurrent', 'LongTermDebtAndCapitalLeaseObligationsCurrent'],
+            _I + 'OtherCurrentBorrowingsAndCurrentPortionOfOtherNoncurrentBorrowings': ['OtherShortTermBorrowings', 'NotesPayableCurrent', 'LoansPayableCurrent'],
+            _I + 'CurrentBondsIssuedAndCurrentPortionOfNoncurrentBondsIssued': ['ConvertibleDebtCurrent', 'ConvertibleNotesPayableCurrent']}
 
 
 def lire_archive(archive, cik):
@@ -124,7 +134,7 @@ def proche(serie, d, ecart):
     return meilleure[1] if meilleure else None
 
 
-def grandeurs_societe(faits, devise, duree_map, instant_map):
+def grandeurs_societe(faits, devise, duree_map, instant_map, dette_map=None):
     """[(fin, {'N': {...}, 'N-1': {...}})] du plus ancien au plus récent, comme les rapports européens."""
     series = {}
     for g, liste in duree_map.items():
@@ -132,6 +142,7 @@ def grandeurs_societe(faits, devise, duree_map, instant_map):
         series[g] = (annuels(faits, liste, unite, True), True)
     for g, liste in instant_map.items():
         series[g] = (annuels(faits, liste, devise, False), False)
+    dettes = {c: annuels(faits, liste, devise, False) for c, liste in (dette_map or {}).items()}
     fins = sorted(set(series['ca'][0]) | set(series['net'][0]))
     # deux clôtures à moins de 300 jours : la plus récente seulement (changement de date de clôture)
     gardees = []
@@ -146,12 +157,13 @@ def grandeurs_societe(faits, devise, duree_map, instant_map):
         avant = fin - timedelta(days=365)
         n = {g: v for g, (s, _) in series.items() if (v := proche(s, fin, 3)) is not None}
         p = {g: v for g, (s, _) in series.items() if (v := proche(s, avant, 10)) is not None}
-        for r in (n, p):
-            if 'actions' not in r and r.get('bpa') and r.get('net_parent') and abs(r['bpa']) >= 0.05:
-                x = r['net_parent'] / r['bpa']
-                if 1e5 <= x <= 1e11:
-                    r['actions'], r['actions_estime'] = x, 1
+        for r, d, ecart in ((n, fin, 3), (p, avant, 10)):
+            if r and (dette := dettes_ifrs.lire({c: v for c, s in dettes.items() if (v := proche(s, d, ecart)) is not None}, r, eu.total_des_dettes(r), notes=dette_map is DETTE_IFRS)):
+                r['dette'] = dette
+            if 'actions' not in r and (x := actions_du_benefice(r)):
+                r['actions'], r['actions_estime'] = x, 1
         lus.append((f, {'N': n, 'N-1': p}))
+    accorder_actions([x for _, g in lus for x in g.values()])
     return lus
 
 
@@ -184,18 +196,18 @@ def main():
         faits_ifrs = donnees.get('facts', {}).get('ifrs-full', {})
         faits_us = donnees.get('facts', {}).get('us-gaap', {})
         if faits_ifrs:
-            faits, duree, instant = faits_ifrs, DUREE_IFRS, INSTANT_IFRS
+            faits, tables = faits_ifrs, (DUREE_IFRS, INSTANT_IFRS, DETTE_IFRS)
         elif faits_us:
-            faits, duree, instant = faits_us, DUREE_US, INSTANT_US
+            faits, tables = faits_us, (DUREE_US, INSTANT_US, DETTE_US)
         else:
             continue
         devise = devise_des_comptes(faits)
         if not devise or (faits is faits_us and devise == 'USD'):
             continue  # une société américaine sans comptes annuels lisibles : ce n'est pas l'objet de ce script
-        lus = grandeurs_societe(faits, devise, duree, instant)
+        lus = grandeurs_societe(faits, devise, *tables)
         if len(lus) < 2:
             continue
-        toutes = eu.lignes_societe(lus)
+        toutes = ecarter(colonnes, eu.lignes_societe(lus))
         lignes = toutes[-GARDEES:]
         if not lignes or lignes[-1][0] <= dernier.get(symbole, ''):
             continue

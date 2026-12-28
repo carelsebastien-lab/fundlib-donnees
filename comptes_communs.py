@@ -186,6 +186,35 @@ def methodes(cur, prec, avant):
             round(net / 1e6, 3) if net is not None else None]
 
 
+def ecarter(colonnes, lignes):
+    """Retire, de lignes déjà prêtes (du plus ancien exercice au plus récent), les chiffres que les autres démentent (28/12/2026) :
+    - un nombre d'actions plus de vingt fois plus grand ou plus petit que celui des deux exercices voisins, eux du même ordre (Longeveron 2024 :
+      9 411 millions entre 2 et 18 ; Repay 2022) : une erreur d'unité dans le rapport, pas un regroupement, qui durerait ;
+    - une dette financière plus grande que toutes les dettes : le total des dettes est lu en partie quand il ne remplit pas le bilan (CSN), sinon c'est la
+      dette financière qui est fausse, et avec elle les ratios qu'elle porte.
+    Une case vide n'est jamais un chiffre faux. Renvoie les lignes corrigées, sans toucher celles qu'on lui donne."""
+    rang = {c: i for i, c in enumerate(colonnes)}
+    lignes = [list(l) for l in lignes]
+    if any(c not in rang for c in ('actions_m', 'dettes_m', 'dette_fin_m', 'cp_m', 'actif_ct_m')):
+        return lignes
+    avant = [l[rang['actions_m']] for l in lignes]
+    for i in range(1, len(lignes) - 1):
+        a, x, b = avant[i - 1:i + 2]
+        if a and x and b and 0.2 <= a / b <= 5 and not (1 / 20 <= x / a <= 20 or 1 / 20 <= x / b <= 20):
+            lignes[i][rang['actions_m']] = None
+    for l in lignes:
+        fin, dettes, cp, actif_ct = (l[rang[c]] for c in ('dette_fin_m', 'dettes_m', 'cp_m', 'actif_ct_m'))
+        if not fin or dettes is None or fin <= 1.05 * dettes + 1:
+            continue
+        if dettes == 0 or cp is not None and actif_ct is not None and cp + dettes < 0.9 * actif_ct:
+            l[rang['dettes_m']] = None
+        else:
+            for c in ('dette_fin_m', 'dette', 'roic', 'couverture_fdr', 'roc_greenblatt'):
+                if c in rang:
+                    l[rang[c]] = None
+    return lignes
+
+
 # Les chiffres regardés pour dire qu'un exercice est incomplet (le recensement des manques).
 ESSENTIELS = ['roic', 'marge', 'marge_fcf', 'croissance', 'dette', 'liquidite', 'cp_m', 'actif_ct_m', 'dettes_m', 'treso_m', 'actions_m']
 

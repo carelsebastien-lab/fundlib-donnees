@@ -35,6 +35,8 @@ jobs:
       # « esef-* » : la liste des rapports et les rapports lus par l'ancienne version (sans le bilan) ; « esef2-* » (sans les réserves ni les immobilisations, avant le 10/12/2026) ; « esef3-* » (sans le bénéfice par action, avant le 10/12/2026 après-midi). Gardés : « esefb-* » (rapports entiers, faits numériques sans dimension, depuis le 12/12/2026) et « esef4-* » (forme réduite d'avant, relue tant que la forme entière manque)
       - name: Relire la liste des rapports et Wikidata
         run: rm -f .cache/esef-*.json .cache/esef2-*.json .cache/esef3-*.json .cache/wikidata-*.json
+      - name: Relire le répertoire des actions européennes (Cboe Europe, GLEIF)
+        run: python3 esef/repertoire.py
       - name: Préparer comptes-europe.json
         env:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
@@ -51,12 +53,12 @@ jobs:
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
           # les fichiers tout juste préparés remplacent ceux du dépôt, même si une autre publication a eu lieu entre-temps
-          mkdir -p /tmp/sortie && for f in comptes-europe.json manques-europe.json societes-europe.json; do [ -f "$f" ] && cp "$f" /tmp/sortie/; done
+          mkdir -p /tmp/sortie && for f in comptes-europe.json manques-europe.json societes-europe.json esef/cotations-europe.tsv; do [ -f "$f" ] && cp "$f" /tmp/sortie/; done
           git fetch -q origin main && git reset -q --hard origin/main
-          cp /tmp/sortie/*.json .
+          cp /tmp/sortie/*.json . && cp /tmp/sortie/cotations-europe.tsv esef/
           # l'historique : les paquets portent aussi les sociétés d'EDGAR, donc rangés sur la dernière version du dépôt
           python3 historique/decouper.py europe
-          git add comptes-europe.json manques-europe.json historique-paquets
+          git add comptes-europe.json manques-europe.json historique-paquets esef/cotations-europe.tsv
           [ -f societes-europe.json ] && git add societes-europe.json
           git diff --cached --quiet || git commit -m "Comptes des sociétés européennes au $(date -u +%F)"
           git push origin HEAD:main

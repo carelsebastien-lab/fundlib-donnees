@@ -1,0 +1,33 @@
+"""Le contrôle de toutes les sociétés publiées (28/12/2026)."""
+import os, sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ICI, '..', 'outils'))
+import verifier_comptes as v  # noqa: E402
+
+COLONNES = ['fin_exercice', 'ca_m', 'cp_m', 'dettes_m', 'dette_fin_m', 'net_m']
+
+
+def fichier(**societes):
+    return {'colonnes': COLONNES, 'societes': {s: {'nom': n, 'exercices': ex} for s, (n, ex) in societes.items()}}
+
+
+def test_echelle_dette_jumelles():
+    f = fichier(MOURY=('Moury', [['2023', 0.194, 0.105, 0.085, None, 0.02], ['2024', 186.3, 124.7, 82.4, 2, 24.4]]),
+                PHARMA=('Une vente après des années de recherche', [['2023', 0.03, 500, 60, 0, -100], ['2024', 85, 505, 61, 0, -90]]),
+                DETTE=('Dette', [['2024', 10, 5, 3, 30, 1]]), A=('Alpha', [['2024', 7, 8, 9, 1, 2]]), B=('Bêta', [['2024', 7, 8, 9, 1, 2]]), C=('Alpha', [['2024', 7, 8, 9, 1, 2]]))
+    r = v.chercher([f, fichier(NY=('Alpha à New York', [['2024', 7, 8, 9, 1, 2]]))])
+    assert {s: [x[0] for x in l] for s, l in r.items()} == {'MOURY': ['echelle'], 'DETTE': ['dette'], 'B': ['jumelles']}
+
+
+def test_la_date_reste_et_le_juge_efface():
+    trouvees = {'X': [('dette', '2024', 'a')], 'Y': [('dette', '2023', 'b')], 'Z': [('echelle', '2022', 'c')]}
+    avant = [{'symbole': 'X', 'regle': 'dette', 'exercice': '2024', 'detail': 'vieux', 'vu_le': '2026-12-01'}, {'symbole': 'PARTI', 'regle': 'dette', 'exercice': '2020', 'detail': '', 'vu_le': '2026-11-01'}]
+    p = v.tenir(trouvees, avant, {('Z', 'echelle', '*')}, '2026-12-10')
+    assert [(x['symbole'], x['vu_le'], x['detail']) for x in p] == [('X', '2026-12-01', 'a'), ('Y', '2026-12-10', 'b')]
+    assert [x['symbole'] for x in v.en_retard(p, '2026-12-10')] == ['X'] and v.en_retard(p, '2026-12-08') == []
+
+
+def test_comptes_publies():
+    """Les règles tournent sur les vrais fichiers, et les jugements visent des règles qui existent."""
+    assert all(r in v.REGLES for _, r, _ in v.lire_jugees())

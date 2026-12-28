@@ -1,13 +1,13 @@
-name: Contrôle des données (chaque semaine)
+name: Contrôle des données (chaque jour)
 
 on:
   schedule:
-    # chaque lundi, 6 h 47 (UTC), après la mise à jour des taux directeurs
-    - cron: '47 6 * * 1'
+    # chaque jour, 6 h 47 (UTC), après la mise à jour des taux directeurs du lundi
+    - cron: '47 6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
   issues: write
 
@@ -20,10 +20,21 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+      - name: Passer toutes les sociétés aux règles
+        run: python3 outils/verifier_comptes.py
+      - name: Garder la date où chaque point a été vu
+        run: |
+          if [ -n "$(git status --porcelain a-verifier.json)" ]; then
+            git config user.name "fundlib-donnees"
+            git config user.email "actions@users.noreply.github.com"
+            git add a-verifier.json && git commit -q -m "Points à vérifier au $(date -u +%F)"
+            git pull -q --rebase origin main && git push -q origin HEAD:main
+          fi
       - name: Contrôler les fichiers et les robots
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 outils/verifier_donnees.py
+      # un seul ticket, tenu à jour : son texte dit toujours l'état du jour ; un commentaire (donc un message) seulement quand la liste change
       - name: Ouvrir, mettre à jour ou refermer le ticket
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,8 +42,14 @@ jobs:
           titre="Contrôle des données : à regarder"
           ouvert=$(gh issue list --state open --search "in:title \"$titre\"" --json number -q '.[0].number')
           if [ -s controle.md ]; then
-            if [ -n "$ouvert" ]; then gh issue comment "$ouvert" --body-file controle.md; else gh issue create --title "$titre" --body-file controle.md; fi
-            exit 1
+            if [ -n "$ouvert" ]; then
+              gh issue view "$ouvert" --json body -q .body | grep '^- ' | sort > avant.txt || true
+              grep '^- ' controle.md | sort > apres.txt
+              gh issue edit "$ouvert" --body-file controle.md
+              if ! cmp -s avant.txt apres.txt; then gh issue comment "$ouvert" --body "La liste a changé le $(date -u +%F)."; fi
+            else
+              gh issue create --title "$titre" --body-file controle.md
+            fi
           elif [ -n "$ouvert" ]; then
             gh issue close "$ouvert" --comment "Tout est revenu en ordre le $(date -u +%F)."
           fi

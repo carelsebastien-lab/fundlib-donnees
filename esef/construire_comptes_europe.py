@@ -19,10 +19,11 @@ from datetime import date, datetime, timedelta
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path[:0] = [RACINE, ICI]
-from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecrire_manques, historique,  # noqa: E402
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecarter, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
 import dettes_ifrs  # noqa: E402
 from raccord import actions_du_benefice, raccorder  # noqa: E402
+from repertoire import lire_table  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 SITE = 'https://filings.xbrl.org'
@@ -136,9 +137,15 @@ HORS_PEA = {'GB', 'CH'}
 GARDEES_AJOUTEES = 3  # 3 rapports : 4 exercices, assez pour les méthodes (Piotroski, Altman, Greenblatt)
 
 
-def societes_ajoutees(lei, liens, deja):
-    """{symbole: {nom, lei, code, devise, pea, pays}} pour les sociétés à rapports ESEF absentes de la base livrée."""
-    pris = set(liens.values())
+# l'Espace économique européen : les pays dont les actions peuvent entrer dans un PEA, d'après le début du code ISIN
+PAYS_PEA = {'FR', 'NL', 'BE', 'IT', 'ES', 'PT', 'SE', 'DK', 'FI', 'NO', 'AT', 'PL', 'IE', 'DE', 'LU', 'GR', 'CY', 'MT', 'IS', 'CZ', 'HU', 'RO', 'BG', 'HR', 'SI',
+            'SK', 'EE', 'LV', 'LT', 'FO', 'LI'}
+
+
+def societes_ajoutees(lei, liens, deja, table=None, aujourd_hui=None):
+    """{symbole: {nom, lei, code, devise, pea, pays}} pour les sociétés à rapports ESEF absentes de la base livrée : par Wikidata, puis par le répertoire
+    des actions cotées (repertoire.py), qui a le dernier mot quand les deux se contredisent."""
+    pris, table, juges = set(liens.values()), table or {}, liens_juges()
     sortie = {}
     for ident, cotations in sorted(WIKIDATA_PAR_LEI.items()):
         if ident in pris or ident not in lei:
@@ -154,20 +161,47 @@ def societes_ajoutees(lei, liens, deja):
             continue
         suffixe = SUFFIXE_PAYS[pays]
         symbole = f'{t}.{suffixe}'
-        if symbole in deja or symbole in sortie:
+        if symbole in deja or symbole in sortie or table.get(symbole, {}).get('lei', ident) != ident != juges.get(symbole):
             continue
         sortie[symbole] = {'nom': (nom or lei[ident]['nom']).strip()[:120], 'lei': ident, 'code': f'{PLACE_SUFFIXE[suffixe]}:{t}',
                            'devise': DEVISE_PAYS.get(pays, 'EUR'), 'pea': pays not in HORS_PEA, 'pays': pays}
+        pris.add(ident)
+    limite = ((aujourd_hui or date.today()) - timedelta(days=FRAICHEUR_JOURS)).isoformat()
+    for symbole, l in sorted(table.items()):
+        ident, (t, suffixe) = l['lei'], symbole.rsplit('.', 1)
+        if l['principale'] != '1' or ident in pris or ident not in lei or symbole in deja or symbole in sortie:
+            continue
+        pays = PAYS_SUFFIXE[suffixe]
+        # la société dépose ses rapports là où elle est cotée ou immatriculée, et elle en dépose encore
+        if not {pays, l['isin'][:2]} & lei[ident]['pays'] or max((r['fin'] or '' for r in lei[ident]['rapports']), default='') < limite:
+            continue
+        sortie[symbole] = {'nom': l['nom'][:120], 'lei': ident, 'code': f'{PLACE_SUFFIXE[suffixe]}:{t}', 'devise': DEVISE_PAYS.get(pays, 'EUR'),
+                           'pea': l['isin'][:2] in PAYS_PEA, 'pays': pays}
+        pris.add(ident)
     return sortie
 
 
-def relier(base, lei):
-    tickers = wikidata_tickers()
+def liens_juges():
+    with open(os.path.join(ICI, 'liens-juges.tsv'), encoding='utf-8') as f:
+        return {r['symbole']: r['lei'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
+
+
+def relier(base, lei, table=None):
+    """{symbole: LEI}. D'abord le code ISIN (repertoire.py) : l'identifiant officiel de l'émetteur. S'il n'a aucun rapport, la société n'est pas reliée,
+    sauf jugement écrit dans liens-juges.tsv : un autre lien, par le nom, mènerait aux comptes d'une autre (Nestlé Holdings pour Nestlé)."""
+    tickers, table, juges = wikidata_tickers(), table or {}, liens_juges()
     par_nom = {}
     for ident, x in lei.items():
         par_nom.setdefault(nom_court(x['nom']), set()).add(ident)
-    liens, comment = {}, {'symbole': 0, 'nom': 0, 'bourse': 0, 'categorie': 0}
+    liens, comment = {}, {'isin': 0, 'symbole': 0, 'nom': 0, 'bourse': 0, 'categorie': 0}
     for symbole, nom, pays in base:
+        if symbole in table:
+            officiel = table[symbole]['lei']
+            ident = officiel if officiel in lei else juges.get(symbole)
+            if ident:
+                liens[symbole] = ident
+                comment['isin'] += 1
+            continue
         racine = re.sub(r'[\s.\-_]', '', symbole.rsplit('.', 1)[0].upper())
         code = PAYS.get(pays)
         trouves = {x for x in tickers.get((racine, code), set()) if x in lei} if code else set()
@@ -184,7 +218,7 @@ def relier(base, lei):
         if ident:
             liens[symbole] = ident
             comment[par] += 1
-    print(f'{len(liens)} sociétés reliées sur {len(base)} (par symbole : {comment["symbole"]}, par nom : {comment["nom"]}, '
+    print(f'{len(liens)} sociétés reliées sur {len(base)} (par code ISIN : {comment["isin"]}, par symbole : {comment["symbole"]}, par nom : {comment["nom"]}, '
           f'par la bourse du suffixe : {comment["bourse"]}, sans la lettre de catégorie : {comment["categorie"]})', flush=True)
     return liens
 
@@ -490,7 +524,8 @@ def grand_ifrs(n):
     treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
     return {'actif': v('actif_total'), 'net': v('net'), 'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut, 'dette_lt': dette_lt,
             'actif_ct': v('actif_ct'), 'passif_ct': v('passif_ct'), 'actions': v('actions'), 'actions_estime': v('actions_estime'), 'reserves': v('reserves'),
-            'ebit': v('exploitation'), 'immo': v('immobilisations'), 'treso': treso, 'dette_ct': dette_ct}
+            # dette inconnue : pas de rentabilité de Greenblatt non plus, ses emprunts à court terme compteraient pour zéro (comme aux États-Unis)
+            'ebit': v('exploitation'), 'immo': v('immobilisations') if dette else None, 'treso': treso, 'dette_ct': dette_ct}
 
 
 def annee(fin):
@@ -633,7 +668,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             if not ajoutee:
                 manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu' if non_lus else 'rapport_sans_ligne',
                                     **{('rapports_non_lus' if k == 'non_relu' else 'rapports_sans_ligne'): x for k, x in marques.items()}}
-            if symbole in precedent:
+            if precedent.get(symbole, {}).get('lei', ident) == ident and symbole in precedent:  # pas les comptes d'une autre société, reliée par erreur (Nacon)
                 sortie[symbole] = dict(dans_l_ordre(precedent[symbole], colonnes_precedentes, colonnes), **marques)
                 continue
             if max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default=''):
@@ -641,7 +676,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
         lus, corrige = raccorder(lus)
         if corrige:
             print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
-        lignes = lignes_societe(lus)
+        lignes = ecarter(colonnes, lignes_societe(lus))
         if lignes:
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
             if not ajoutee and not marques and manques_ligne(colonnes, lignes[-1]):
@@ -669,10 +704,11 @@ def lire_publie(nom):
 def main():
     base = [(r['symbole'], r['nom'], r['pays']) for r in csv.DictReader(open(os.path.join(ICI, 'societes-europe.csv')), delimiter=';')]
     lei = liste_rapports()
-    liens = relier(base, lei)
+    table = lire_table()
+    liens = relier(base, lei, table)
     noms = {s: n for s, n, _ in base}
     essai = set(filter(None, os.environ.get('ESSAI', '').split(',')))
-    ajoutees = {} if essai else societes_ajoutees(lei, liens, set(noms))
+    ajoutees = {} if essai else societes_ajoutees(lei, liens, set(noms), table)
     print(f'{len(ajoutees)} sociétés à rapports ESEF hors de la base livrée', flush=True)
     noms.update({s: x['nom'] for s, x in ajoutees.items()})
     tous = dict(liens, **{s: x['lei'] for s, x in ajoutees.items()})

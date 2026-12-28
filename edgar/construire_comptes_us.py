@@ -27,7 +27,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, ICI)
-from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, dans_ses_bornes,  # noqa: E402
+from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, dans_ses_bornes, ecarter,  # noqa: E402
                              ecrire_historique, ecrire_manques, historique, manques_ligne, methodes, resultats)
 import faits_annuels as fa  # noqa: E402
 from dettes import dette_financiere, etiquettes_dementies  # noqa: E402
@@ -331,7 +331,7 @@ def main():
         if not exos or not a_des_ventes(exos) or exos[-1]['rang'] < AN - 7 or FONDS.search(nom):
             manques[symbole] = {'nom': nom, 'raison': 'sans_comptes'}
             continue
-        lignes = lignes_societe(exos)
+        lignes = ecarter(COLONNES, lignes_societe(exos))
         publiees = [l for l, x in zip(lignes, exos) if x['rang'] >= AN - 7][-GARDEES:]
         if manques_ligne(COLONNES, publiees[-1]):
             manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(COLONNES, publiees[-1])}

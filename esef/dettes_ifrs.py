@@ -58,11 +58,12 @@ def garder(concept):
     return f'aclasser:{nom}' if PARLE_DE_DETTE.search(nom) and not AUTRE_CHOSE.search(nom) else None
 
 
-def moitie(total, lignes, loyers, en_lignes):
+def moitie(total, lignes, loyers, en_lignes, notes=False):
     """(montant, loyers compris) d'une moitié de la dette, d'après son total publié et la somme de ses lignes ; None : on ne sait pas la lire.
 
     Les deux à la fois : le total est cette somme, ou cette somme et les loyers (Wolters Kluwer) ; une ligne plus grande que lui n'est pas son
-    détail, elle s'ajoute, comme quand l'autre moitié n'est publiée que ligne à ligne (en_lignes : Webuild, les banques d'un côté, les obligations de l'autre)."""
+    détail, elle s'ajoute, comme quand l'autre moitié n'est publiée que ligne à ligne (en_lignes : Webuild, les banques d'un côté, les obligations de l'autre). notes : les
+    lignes viennent aussi des notes (rapports déposés à la SEC), où elles détaillent le total du bilan (ICL)."""
     somme = sum(lignes)
     if total is None or not somme:
         return total if total is not None else somme, False
@@ -70,12 +71,14 @@ def moitie(total, lignes, loyers, en_lignes):
         return total, True
     if PRESQUE * total <= somme <= 1.005 * total or somme <= (ECART - 1) * total:
         return total, False  # presque tout le total : c'est son détail ; presque rien : l'un ou l'autre, sans effet
+    if notes and somme <= total:
+        return total, False
     if en_lignes or (len(lignes) == 1 and somme > total):
         return total + somme, False
     return None
 
 
-def lire(valeurs, grandeurs, dettes):
+def lire(valeurs, grandeurs, dettes, notes=False):
     """{'lt', 'ct', 'loyers_compris'} (montants ; 'lt' None si seul le total est publié, alors 'totale'), ou None : dette inconnue.
 
     valeurs : {clé de garder(): montant à la clôture} ; grandeurs : celles de l'exercice (intérêts, loyers, capitaux propres) ; dettes : leur total."""
@@ -90,22 +93,24 @@ def lire(valeurs, grandeurs, dettes):
     total_lt, total_ct, echeances = premier(TOTAL_LT), premier(TOTAL_CT), None
     if total_ct is None:
         total_ct, echeances = valeurs.get(COURTS), valeurs.get(ECHEANCES)
+    total = valeurs.get(TOTAL)
+    if total is not None and (total_lt or 0) > 1.02 * total:
+        total = None  # un total plus petit que sa moitié n'est pas le total (JBS)
     lt = ct = None
     compris = any(b for s in maison.values() for _, b in s)
-    if total_lt is not None or lignes_lt:
-        m = moitie(total_lt, lignes_lt, g('loyers_lt'), total_ct is None and bool(lignes_ct))
+    if total is None and (total_lt is not None or lignes_lt):
+        m = moitie(total_lt, lignes_lt, g('loyers_lt'), total_ct is None and bool(lignes_ct), notes)
         if m is None:
             return None
         lt, compris = m[0], compris or m[1]
-    if total_ct is not None or lignes_ct or echeances is not None:
-        m = moitie(total_ct, lignes_ct, g('loyers_ct'), total_lt is None and bool(lignes_lt))
+    if total is None and (total_ct is not None or lignes_ct or echeances is not None):
+        m = moitie(total_ct, lignes_ct, g('loyers_ct'), total_lt is None and bool(lignes_lt), notes)
         if m is None:
             return None
         ct, compris = (m[0] or 0) + (echeances or 0), compris or m[1]
-    total = valeurs.get(TOTAL)
     if total is not None:
-        lt, ct = (lt if lt is not None and lt <= total * 1.005 else None), None
-        lue = {'lt': lt, 'ct': None if lt is None else max(total - lt, 0), 'totale': total}
+        lue = {'lt': total_lt, 'ct': None if total_lt is None else max(total - total_lt, 0), 'totale': total}
+        compris = False
     elif lt is None and ct is None:
         # zéro : un bilan rangé en courant et non courant (ni banque ni assurance), des intérêts négligeables ou que les loyers expliquent, et aucune
         # ligne douteuse (Amplifon : ses emprunts sont sous « passifs financiers non courants »)
