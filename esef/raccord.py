@@ -1,0 +1,100 @@
+"""Les rapports successifs d'une société européenne, vérifiés l'un par l'autre (28/12/2026).
+
+Chaque rapport annuel redonne les chiffres de l'exercice d'avant : le même exercice est donc publié deux fois, dans deux rapports. Quand les deux ne
+disent pas la même chose, l'un des deux est faux, et on sait souvent lequel :
+- tout un rapport à la mauvaise échelle, mille ou un million de fois trop petit (Ageas 2022, Moury Construct jusqu'en 2023) : il est remis à la bonne ;
+- une seule grandeur sans rapport avec les autres années (Brunello Cucinelli 2025 : 0,2 million d'euros de chiffre d'affaires) : elle est écartée ;
+- un nombre d'actions en milliers ou en millions (Capgemini, Renault) : le bénéfice par action donne le bon."""
+ECHELLES = (1e3, 1e6, 1e9)
+SANS_UNITE = {'bpa', 'actions', 'actions_estime', 'dette'}  # « dette » est lue ligne à ligne : elle suit l'échelle à part
+MINIMUM = 3  # grandeurs communes, au moins, pour juger une échelle
+FAUX = 50  # un rapport entre deux publications du même chiffre, au-delà duquel l'une est fausse (un retraitement ne va pas jusque-là)
+
+
+def nombre(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x != 0
+
+
+def rapports(avant, apres):
+    """{grandeur: chiffre de l'exercice d'avant selon le nouveau rapport ÷ selon l'ancien}."""
+    return {k: apres[k] / x for k, x in avant.items() if k not in SANS_UNITE and nombre(x) and nombre(apres.get(k)) and apres[k] / x > 0}
+
+
+def echelle(avant, apres):
+    """Le facteur entre deux rapports sur leur exercice commun : 1e3, 1e6… (le nouveau est plus grand), 1e-3… (plus petit), 1 sinon."""
+    r = list(rapports(avant, apres).values())
+    for f in (*ECHELLES, *(1 / e for e in ECHELLES)):
+        proches = sum(1 for x in r if 0.8 <= x / f <= 1.25)
+        if proches >= MINIMUM and proches >= 0.8 * len(r):
+            return f
+    return 1
+
+
+def multiplier(g, f):
+    res = {k: x * f if nombre(x) and k not in SANS_UNITE else x for k, x in g.items()}
+    if g.get('dette'):
+        res['dette'] = {k: x * f if nombre(x) else x for k, x in g['dette'].items()}
+    return res
+
+
+def actions_du_benefice(g):
+    """Le nombre moyen d'actions d'après le compte de résultat : bénéfice revenant aux actionnaires ÷ bénéfice par action. None s'il ne se calcule pas ; un
+    bénéfice par action de moins de 5 centimes rendrait l'arrondi trop grossier."""
+    if not g.get('bpa') or not g.get('net_parent') or abs(g['bpa']) < 0.05:
+        return None
+    n = g['net_parent'] / g['bpa']
+    return n if 1e5 <= n <= 1e11 else None
+
+
+def accorder_actions(exercices):
+    """Le nombre d'actions de chaque exercice, publié ou calculé : celui qui s'accorde, à un facteur vingt près, avec la majorité des autres. Un nombre
+    publié en milliers (Renault) ou multiplié par un million (Capgemini) est ainsi remplacé, et un bénéfice par action en centimes (Autoliv) ne trompe pas.
+    Un nombre publié que le bénéfice par action confirme est gardé même loin des autres années : les actions ont été regroupées ou divisées. Sans majorité, ou sans autre chiffre, le nombre est écarté."""
+    vus = [(x, 1) for g in exercices if nombre(x := g.get('actions')) and x > 0 and not g.get('actions_estime')]
+    vus += [(x, 2) for g in exercices if (x := actions_du_benefice(g))]  # calculé sur deux chiffres du compte de résultat : il compte double
+    if not vus:
+        return
+    proche = lambda a, b: 1 / 20 <= a / b <= 20
+    poids = {a: sum(p for b, p in vus if proche(a, b)) for a, _ in vus}
+    repere = max(poids, key=poids.get)
+    sur = poids[repere] > 0.5 * sum(p for _, p in vus)
+    for g in exercices:
+        publie, calcule = g.get('actions') if not g.get('actions_estime') else None, actions_du_benefice(g)
+        g.pop('actions', None)
+        g.pop('actions_estime', None)
+        if publie and (sur and proche(publie, repere) or calcule and 0.9 <= publie / calcule <= 1.1):  # publié et calculé d'accord : un regroupement d'actions
+            g['actions'] = publie
+        elif sur and calcule and proche(calcule, repere):
+            g['actions'], g['actions_estime'] = calcule, 1
+
+
+def raccorder(lus):
+    """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
+    lus, dit = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus], []
+    voisins = [i for i in range(1, len(lus)) if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) == 1]
+    facteurs = [1.0] * len(lus)
+    for i in voisins:  # l'échelle de chaque rapport, par rapport au premier ; le plus grand a raison : une erreur d'échelle oublie des zéros
+        facteurs[i] = facteurs[i - 1] * echelle(lus[i - 1][1]['N'], lus[i][1]['N-1'])
+    debut = 0
+    for i in range(1, len(lus) + 1):
+        if i == len(lus) or i not in voisins:
+            haut = max(facteurs[debut:i])
+            for j in range(debut, i):
+                if haut / facteurs[j] > 1.5:
+                    f = haut / facteurs[j]
+                    lus[j] = (lus[j][0], {k: multiplier(x, f) for k, x in lus[j][1].items()})
+                    dit.append(f'{lus[j][0]} : rapport à la mauvaise échelle, × {f:.0f}')
+            debut = i
+    for i in voisins:
+        avant, apres = lus[i - 1][1], lus[i][1]
+        r = rapports(avant['N'], apres['N-1'])
+        if sum(1 for x in r.values() if 0.8 <= x <= 1.25) < MINIMUM:
+            continue
+        for k in [k for k, x in r.items() if not 1 / FAUX <= x <= FAUX]:
+            stable = nombre(avant['N-1'].get(k)) and 1 / FAUX <= avant['N'][k] / avant['N-1'][k] <= FAUX
+            faux, fin = (apres, lus[i][0]) if stable else (avant, lus[i - 1][0])
+            for x in faux.values():
+                x.pop(k, None)
+            dit.append(f'{fin} : « {k} » démenti par le rapport voisin, écarté')
+    accorder_actions([x for _, g in lus for x in g.values()])
+    return lus, dit

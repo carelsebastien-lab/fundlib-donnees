@@ -89,7 +89,7 @@ def test_fraicheur_comptee_en_jours():
 # --- ESEF : les grandeurs d'un rapport ----------------------------------------------------------------------------
 
 def test_ifrs_sans_capitaux_propres_pas_de_roic():
-    n = {'ca': 1000.0, 'net': 50.0, 'exploitation': 80.0, 'emprunts': 200.0, 'tresorerie': 30.0}
+    n = {'ca': 1000.0, 'net': 50.0, 'exploitation': 80.0, 'dette': {'lt': 150.0, 'ct': 50.0, 'totale': 200.0, 'loyers_compris': False}, 'tresorerie': 30.0}
     r = dict(zip([c for c, _, _ in eu.CODES], eu.ratios(n, {})))
     assert r['roic'] is None and r['marge'] == 0.05
     n['capitaux_propres'] = 400.0

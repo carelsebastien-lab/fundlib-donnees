@@ -18,9 +18,11 @@ from datetime import date, datetime, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
-sys.path.insert(0, RACINE)
+sys.path[:0] = [RACINE, ICI]
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
+import dettes_ifrs  # noqa: E402
+from raccord import actions_du_benefice, raccorder  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 SITE = 'https://filings.xbrl.org'
@@ -249,6 +251,10 @@ DUREE = {
     'invest_corporels': ['ifrs-full:PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities', 'ifrs-full:PurchaseOfPropertyPlantAndEquipment',
                          'ifrs-full:PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets'],
     'invest_incorporels': ['ifrs-full:PurchaseOfIntangibleAssetsClassifiedAsInvestingActivities', 'ifrs-full:PurchaseOfIntangibleAssets'],
+    # les intérêts payés : ils disent si la dette lue est entière (dettes_ifrs)
+    'interets': ['ifrs-full:InterestExpense', 'ifrs-full:AdjustmentsForInterestExpense', 'ifrs-full:InterestPaidClassifiedAsOperatingActivities',
+                 'ifrs-full:InterestPaidClassifiedAsFinancingActivities', 'ifrs-full:FinanceCosts', 'ifrs-full:AdjustmentsForFinanceCosts'],
+    'frais_financiers': ['ifrs-full:FinanceCosts', 'ifrs-full:AdjustmentsForFinanceCosts'],
     'dividendes': ['ifrs-full:DividendsPaidToEquityHoldersOfParentClassifiedAsFinancingActivities', 'ifrs-full:DividendsPaidClassifiedAsFinancingActivities'],
     'actions': ['ifrs-full:AdjustedWeightedAverageShares', 'ifrs-full:WeightedAverageShares'],
     # le bénéfice par action et le bénéfice qui lui sert de base, toujours balisés au compte de résultat : ils donnent le
@@ -258,10 +264,6 @@ DUREE = {
 }
 INSTANT = {
     'capitaux_propres': ['ifrs-full:EquityAttributableToOwnersOfParent', 'ifrs-full:Equity'],
-    'emprunts': ['ifrs-full:Borrowings'],
-    'emprunts_lt': ['ifrs-full:NoncurrentPortionOfNoncurrentBorrowings', 'ifrs-full:LongtermBorrowings', 'ifrs-full:NoncurrentBorrowings'],
-    'emprunts_ct': ['ifrs-full:CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings', 'ifrs-full:ShorttermBorrowings', 'ifrs-full:CurrentBorrowings'],
-    'emprunts_ct2': ['ifrs-full:CurrentPortionOfLongtermBorrowings'],
     'loyers': ['ifrs-full:LeaseLiabilities'],
     'loyers_lt': ['ifrs-full:NoncurrentLeaseLiabilities'],
     'loyers_ct': ['ifrs-full:CurrentLeaseLiabilities'],
@@ -327,9 +329,10 @@ def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
     faits, unites = {}, {}
     for c, periode, u, valeur in resume:
-        if c not in CONCEPTS:
+        cle = c if c in CONCEPTS else dettes_ifrs.garder(c) if '/' not in periode and u.startswith('iso4217:') else None
+        if cle is None:
             continue
-        faits.setdefault(c, {})[periode] = float(valeur)
+        faits.setdefault(cle, {})[periode] = float(valeur)
         if u.startswith('iso4217:') and '/' not in u:
             unites[u[8:]] = unites.get(u[8:], 0) + 1
     if unites:
@@ -375,6 +378,18 @@ def extraire(url_json, lire_si_absent=True):
     return faits_du_resume(resume)
 
 
+def total_des_dettes(n):
+    """Le total des dettes : publié ; sinon total du bilan moins capitaux propres ; sinon dettes courantes et non courantes."""
+    v = n.get
+    if v('dettes_totales') is not None:
+        return v('dettes_totales')
+    if v('actif_total') is not None and v('capitaux_totaux') is not None:
+        return v('actif_total') - v('capitaux_totaux')
+    if v('passif_ct') is not None and v('passif_nct') is not None:
+        return v('passif_ct') + v('passif_nct')
+    return None
+
+
 def grandeurs(faits, fin):
     """Les grandeurs de l'exercice clos le `fin` et de l'exercice précédent, d'après un même rapport."""
     res = {'N': {}, 'N-1': {}}
@@ -397,13 +412,19 @@ def grandeurs(faits, fin):
                         res[rang].setdefault(g, v)
                 if g in res[rang]:
                     break
+        # la dette : lue à part, sur toutes ses étiquettes à la fois ; absente du résultat quand elle est inconnue
+        valeurs = {}
+        for c, periodes in faits.items():
+            if c in dettes_ifrs.CONCEPTS or c.startswith(('maison:', 'aclasser:')):
+                for periode, v in periodes.items():
+                    if '/' not in periode and abs((jour(periode) - fin_excl).days) <= 3:
+                        valeurs.setdefault(c, v)
+        dette = dettes_ifrs.lire(valeurs, res[rang], total_des_dettes(res[rang])) if res[rang] else None
+        if dette is not None:
+            res[rang]['dette'] = dette
     for r in res.values():
-        # le nombre moyen d'actions retrouvé : bénéfice revenant aux actionnaires ÷ bénéfice par action (un BPA trop petit
-        # rendrait l'arrondi trop grossier)
-        if 'actions' not in r and r.get('bpa') and r.get('net_parent') and abs(r['bpa']) >= 0.05:
-            n = r['net_parent'] / r['bpa']
-            if 1e5 <= n <= 1e11:
-                r['actions'], r['actions_estime'] = n, 1
+        if 'actions' not in r and (n := actions_du_benefice(r)):
+            r['actions'], r['actions_estime'] = n, 1
     return res
 
 
@@ -416,14 +437,14 @@ def ratios(n, p):
     v = n.get
     ca, net, expl, cp = v('ca'), v('net'), v('exploitation'), v('capitaux_propres')
     brut = v('brut') if v('brut') is not None else (ca - abs(v('cout_ventes')) if ca and v('cout_ventes') is not None else None)
-    if v('emprunts') is not None:
-        dette = v('emprunts')
-    else:
-        dette = (v('emprunts_lt') or 0) + (v('emprunts_ct') or 0) + (v('emprunts_ct2') or 0 if v('emprunts_ct') is None else 0)
+    dette = v('dette')['totale'] if v('dette') else None
     loyers = v('loyers') if v('loyers') is not None else (v('loyers_lt') or 0) + (v('loyers_ct') or 0)
+    if v('dette') and v('dette')['loyers_compris']:
+        loyers = 0  # déjà dans la dette lue
     taux = abs(v('impot')) / v('avant_impot') if v('impot') is not None and v('avant_impot') else None
     taux = min(max(taux, 0), 0.5) if taux is not None else 0.25
-    capital = (cp or 0) + dette - (v('tresorerie') or 0) if cp is not None else 0  # sans les loyers, comme pour les sociétés américaines ; capitaux propres non lus : pas de ROIC
+    # sans les loyers, comme pour les sociétés américaines ; capitaux propres ou dette non lus : pas de ROIC (rien n'est deviné)
+    capital = cp + dette - (v('tresorerie') or 0) if cp is not None and dette is not None else 0
     invest = None
     if v('invest_corporels') is not None or v('invest_incorporels') is not None:
         invest = abs(v('invest_corporels') or 0) + abs(v('invest_incorporels') or 0)
@@ -437,7 +458,7 @@ def ratios(n, p):
         'marge_ebitda': (expl + amort) / ca if expl is not None and amort is not None and ca else None,
         'marge_fcf': fcf / ca if fcf is not None and ca else None,
         'croissance': ca / p['ca'] - 1 if ca and p.get('ca') else None,
-        'dette': (dette + loyers) / cp if cp and cp > 0 else None,
+        'dette': (dette + loyers) / cp if cp and cp > 0 and dette is not None else None,
         'liquidite': v('actif_ct') / v('passif_ct') if v('actif_ct') and v('passif_ct') else None,
         'dilution': v('actions') / p['actions'] - 1 if v('actions') and p.get('actions') else None,
         'distribution': abs(v('dividendes')) / net if v('dividendes') is not None and net and net > 0 else None,
@@ -451,21 +472,10 @@ def bilan_ifrs(n):
     goodwill, inc = v('goodwill'), v('incorporels')
     if goodwill is None and inc is None and v('incorporels_et_ecart') is not None:
         goodwill = v('incorporels_et_ecart')
-    dettes = v('dettes_totales')
-    if dettes is None and v('actif_total') is not None and v('capitaux_totaux') is not None:
-        dettes = v('actif_total') - v('capitaux_totaux')
-    if dettes is None and v('passif_ct') is not None and v('passif_nct') is not None:
-        dettes = v('passif_ct') + v('passif_nct')
-    if v('emprunts') is not None:
-        dette = v('emprunts')
-    else:
-        dette = (v('emprunts_lt') or 0) + (v('emprunts_ct') or 0) + (v('emprunts_ct2') or 0 if v('emprunts_ct') is None else 0)
-    if v('emprunts_lt') is not None:
-        dette_lt = v('emprunts_lt')
-    else:
-        dette_lt = max(dette - (v('emprunts_ct') or 0) - (v('emprunts_ct2') or 0), 0)
+    dettes, dette = total_des_dettes(n), v('dette') or {}
     treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
-    return bilan(v('capitaux_propres'), goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, dette, dette_lt, v('actions'))
+    couverture, montants = bilan(v('capitaux_propres'), goodwill, inc, v('actif_ct'), v('passif_ct'), dettes, treso, dette.get('totale'), dette.get('lt'), v('actions'))
+    return couverture if dette.get('lt') is not None else None, montants  # « pas de dette à long terme » ne se dit que si on l'a lu
 
 
 def grand_ifrs(n):
@@ -475,13 +485,8 @@ def grand_ifrs(n):
         return None
     ca = v('ca')
     brut = v('brut') if v('brut') is not None else (ca - abs(v('cout_ventes')) if ca and v('cout_ventes') is not None else None)
-    if v('emprunts_lt') is not None:
-        dette_lt = v('emprunts_lt')
-    elif v('emprunts') is not None:
-        dette_lt = max(v('emprunts') - (v('emprunts_ct') or 0) - (v('emprunts_ct2') or 0), 0)
-    else:
-        dette_lt = None
-    dette_ct = v('emprunts_ct') if v('emprunts_ct') is not None else v('emprunts_ct2')
+    dette = v('dette') or {}
+    dette_lt, dette_ct = dette.get('lt'), dette.get('ct')
     treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
     return {'actif': v('actif_total'), 'net': v('net'), 'cfo': v('flux_exploitation'), 'ca': ca, 'brut': brut, 'dette_lt': dette_lt,
             'actif_ct': v('actif_ct'), 'passif_ct': v('passif_ct'), 'actions': v('actions'), 'actions_estime': v('actions_estime'), 'reserves': v('reserves'),
@@ -633,6 +638,9 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                 continue
             if max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default=''):
                 continue  # le dernier rapport n'est pas lu ou ne donne rien : rien plutôt qu'un exercice dépassé
+        lus, corrige = raccorder(lus)
+        if corrige:
+            print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
         lignes = lignes_societe(lus)
         if lignes:
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
