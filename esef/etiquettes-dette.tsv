@@ -136,3 +136,11 @@ LongtermBorrowingsOtherthanBondsIssued	lt	0
 BondLoanRedemption	ct	0
 CurrentBorrowingExcludingBankOverdraft	ct	0
 LoanNotes	lt	0
+DebtAndOtherFinancialLiabilitiesNonCurrent	lt	0
+DebtAndOtherFinancialLiabilitiesCurrent	ct	0
+LoansObtainedNonCurrent	lt	0
+LoansObtainedCurrent	ct	0
+LongTermInterestBearingLiabilities	lt	0
+ShortTermInterestBearingLiabilities	ct	0
+TotalNonCurrentInterestBearingLiabilities	lt	0
+TotalCurrentInterestBearingLiabilities	ct	0

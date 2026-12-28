@@ -1,2 +1,19 @@
 # Les points de a-verifier.json regardés un par un et jugés justes. exercice « * » : toutes les années.
 symbole	regle	exercice	pourquoi
+CO.PA	marche	*	Casino : comptes de 2024, avant une nouvelle restructuration ; le marché ne lui donne presque plus rien
+DAR.L	marche	*	Dar Global : presque tout le capital est au groupe saoudien, peu d’échanges
+DIE.BR	marche	*	D’Ieteren : capitaux propres presque nuls après un dividende exceptionnel
+FCP.LS	marche	*	FC Porto : peu d’échanges
+FKA.VI	marche	*	Frauenthal : presque tout le capital est à un actionnaire
+HSD.L	marche	*	Hansard : assureur, un gros bilan pour une petite société
+IMMNOV.ST	marche	*	Immunovia : beaucoup d’actions émises depuis la clôture
+INTRUM.ST	marche	*	Intrum : société très endettée, le cours s’est effondré
+LIFE.OL	marche	*	Lifecare : beaucoup d’actions émises depuis la clôture
+MEDCL.PA	marche	*	MedinCell : capitaux propres presque nuls, société en développement
+OLG.PA	marche	*	Eagle Football (OL) : presque tout le capital est à un actionnaire
+QDE.L	marche	*	Quantum Data Energy : beaucoup d’actions émises depuis la clôture
+SCP.LS	marche	*	Sporting : peu d’échanges
+SCT.LS	marche	*	Toyota Caetano : peu d’échanges
+SNC.LS	marche	*	Sonaecom : presque tout le capital est à Sonae
+SPA.BR	marche	*	Spadel : presque tout le capital est à la famille
+NEXTA.BR	marche	*	Nextensa : presque tout le capital est à Ackermans et van Haaren

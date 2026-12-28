@@ -2,22 +2,16 @@
  "regles": {
   "echelle": "deux montants au moins multipliés, ou divisés, par plus de 300 en un an",
   "dette": "une dette financière plus grande que toutes les dettes",
-  "jumelles": "les mêmes comptes sous deux sociétés"
+  "jumelles": "les mêmes comptes sous deux sociétés",
+  "marche": "des comptes, ou un nombre d'actions, sans rapport avec ce que la société pèse et échange en bourse"
  },
- "societes_verifiees": 5648,
+ "societes_verifiees": 6189,
  "points": [
   {
    "symbole": "ACDC",
    "regle": "dette",
    "exercice": "2022-12-31",
    "detail": "934.7 pour 3.4 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "AGS.BR",
-   "regle": "echelle",
-   "exercice": "2022-12-31",
-   "detail": "ca_m : 13772.0 puis 0.01 ; cp_m : 11914.0 puis 0.008 ; dettes_m : 96967.0 puis 0.092",
    "vu_le": "2026-12-28"
   },
   {
@@ -63,13 +57,6 @@
    "vu_le": "2026-12-28"
   },
   {
-   "symbole": "BKG.L",
-   "regle": "dette",
-   "exercice": "2022-04-30",
-   "detail": "-660.0 pour -3451.6 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
    "symbole": "CETX",
    "regle": "dette",
    "exercice": "2022-09-30",
@@ -81,13 +68,6 @@
    "regle": "dette",
    "exercice": "2021-12-31",
    "detail": "14.553 pour 10.514 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "COA.L",
-   "regle": "dette",
-   "exercice": "2021-12-31",
-   "detail": "-235.1 pour -927.2 de dettes",
    "vu_le": "2026-12-28"
   },
   {
@@ -224,13 +204,6 @@
    "vu_le": "2026-12-28"
   },
   {
-   "symbole": "IDS.L",
-   "regle": "dette",
-   "exercice": "2022-03-27",
-   "detail": "-872.0 pour -5345.0 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
    "symbole": "INMB",
    "regle": "dette",
    "exercice": "2024-12-31",
@@ -263,13 +236,6 @@
    "regle": "dette",
    "exercice": "2025-12-31",
    "detail": "1753.8 pour 1611.238 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "JSG.L",
-   "regle": "dette",
-   "exercice": "2025-12-31",
-   "detail": "123.4 pour 0.0 de dettes",
    "vu_le": "2026-12-28"
   },
   {
@@ -315,24 +281,10 @@
    "vu_le": "2026-12-28"
   },
   {
-   "symbole": "MOUR.BR",
-   "regle": "echelle",
-   "exercice": "2024-12-31",
-   "detail": "ca_m : 0.194 puis 186.34 ; cp_m : 0.105 puis 124.74 ; dettes_m : 0.085 puis 82.385",
-   "vu_le": "2026-12-28"
-  },
-  {
    "symbole": "NEOG",
    "regle": "dette",
    "exercice": "2023-05-31",
    "detail": "1785.439 pour 1420.215 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "NTGY.MC",
-   "regle": "echelle",
-   "exercice": "2021-12-31",
-   "detail": "ca_m : 0.015 puis 22140.0 ; cp_m : 0.008 puis 5889.0 ; dettes_m : 0.028 puis 29376.0",
    "vu_le": "2026-12-28"
   },
   {
@@ -354,20 +306,6 @@
    "regle": "dette",
    "exercice": "2023-12-31",
    "detail": "284.5 pour 87.372 de dettes",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "SAE.DE",
-   "regle": "echelle",
-   "exercice": "2022-12-31",
-   "detail": "ca_m : 1060.321 puis 1.204 ; cp_m : 415.413 puis 0.355 ; dettes_m : 367.664 puis 0.375",
-   "vu_le": "2026-12-28"
-  },
-  {
-   "symbole": "SAE.DE",
-   "regle": "echelle",
-   "exercice": "2023-12-31",
-   "detail": "ca_m : 1.204 puis 1798.758 ; cp_m : 0.355 puis 522.194 ; dettes_m : 0.375 puis 469.564",
    "vu_le": "2026-12-28"
   },
   {

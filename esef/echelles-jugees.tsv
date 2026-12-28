@@ -1,0 +1,16 @@
+# Des rapports à la mauvaise échelle que rien ne départage dans les rapports eux-mêmes, jugés un par un (28/12/2026) d'après l'ordre de grandeur de la société en bourse.
+# quoi : « tout » (le rapport entier) ou « actions » (leur nombre) ; facteur : 0 = à écarter ; exercice « * » : toutes les années.
+lei	symbole	exercice	quoi	facteur	pourquoi
+213800OC94PF2D675H41	HSW.L	2024-12-31	tout	0.1	dix fois trop grand : 920 M€ de ventes, 93 M€ un an plus tôt
+213800OC94PF2D675H41	HSW.L	2025-12-31	tout	0.1	dix fois trop grand, comme en 2024
+213800OC94PF2D675H41	HSW.L	2025-12-31	actions	100	bénéfice par action en centimes : 124 millions d’actions
+549300SRTBBVH8A3RD37	IMMOU.BR	2022-03-31	tout	1000	en milliers : 26 milliers d’euros de capitaux propres pour 26 millions
+815600A0C9AFC1F2A709	PIRC.MI	2025-12-31	actions	1000	bénéfice par action en millièmes d’euro (496 pour 0,496) : 1 003 millions d’actions
+5493005HPJ40IY377O47	SGF.MI	*	actions	1000	bénéfice par action en millièmes d’euro : 119 millions d’actions
+213800IGS2QE89SAJF77	GMS.L	2025-12-31	actions	100	bénéfice par action en cents : 1 131 millions d’actions
+5493008I42W5RB05GU19	NTEK-B.ST	2025-12-31	actions	1000	nombre d’actions en milliers : 10,6 millions
+636700OJYMZPJZ0ZO361	APR.OL	2025-12-31	actions	1000	nombre d’actions en milliers : 38 millions
+213800899MWAZT9KQZ78	CEMAT.CO	*	actions	100	bénéfice par action en øre : environ 247 millions d’actions
+549300SXM92LQ05OJQ76	NONG.OL	*	actions	0	caisse d’épargne : une part du bénéfice seulement revient aux titres cotés, le calcul par le bénéfice par action est faux
+213800HOQE1B34SUA323	BONHR.OL	2024-12-31	actions	10	dix fois trop peu : 42,6 millions un an plus tard
+7437007YPUOQZ8OV1R42	KOJAMO.HE	2020-12-31	actions	0.1	dix fois trop : 247 millions les cinq années suivantes

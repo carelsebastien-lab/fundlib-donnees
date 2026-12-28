@@ -31,3 +31,14 @@ def test_la_date_reste_et_le_juge_efface():
 def test_comptes_publies():
     """Les règles tournent sur les vrais fichiers, et les jugements visent des règles qui existent."""
     assert all(r in v.REGLES for _, r, _ in v.lire_jugees())
+
+
+def test_face_au_marche():
+    liste = lambda px, adt: 'x\nisin,currency,asset_class,reference_price,reference_adt_eur\n' + '\n'.join(f'{i},{m},{c},{p},{a}' for i, m, c, p, a in
+                                                                                                          [('A', 'EUR', 'EQTY', px, adt), ('B', 'GBX', 'EQTY', 1000, 1e6), ('C', 'EUR', 'ETF', 5, 1e6), ('D', 'EUR', 'EQTY', 5, 25000), ('E', 'EUR', 'EQTY', 0, 1e6)])
+    m = v.lire_marche([liste(10, 1e6), liste(11, 2e6)])
+    assert m == {'A': (11.0, 2e6), 'B': (11.5, 1e6)}
+    f = lambda **x: v.face_au_marche({'cp_m': 500, 'dettes_m': 500, 'actions_m': 100, **x}, 'EUR', 11.0, 2e6)
+    assert f() is None and f(actions_m=None) is None and f(cp_m=None, dettes_m=None) is None
+    assert 'actions' in f(actions_m=0.1) and 'bilan' in f(cp_m=0.5, dettes_m=0.5) and 'bilan' in f(cp_m=5e5) and 'capitaux' in f(cp_m=5) and 'capitaux' in f(actions_m=1.6, cp_m=600)
+    assert v.face_au_marche({'cp_m': 1}, 'INCONNUE', 1, 1) is None

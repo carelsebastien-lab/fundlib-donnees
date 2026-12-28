@@ -22,7 +22,7 @@ sys.path[:0] = [RACINE, ICI]
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecarter, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
 import dettes_ifrs  # noqa: E402
-from raccord import actions_du_benefice, raccorder  # noqa: E402
+from raccord import actions_du_benefice, lire_jugees, raccorder  # noqa: E402
 from repertoire import lire_table  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
@@ -142,6 +142,13 @@ PAYS_PEA = {'FR', 'NL', 'BE', 'IT', 'ES', 'PT', 'SE', 'DK', 'FI', 'NO', 'AT', 'P
             'SK', 'EE', 'LV', 'LT', 'FO', 'LI'}
 
 
+def nom_sur(nom, officiel):
+    """Le nom de Wikidata, sauf quand il ne ressemble en rien à celui de la bourse : « Plesio » pour Casino, « Topsil » pour Cemat (l'ancien nom, ou une autre)."""
+    simple = lambda n: re.sub(r'ae|oe|ue|aa', '', nom_court(n.replace('ø', 'oe').replace('Ø', 'Oe').replace('æ', 'ae').replace('Æ', 'Ae').replace('ü', 'ue').replace('ö', 'oe').replace('ä', 'ae').replace('å', 'aa')))
+    a, b = simple(nom), simple(officiel)
+    return nom if not officiel or not a or set(a.split()) & set(b.split()) or a.replace(' ', '')[:4] == b.replace(' ', '')[:4] else officiel
+
+
 def societes_ajoutees(lei, liens, deja, table=None, aujourd_hui=None):
     """{symbole: {nom, lei, code, devise, pea, pays}} pour les sociétés à rapports ESEF absentes de la base livrée : par Wikidata, puis par le répertoire
     des actions cotées (repertoire.py), qui a le dernier mot quand les deux se contredisent."""
@@ -163,7 +170,7 @@ def societes_ajoutees(lei, liens, deja, table=None, aujourd_hui=None):
         symbole = f'{t}.{suffixe}'
         if symbole in deja or symbole in sortie or table.get(symbole, {}).get('lei', ident) != ident != juges.get(symbole):
             continue
-        sortie[symbole] = {'nom': (nom or lei[ident]['nom']).strip()[:120], 'lei': ident, 'code': f'{PLACE_SUFFIXE[suffixe]}:{t}',
+        sortie[symbole] = {'nom': nom_sur((nom or lei[ident]['nom']).strip(), table.get(symbole, {}).get('nom', ''))[:120], 'lei': ident, 'code': f'{PLACE_SUFFIXE[suffixe]}:{t}',
                            'devise': DEVISE_PAYS.get(pays, 'EUR'), 'pea': pays not in HORS_PEA, 'pays': pays}
         pris.add(ident)
     limite = ((aujourd_hui or date.today()) - timedelta(days=FRAICHEUR_JOURS)).isoformat()
@@ -641,9 +648,9 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
     marquée ; sans entrée publiée, elle n'est publiée que si son dernier rapport donne une ligne : jamais un exercice
     dépassé présenté comme le dernier. Les manques ne sont recensés que pour la base livrée."""
     colonnes_precedentes = colonnes_precedentes or colonnes
-    sortie, manques = {}, {}
+    sortie, manques, jugees = {}, {}, lire_jugees()
     for symbole, ident, nom, ajoutee in societes:
-        lus, non_lus, sans_ligne, devise = {}, [], [], None
+        lus, non_lus, sans_ligne, devise, bilans = {}, [], [], None, []
         liste = rapports_de(ident) or []
         for fin_liste, adresse in liste:
             faits = lire(adresse)
@@ -651,6 +658,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                 non_lus.append(fin_liste)
                 continue
             if est_intermediaire(faits, fin_liste):
+                bilans.append((fin_liste, grandeurs(faits, date.fromisoformat(fin_liste))['N'].get('actif_total')))
                 continue  # un rapport semestriel ou trimestriel : pas un exercice annuel, rien à signaler
             fin = fin_exercice(faits, fin_liste)
             g = grandeurs(faits, date.fromisoformat(fin))
@@ -673,7 +681,8 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                 continue
             if max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default=''):
                 continue  # le dernier rapport n'est pas lu ou ne donne rien : rien plutôt qu'un exercice dépassé
-        lus, corrige = raccorder(lus)
+        bilans += [(fin, g['N'].get('actif_total')) for fin, g in lus]
+        lus, corrige = raccorder(lus, bilans, jugees.get(ident, ()))
         if corrige:
             print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
         lignes = ecarter(colonnes, lignes_societe(lus))

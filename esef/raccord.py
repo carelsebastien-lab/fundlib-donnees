@@ -4,7 +4,14 @@ Chaque rapport annuel redonne les chiffres de l'exercice d'avant : le même exer
 disent pas la même chose, l'un des deux est faux, et on sait souvent lequel :
 - tout un rapport à la mauvaise échelle, mille ou un million de fois trop petit (Ageas 2022, Moury Construct jusqu'en 2023) : il est remis à la bonne ;
 - une seule grandeur sans rapport avec les autres années (Brunello Cucinelli 2025 : 0,2 million d'euros de chiffre d'affaires) : elle est écartée ;
-- un nombre d'actions en milliers ou en millions (Capgemini, Renault) : le bénéfice par action donne le bon."""
+- un nombre d'actions en milliers ou en millions (Capgemini, Renault) : le bénéfice par action donne le bon ;
+- un bénéfice par action en centimes (Thungela) : le nombre d'actions publié est le bon.
+Les bilans des semestres, déposés à part, disent aussi quand un rapport annuel s'est trompé d'échelle (Newcap, Netcompany). Le reste, que rien ne départage dans
+les rapports, est jugé à la main dans echelles-jugees.tsv."""
+import csv, os
+from datetime import date
+
+JUGEES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'echelles-jugees.tsv')
 ECHELLES = (1e3, 1e6, 1e9)
 SANS_UNITE = {'bpa', 'actions', 'actions_estime', 'dette'}  # « dette » est lue ligne à ligne : elle suit l'échelle à part
 MINIMUM = 3  # grandeurs communes, au moins, pour juger une échelle
@@ -46,12 +53,46 @@ def actions_du_benefice(g):
     return n if 1e5 <= n <= 1e11 else None
 
 
+def en_centimes(g):
+    """Le bénéfice par action est en centimes : cent fois celui que donne le nombre d'actions publié."""
+    publie, calcule = g.get('actions') if not g.get('actions_estime') else None, actions_du_benefice(g)
+    return bool(publie and calcule and 90 <= publie / calcule <= 110)
+
+
+def echelle_des_bilans(lus, bilans):
+    """Un rapport annuel dont le total du bilan est mille ou un million de fois celui d'au moins deux autres bilans voisins (semestres compris), sans qu'aucun
+    ne lui ressemble : {fin: facteur à appliquer}. Un seul voisin ne suffit pas : il pourrait être le faux."""
+    jour, res = date.fromisoformat, {}
+    for fin, g in lus:
+        a = g['N'].get('actif_total')
+        if not nombre(a) or a < 0:
+            continue
+        r = [a / x for f, x in bilans if f != fin and nombre(x) and x > 0 and abs((jour(f) - jour(fin)).days) <= 400]
+        if any(1 / 4 <= x <= 4 for x in r):
+            continue
+        for e in (*ECHELLES, *(1 / e for e in ECHELLES)):
+            if sum(1 for x in r if 1 / 4 <= x / e <= 4) >= 2:
+                res[fin] = 1 / e
+    return res
+
+
+def lire_jugees(chemin=JUGEES):
+    """{lei: [(exercice ou « * », « tout » ou « actions », facteur ; 0 : à écarter)]}"""
+    res = {}
+    if os.path.exists(chemin):
+        with open(chemin, encoding='utf-8') as f:
+            for x in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t'):
+                res.setdefault(x['lei'], []).append((x['exercice'], x['quoi'], float(x['facteur'])))
+    return res
+
+
 def accorder_actions(exercices):
     """Le nombre d'actions de chaque exercice, publié ou calculé : celui qui s'accorde, à un facteur vingt près, avec la majorité des autres. Un nombre
     publié en milliers (Renault) ou multiplié par un million (Capgemini) est ainsi remplacé, et un bénéfice par action en centimes (Autoliv) ne trompe pas.
     Un nombre publié que le bénéfice par action confirme est gardé même loin des autres années : les actions ont été regroupées ou divisées. Sans majorité, ou sans autre chiffre, le nombre est écarté."""
-    vus = [(x, 1) for g in exercices if nombre(x := g.get('actions')) and x > 0 and not g.get('actions_estime')]
-    vus += [(x, 2) for g in exercices if (x := actions_du_benefice(g))]  # calculé sur deux chiffres du compte de résultat : il compte double
+    centimes = {id(g) for g in exercices if en_centimes(g)}
+    vus = [(x, 3 if id(g) in centimes else 1) for g in exercices if nombre(x := g.get('actions')) and x > 0 and not g.get('actions_estime')]
+    vus += [(x, 2) for g in exercices if id(g) not in centimes and (x := actions_du_benefice(g))]  # calculé sur deux chiffres du compte de résultat : il compte double
     if not vus:
         return
     proche = lambda a, b: 1 / 20 <= a / b <= 20
@@ -59,7 +100,7 @@ def accorder_actions(exercices):
     repere = max(poids, key=poids.get)
     sur = poids[repere] > 0.5 * sum(p for _, p in vus)
     for g in exercices:
-        publie, calcule = g.get('actions') if not g.get('actions_estime') else None, actions_du_benefice(g)
+        publie, calcule = g.get('actions') if not g.get('actions_estime') else None, None if id(g) in centimes else actions_du_benefice(g)
         g.pop('actions', None)
         g.pop('actions_estime', None)
         if publie and (sur and proche(publie, repere) or calcule and 0.9 <= publie / calcule <= 1.1):  # publié et calculé d'accord : un regroupement d'actions
@@ -68,9 +109,15 @@ def accorder_actions(exercices):
             g['actions'], g['actions_estime'] = calcule, 1
 
 
-def raccorder(lus):
-    """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
+def raccorder(lus, bilans=(), jugees=()):
+    """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. bilans : [(fin, total du bilan)] de tous les rapports, semestres compris.
+    jugees : ce que lire_jugees donne pour cette société. La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
     lus, dit = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus], []
+    facteurs_vus = {**echelle_des_bilans(lus, bilans), **{fin: f for j, quoi, f in jugees if quoi == 'tout' for fin, _ in lus if j in (fin, '*')}}
+    for i, (fin, g) in enumerate(lus):
+        if f := facteurs_vus.get(fin):
+            lus[i] = (fin, {k: multiplier(x, f) for k, x in g.items()})
+            dit.append(f'{fin} : rapport à la mauvaise échelle d\'après les autres bilans ou un jugement, × {f:g}')
     voisins = [i for i in range(1, len(lus)) if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) == 1]
     facteurs = [1.0] * len(lus)
     for i in voisins:  # l'échelle de chaque rapport, par rapport au premier ; le plus grand a raison : une erreur d'échelle oublie des zéros
@@ -97,4 +144,13 @@ def raccorder(lus):
                 x.pop(k, None)
             dit.append(f'{fin} : « {k} » démenti par le rapport voisin, écarté')
     accorder_actions([x for _, g in lus for x in g.values()])
+    for j, quoi, f in jugees:
+        for fin, g in lus:
+            if quoi == 'actions' and j in (fin, '*'):
+                for x in g.values():
+                    if x.get('actions'):
+                        x['actions'] *= f
+                    if not x.get('actions'):
+                        x.pop('actions', None)
+                        x.pop('actions_estime', None)
     return lus, dit

@@ -7,9 +7,11 @@ jugé juste et noté dans outils/anomalies-jugees.tsv avec sa raison. Le contrô
     python3 outils/verifier_comptes.py        écrit a-verifier.json
 """
 import csv
+import io
 import json
 import os
 import sys
+import urllib.request
 from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +25,7 @@ REGLES = {
     'echelle': 'deux montants au moins multipliés, ou divisés, par plus de 300 en un an',
     'dette': 'une dette financière plus grande que toutes les dettes',
     'jumelles': 'les mêmes comptes sous deux sociétés',
+    'marche': 'des comptes, ou un nombre d\'actions, sans rapport avec ce que la société pèse et échange en bourse',
 }
 
 
@@ -51,6 +54,63 @@ def jumelles(derniers):
         if autre[0] != s and autre[1] != nom:
             res.append((s, ('jumelles', e['fin_exercice'], f'comme {autre[0]}')))
     return res
+
+
+# Ce que vaut une unité de chaque monnaie en euros, à la louche : une erreur d'échelle se voit à un facteur cent près
+EN_EUROS = {'EUR': 1, 'SEK': .092, 'DKK': .134, 'NOK': .086, 'GBP': 1.15, 'GBX': .0115, 'PLN': .235, 'CHF': 1.07, 'USD': .87, 'ZAR': .048, 'HUF': .0026, 'CZK': .041, 'AUD': .57, 'CAD': .62}
+CBOE = 'https://www.cboe.com/europe/equities/market_statistics/symbols_traded/csv/?mkt={}'
+SANS_ECHANGE = 25000  # la valeur que Cboe met quand elle n'a rien vu passer
+
+
+def lire_marche(textes):
+    """{code ISIN: (cours en euros, euros échangés par jour)} d'après les listes du jour de Cboe Europe. Rien n'en est publié : elles ne servent qu'à la comparaison."""
+    res = {}
+    for texte in textes:
+        lignes = list(csv.reader(io.StringIO(texte)))
+        for x in lignes[2:]:
+            d = dict(zip(lignes[1], x))
+            try:
+                cours, echange = float(d['reference_price']) * EN_EUROS[d['currency']], float(d['reference_adt_eur'])
+            except (KeyError, ValueError):
+                continue
+            if d.get('asset_class') == 'EQTY' and cours > 0 and echange > 0 and echange != SANS_ECHANGE and echange > res.get(d['isin'], (0, 0))[1]:
+                res[d['isin']] = (cours, echange)
+    return res
+
+
+def face_au_marche(e, monnaie, cours, echange):
+    """Pourquoi le dernier exercice ne va pas avec la bourse, ou None. Une société qui ne s'échange presque pas, ou que le marché a condamnée, passe aussi : elle se juge une fois."""
+    t = EN_EUROS.get(monnaie)
+    if not t:
+        return None
+    cp, bilan = (e.get('cp_m') or 0) * t * 1e6, ((e.get('cp_m') or 0) + (e.get('dettes_m') or 0)) * t * 1e6
+    capitalisation = (e.get('actions_m') or 0) * 1e6 * cours
+    if bilan > 3e8 and bilan > 60000 * echange or bilan and 0 < bilan < 1.5 * echange:
+        return 'le total du bilan est sans rapport avec les échanges en bourse'
+    if capitalisation and (capitalisation < 8 * echange or capitalisation > 3e8 and capitalisation > 300000 * echange):
+        return 'le nombre d\'actions est sans rapport avec les échanges en bourse'
+    if capitalisation and cp > 0 and not .03 <= capitalisation / cp <= 150:
+        return 'la capitalisation est sans rapport avec les capitaux propres'
+    return None
+
+
+def points_du_marche(d, table, marche):
+    """[(symbole, (règle, exercice, détail))] pour un fichier de comptes. table : {symbole: code ISIN}."""
+    res = []
+    for s, x in d['societes'].items():
+        if x['exercices'] and table.get(s) in marche:
+            e = dict(zip(d['colonnes'], x['exercices'][-1]))
+            if t := face_au_marche(e, x.get('devise'), *marche[table[s]]):
+                res.append((s, ('marche', e['fin_exercice'], t)))
+    return res
+
+
+def telecharger_marche():
+    textes = []
+    for m in ('dxe', 'cxe'):
+        with urllib.request.urlopen(urllib.request.Request(CBOE.format(m), headers={'User-Agent': 'fundlib-donnees'}), timeout=120) as r:
+            textes.append(r.read().decode('utf-8', 'replace'))
+    return lire_marche(textes)
 
 
 def lire_jugees(chemin=JUGEES):
@@ -99,7 +159,20 @@ def main():
     if os.path.exists(SORTIE):
         with open(SORTIE, encoding='utf-8') as f:
             avant = json.load(f)['points']
-    points = tenir(chercher(fichiers), avant, lire_jugees(), date.today().isoformat())
+    trouvees = chercher(fichiers)
+    try:
+        marche = telecharger_marche()
+        with open(os.path.join(RACINE, 'esef', 'cotations-europe.tsv'), encoding='utf-8') as f:
+            table = {r['symbole']: r['isin'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
+        for s, a in points_du_marche(fichiers[1], table, marche):
+            trouvees.setdefault(s, []).append(a)
+    except OSError as e:
+        # la bourse ne répond pas : ses points d'hier restent, pour ne pas perdre la date où ils ont été vus
+        print(f'liste de Cboe injoignable ({e}) : la comparaison avec la bourse attend demain')
+        for p in avant:
+            if p['regle'] == 'marche':
+                trouvees.setdefault(p['symbole'], []).append(('marche', p['exercice'], p['detail']))
+    points = tenir(trouvees, avant, lire_jugees(), date.today().isoformat())
     with open(SORTIE, 'w', encoding='utf-8') as f:
         json.dump({'regles': REGLES, 'societes_verifiees': sum(len(d['societes']) for d in fichiers), 'points': points}, f, ensure_ascii=False, indent=1)
         f.write('\n')
