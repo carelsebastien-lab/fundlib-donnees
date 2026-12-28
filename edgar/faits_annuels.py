@@ -92,7 +92,8 @@ INSTANT = {
     'dettes_totales': ['Liabilities'],
     'passif_total': ['LiabilitiesAndStockholdersEquity'],
     'capitaux_totaux': ['StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'StockholdersEquity'],
-    'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent'],
+    'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
+                   'DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent', 'HeldToMaturitySecuritiesCurrent'],
     'treso_et_placements': ['CashCashEquivalentsAndShortTermInvestments'],
     # méthodes publiées (Piotroski, Altman, Greenblatt) : total du bilan, résultats non distribués, immobilisations corporelles
     'actif_total': ['Assets'],
