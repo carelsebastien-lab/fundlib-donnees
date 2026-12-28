@@ -202,3 +202,8 @@ tout est revenu en ordre. Un point se règle de deux façons : corriger la lectu
 `esef/repertoire.py` relie chaque action cotée à sa société par le code ISIN (liste des titres de Cboe Europe, table ISIN-LEI de la GLEIF) :
 `esef/cotations-europe.tsv`. `esef/dettes_ifrs.py` lit la dette, ou la dit inconnue ; `esef/etiquettes-dette.tsv` range les noms que des sociétés lui donnent.
 `esef/raccord.py` vérifie les rapports successifs l'un par l'autre (échelle, chiffre démenti, nombre d'actions).
+Une échelle ne l'emporte que si la majorité des rapports la confirme, ou le bilan de deux semestres voisins ; sinon la société n'est pas publiée. Une société qui change de monnaie
+ne garde que ses rapports dans la dernière. Un trimestre déposé avec les douze derniers mois dedans n'est pas un exercice. Ce que rien ne départage dans les rapports est jugé un par
+un, avec sa raison, dans `esef/echelles-jugees.tsv` (rapport entier, nombre d'actions ou monnaie).
+`outils/verifier_comptes.py` compare aussi chaque jour les comptes à ce que la société pèse et échange en bourse (listes du jour de Cboe Europe, lues en mémoire : ni cours ni volume n'est
+publié) ; une liste vide ou coupée laisse les points de la veille.
