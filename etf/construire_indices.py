@@ -102,10 +102,14 @@ def mots(nom):
     return {m for m in nom.lower().replace('(r)', '').replace('state street', '').split() if m not in ('etf', 'core')}
 
 
+# combien de signes du code ISIN disent l'émetteur : SoftBank Group et SoftBank Corp., SK et une autre SK ne sont pas la même société ; Samsung et son action de préférence, si
+EMETTEUR = {'US': 8, 'CA': 8, 'PR': 8, 'KR': 8, 'JP': 12, 'BR': 6, 'IN': 7}
+
+
 def noms_distincts(par):
     """par : {isin: (nom, symboles, poids)}. {isin: nom} où deux sociétés ne portent jamais le même nom : l'appli réunit par le nom les catégories d'actions d'une
     même société (Alphabet A et C), et réunissait aussi trois banques « First Bancorp », ou l'Orion finlandaise et deux Orion américaines.
-    La même société : le même émetteur dans le code ISIN (américain ou canadien : ses six premiers signes), un symbole commun, ou le même nom dans le même autre pays."""
+    La même société : le même émetteur dans le code ISIN là où il s'y lit (`EMETTEUR`), un symbole commun, ou le même nom dans le même autre pays."""
     groupes = {}
     for i, (nom, *_) in par.items():
         groupes.setdefault(re.sub(r'[^a-z0-9]+', '', nom.lower()), []).append(i)
@@ -121,7 +125,7 @@ def noms_distincts(par):
             return i
         for k, a in enumerate(isins):
             for b in isins[k + 1:]:
-                emetteur = lambda i: i[:8] if i[:2] in ('US', 'CA', 'PR') else i[:2]
+                emetteur = lambda i: i[:EMETTEUR.get(i[:2], 2)]
                 if emetteur(a) == emetteur(b) or set(filter(None, par[a][1].split('|'))) & set(par[b][1].split('|')):
                     chef[tete(b)] = tete(a)
         societes = {}

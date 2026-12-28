@@ -128,6 +128,11 @@ class Indices(unittest.TestCase):
         for genre in ('currency', 'Right', 'RIGHTS'):
             self.assertEqual(len(lire_nport(autre(genre))['titres']), 4, genre)
 
+    def test_noms_distincts_en_asie(self):
+        n = ci.noms_distincts({'JP3436100006': ('SoftBank', '9984.T', 5), 'JP3732000009': ('SoftBank', '9434.T', 1), 'KR7034730002': ('SK', '034730.KS', 3), 'KR7395400005': ('SK', '395400.KS', 1),
+                               'KR7005930003': ('Samsung Electronics', '005930.KS', 9), 'KR7005931001': ('Samsung Electronics', '005935.KS', 2)})
+        self.assertEqual(list(n.values()), ['SoftBank', 'SoftBank (9434)', 'SK', 'SK (395400)', 'Samsung Electronics', 'Samsung Electronics'])
+
     def test_noms_distincts(self):
         n = ci.noms_distincts({'US02079K3059': ('Alphabet', 'GOOGL', 5), 'US02079K1079': ('Alphabet', 'GOOG', 4), 'NL0010273215': ('ASML', 'ASML.AS', 3), 'USN070592100': ('ASML', 'ASML|ASML.AS', 1),
                                'FI0009014377': ('Orion', 'ORNBV.HE', 2), 'US68628V3087': ('Orion', 'ORN', 1), 'LU1092234845': ('Orion', 'OEC', 1), 'SE0012853455': ('EQT', 'EQT.ST', 1), 'US26884L1098': ('EQT', 'EQT', 2)})
