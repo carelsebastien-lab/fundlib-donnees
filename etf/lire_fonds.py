@@ -67,7 +67,7 @@ def lire_nport(texte, classe=None):
     for b in re.findall(r'<invstOrSec>(.*?)</invstOrSec>', texte, re.S):
         # une action s'écrit EC ou EP ; un certificat (PDD à New York) et l'action d'une foncière (« UNITS » : Unibail) sont rangés dans « autre », avec leur genre en clair
         genre = un(r'<assetCat>(.*?)</assetCat>', b) or un(r'<assetConditional assetCat="[^"]*" desc="([^"]*)"', b) or ''
-        if not GENRES.fullmatch(genre.strip()) or re.search(r'\bETF\b', un(r'<title>(.*?)</title>', b) or ''):  # une part d'un autre fonds n'est pas une société
+        if not GENRES.fullmatch(genre.strip()) or re.search(r'\bETF\b|\biShares\b', f"{un(r'<title>(.*?)</title>', b)} {un(r'<name>(.*?)</name>', b)}", re.I):  # une part d'un autre fonds n'est pas une société
             continue
         titres.append({'nom': html.unescape(un(r'<name>(.*?)</name>', b) or '').strip(), 'titre': html.unescape(un(r'<title>(.*?)</title>', b) or '').strip(),
                        'isin': un(r'<isin value="([A-Z]{2}[A-Z0-9]{9}\d)"', b) or '', 'poids': float(un(r'<pctVal>(.*?)</pctVal>', b) or 0) / 100, 'pays': un(r'<invCountry>(.*?)</invCountry>', b) or ''})
