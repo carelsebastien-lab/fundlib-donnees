@@ -7,9 +7,13 @@ disent pas la même chose, l'un des deux est faux, et on sait souvent lequel :
 - un nombre d'actions en milliers ou en millions (Capgemini, Renault) : le bénéfice par action donne le bon ;
 - un bénéfice par action en centimes (Thungela) : le nombre d'actions publié est le bon.
 Les bilans des semestres, déposés à part, disent aussi quand un rapport annuel s'est trompé d'échelle (Newcap, Netcompany). Le reste, que rien ne départage dans
-les rapports, est jugé à la main dans echelles-jugees.tsv."""
+les rapports, est jugé à la main dans echelles-jugees.tsv.
+
+Une société qui change de monnaie (Tomra, de la couronne à l'euro) ne garde que ses rapports dans la dernière : l'exercice d'avant y est redonné converti."""
 import csv, os
+from collections import Counter
 from datetime import date
+from statistics import median
 
 JUGEES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'echelles-jugees.tsv')
 ECHELLES = (1e3, 1e6, 1e9)
@@ -76,13 +80,52 @@ def echelle_des_bilans(lus, bilans):
     return res
 
 
+def memes_chiffres(avant, apres):
+    """Deux rapports donnent les mêmes chiffres de leur exercice commun, au millième (la moitié au moins : des retraitements changent les autres)."""
+    r = list(rapports(avant, apres).values())
+    return len(r) >= MINIMUM and sum(1 for x in r if 0.999 <= x <= 1.001) >= 0.5 * len(r)
+
+
+def tous_multiplies(avant, apres):
+    """Tous les chiffres de l'exercice commun multipliés par un même nombre, loin de 1 et qui n'est pas une échelle : une autre monnaie."""
+    r = rapports(avant, apres).values()
+    if len(r) < MINIMUM or echelle(avant, apres) != 1:
+        return False
+    m = median(r)
+    return not 0.8 <= m <= 1.25 and sum(1 for x in r if 0.9 <= x / m <= 1.1) >= 0.8 * len(r)
+
+
+def derniere_monnaie(lus, monnaies):
+    """(les rapports dans la monnaie du dernier, cette monnaie). monnaies : {fin: ce que le rapport écrit}. Une étiquette fausse ne coupe pas : les mêmes chiffres sont dans la
+    même monnaie (Manner, « FJD » une année) ; et des chiffres tous multipliés par 11 n'y sont pas, quoi qu'il soit écrit (Essity)."""
+    debut = 0
+    for i in range(1, len(lus)):
+        communs = (lus[i - 1][1]['N'], lus[i][1]['N-1']) if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) == 1 else ({}, {})
+        a, b = monnaies.get(lus[i - 1][0]), monnaies.get(lus[i][0])
+        if tous_multiplies(*communs) or a and b and a != b and not memes_chiffres(*communs):
+            debut = i
+    gardes = lus[debut:]
+    ecrites = Counter(m for fin, _ in gardes if (m := monnaies.get(fin)))
+    if not ecrites:
+        return gardes, None
+    plus = max(ecrites.values())
+    return gardes, next(monnaies[fin] for fin, _ in reversed(gardes) if ecrites.get(monnaies.get(fin)) == plus)
+
+
+def meme_benefice_par_action(avant, apres):
+    """Le même exercice, avec le même bénéfice par action mais deux bénéfices sans rapport (Vopak 2021 : 29 millions dans un rapport, 214 dans le suivant) : un des deux
+    est celui des minoritaires."""
+    a, b, x, y = avant.get('bpa'), apres.get('bpa'), avant.get('net_parent'), apres.get('net_parent')
+    return bool(a and b and nombre(x) and nombre(y) and x / y > 0 and 0.98 <= a / b <= 1.02 and not 1 / 1.5 <= x / y <= 1.5)
+
+
 def lire_jugees(chemin=JUGEES):
-    """{lei: [(exercice ou « * », « tout » ou « actions », facteur ; 0 : à écarter)]}"""
+    """{lei: [(exercice ou « * », « tout », « actions » ou « monnaie », facteur ; 0 : à écarter ; pour une monnaie, son code)]}"""
     res = {}
     if os.path.exists(chemin):
         with open(chemin, encoding='utf-8') as f:
             for x in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t'):
-                res.setdefault(x['lei'], []).append((x['exercice'], x['quoi'], float(x['facteur'])))
+                res.setdefault(x['lei'], []).append((x['exercice'], x['quoi'], x['facteur'] if x['quoi'] == 'monnaie' else float(x['facteur'])))
     return res
 
 
@@ -109,15 +152,32 @@ def accorder_actions(exercices):
             g['actions'], g['actions_estime'] = calcule, 1
 
 
-def raccorder(lus, bilans=(), jugees=()):
-    """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. bilans : [(fin, total du bilan)] de tous les rapports, semestres compris.
-    jugees : ce que lire_jugees donne pour cette société. La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
-    lus, dit = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus], []
-    facteurs_vus = {**echelle_des_bilans(lus, bilans), **{fin: f for j, quoi, f in jugees if quoi == 'tout' for fin, _ in lus if j in (fin, '*')}}
+def isolees(annees):
+    """annees : {année: (nombre d'actions, calculé sur un bénéfice par action de moins de dix centimes)}. Celles dont un tel nombre ne ressemble à celui d'aucune autre année
+    (Telefónica 2024 : 817 millions, tirés d'une perte de 0,06 € par action ; les autres années en disent plus de 5 000). Un bénéfice plus grand est cru : les actions ont pu être divisées."""
+    if len(annees) < 2:
+        return set()
+    return {a for a, (n, calcule) in annees.items() if calcule and not any(1 / 2 <= n / m <= 2 for b, (m, _) in annees.items() if b != a)}
+
+
+def remettre_a_l_echelle(lus, bilans=(), jugees=()):
+    """Les rapports faux en entier, d'après un jugement ou les autres bilans : écartés, ou remis à la bonne échelle. Avant tout le reste : un rapport dix fois trop grand
+    passerait pour une autre monnaie. (la liste, ce qui a été corrigé)"""
+    dit, ecartes = [], {j for j, quoi, f in jugees if quoi == 'tout' and not f}
+    dit += [f'{fin} : rapport écarté par un jugement' for fin, _ in lus if fin in ecartes]
+    lus = [x for x in lus if x[0] not in ecartes]
+    facteurs = {**echelle_des_bilans(lus, bilans), **{fin: f for j, quoi, f in jugees if quoi == 'tout' for fin, _ in lus if j in (fin, '*')}}
     for i, (fin, g) in enumerate(lus):
-        if f := facteurs_vus.get(fin):
+        if f := facteurs.get(fin):
             lus[i] = (fin, {k: multiplier(x, f) for k, x in g.items()})
             dit.append(f'{fin} : rapport à la mauvaise échelle d\'après les autres bilans ou un jugement, × {f:g}')
+    return lus, dit
+
+
+def raccorder(lus, jugees=()):
+    """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. jugees : ce que lire_jugees donne
+    pour cette société (les nombres d'actions). La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
+    lus, dit = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus], []
     voisins = [i for i in range(1, len(lus)) if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) == 1]
     facteurs = [1.0] * len(lus)
     for i in voisins:  # l'échelle de chaque rapport, par rapport au premier ; le plus grand a raison : une erreur d'échelle oublie des zéros
@@ -126,6 +186,8 @@ def raccorder(lus, bilans=(), jugees=()):
     for i in range(1, len(lus) + 1):
         if i == len(lus) or i not in voisins:
             haut = max(facteurs[debut:i])
+            if haut / min(facteurs[debut:i]) > 1.5 and sum(1 for f in facteurs[debut:i] if haut / f <= 1.5) == 1 and i - debut > 2:
+                return [], dit + ['un seul rapport a une autre échelle que tous les autres, et il est le plus grand : rien ne dit qui a raison']
             for j in range(debut, i):
                 if haut / facteurs[j] > 1.5:
                     f = haut / facteurs[j]
@@ -143,7 +205,32 @@ def raccorder(lus, bilans=(), jugees=()):
             for x in faux.values():
                 x.pop(k, None)
             dit.append(f'{fin} : « {k} » démenti par le rapport voisin, écarté')
+    for i in voisins:
+        a, b = lus[i - 1][1]['N'], lus[i][1]['N-1']
+        if meme_benefice_par_action(a, b):
+            autres = [n for j, (_, g) in enumerate(lus) for x in g.values() if x is not a and x is not b and (n := actions_du_benefice(x) or x.get('actions'))]
+            if autres:
+                bon = median(autres)
+                pres = lambda x: 0.8 <= (actions_du_benefice(x) or 0) / bon <= 1.25
+                if pres(a) != pres(b):
+                    faux, juste, fin = (b, a, lus[i][0]) if pres(a) else (a, b, lus[i - 1][0])
+                    for k in ('net', 'net_parent', 'actions', 'actions_estime'):
+                        faux.pop(k, None)
+                        if k in juste:
+                            faux[k] = juste[k]
+                    dit.append(f'{fin} : bénéfice démenti par le bénéfice par action, repris du rapport voisin')
     accorder_actions([x for _, g in lus for x in g.values()])
+    par_an = {}
+    for fin, g in lus:
+        for k, x in g.items():
+            if x.get('actions') and (k == 'N' or int(fin[:4]) - 1 not in par_an):
+                par_an[int(fin[:4]) - (k == 'N-1')] = (x['actions'], bool(x.get('actions_estime')) and abs(x.get('bpa') or 1) < 0.1)
+    for an in isolees(par_an):
+        for fin, g in lus:
+            for k, x in g.items():
+                if int(fin[:4]) - (k == 'N-1') == an and x.get('actions_estime'):
+                    x.pop('actions', None)
+                    x.pop('actions_estime', None)
     for j, quoi, f in jugees:
         for fin, g in lus:
             if quoi == 'actions' and j in (fin, '*'):

@@ -58,6 +58,18 @@ def garder(concept):
     return f'aclasser:{nom}' if PARLE_DE_DETTE.search(nom) and not AUTRE_CHOSE.search(nom) else None
 
 
+def une_fois(lignes):
+    """[(étiquette, montant)] → les montants, une même somme comptée une seule fois : un emprunt publié sous deux noms, « emprunts » puis « emprunts bancaires » (Apator).
+    None si les emprunts et les emprunts bancaires sont donnés tous les deux avec des montants différents : les seconds sont peut-être dans les premiers."""
+    gardes = []
+    for nom, x in lignes:
+        if not any(egal(x, y, 0.002) for _, y in gardes):
+            gardes.append((nom, x))
+    if any('LoansReceived' in n and 'BankLoans' not in n and n.startswith(I) for n, _ in gardes) and any('BankLoans' in n for n, _ in gardes):
+        return None
+    return [x for _, x in gardes]
+
+
 def moitie(total, lignes, loyers, en_lignes, notes=False):
     """(montant, loyers compris) d'une moitié de la dette, d'après son total publié et la somme de ses lignes ; None : on ne sait pas la lire.
 
@@ -87,9 +99,9 @@ def lire(valeurs, grandeurs, dettes, notes=False):
     frais = max((abs(x) for x in (g('interets'), g('frais_financiers')) if x is not None), default=None)  # le plus grand des deux : pour prouver un zéro
     loyers = g('loyers') if g('loyers') is not None else (g('loyers_lt') or 0) + (g('loyers_ct') or 0)
     notable = max(0.005 * max(g('capitaux_propres') or 0, 0), 0.003 * (dettes or 0))
-    maison = {s: [(x, MAISON[k[7:]][1]) for k, x in v.items() if k.startswith('maison:') and MAISON[k[7:]][0] == s] for s in ('lt', 'ct')}
+    maison = {s: [(k, x, MAISON[k[7:]][1]) for k, x in v.items() if k.startswith('maison:') and MAISON[k[7:]][0] == s] for s in ('lt', 'ct')}
     premier = lambda noms: next((valeurs[k] for k in noms if valeurs.get(k) is not None), None)
-    lignes_lt, lignes_ct = [v[k] for k in LIGNES_LT if k in v] + [x for x, _ in maison['lt']], [v[k] for k in LIGNES_CT if k in v] + [x for x, _ in maison['ct']]
+    lignes_lt, lignes_ct = (une_fois([(k, v[k]) for k in connues if k in v] + [(k, x) for k, x, _ in maison[s]]) for s, connues in (('lt', LIGNES_LT), ('ct', LIGNES_CT)))
     total_lt, total_ct, echeances = premier(TOTAL_LT), premier(TOTAL_CT), None
     if total_ct is None:
         total_ct, echeances = valeurs.get(COURTS), valeurs.get(ECHEANCES)
@@ -97,7 +109,9 @@ def lire(valeurs, grandeurs, dettes, notes=False):
     if total is not None and (total_lt or 0) > 1.02 * total:
         total = None  # un total plus petit que sa moitié n'est pas le total (JBS)
     lt = ct = None
-    compris = any(b for s in maison.values() for _, b in s)
+    compris = any(b for s in maison.values() for _, _, b in s)
+    if total is None and (lignes_lt is None or lignes_ct is None):
+        return None
     if total is None and (total_lt is not None or lignes_lt):
         m = moitie(total_lt, lignes_lt, g('loyers_lt'), total_ct is None and bool(lignes_ct), notes)
         if m is None:
@@ -129,7 +143,7 @@ def lire(valeurs, grandeurs, dettes, notes=False):
                     return None
         if lt is None and (paye is None or paye > notable) and (paye or 0) > TAUX_DOUTEUX * (lue['totale'] + loyers):
             return None
-    if dettes and lue['totale'] > dettes * 1.02:
+    if dettes and lue['totale'] > dettes * 1.001:
         return None
     if max((x for k, x in v.items() if k.startswith('aclasser:')), default=0) > max((ECART - 1) * lue['totale'], 0.02 * (dettes or 0)):
         return None  # une ligne qui parle de dette, assez grande et pas encore classée (Grand City Properties : ses obligations)

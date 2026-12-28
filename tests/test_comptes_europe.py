@@ -483,3 +483,11 @@ def test_deux_exercices_clos_la_meme_annee_civile_ne_se_confondent_pas():
     n = lambda ca, net: {'ca': ca * 1e6, 'net': net * 1e6, 'flux_exploitation': net * 2e6, 'invest_corporels': net * 1e6}
     lus = [('2022-01-02', {'N': n(75601, 2246), 'N-1': {}}), ('2023-01-01', {'N': n(86984, 2546), 'N-1': n(75601, 2246)}), ('2023-12-31', {'N': n(88649, 1874), 'N-1': n(86984, 2546)})]
     assert [(l[0], l[-2]) for l in eu.lignes_societe(lus)] == [('2022-01-02', 75601), ('2023-01-01', 86984), ('2023-12-31', 88649)]
+
+
+def test_trimestres_pris_pour_des_exercices():
+    # DFDS dépose chaque trimestre avec les douze derniers mois dedans
+    assert eu.trop_proches(['2026-03-31', '2026-06-30']) and not eu.trop_proches(['2022-12-31', '2024-01-01', '2024-12-31']) and not eu.trop_proches(['v_fin', None])
+    assert eu.mois_de_cloture(['2024-06-30', '2025-06-30', '2025-12-31']) == 6 and eu.mois_de_cloture(['2025-06-30', '2025-12-31']) == 12 and eu.mois_de_cloture([]) == 12
+    # les premiers jours de janvier et les derniers de décembre sont la même clôture
+    assert eu.mois_clos('2025-01-04') == eu.mois_clos('2025-12-31') == 12

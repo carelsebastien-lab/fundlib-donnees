@@ -13,6 +13,7 @@ dilution, distribution). Des constats chiffrés, jamais un conseil.
     python3 esef/construire_comptes_europe.py [dossier_cache]
 """
 import csv, gzip, json, os, re, sys, time, unicodedata, urllib.parse, urllib.request, urllib.error
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
@@ -22,7 +23,7 @@ sys.path[:0] = [RACINE, ICI]
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecarter, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
 import dettes_ifrs  # noqa: E402
-from raccord import actions_du_benefice, lire_jugees, raccorder  # noqa: E402
+from raccord import actions_du_benefice, derniere_monnaie, lire_jugees, raccorder, remettre_a_l_echelle  # noqa: E402
 from repertoire import lire_table  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
@@ -633,24 +634,43 @@ def est_intermediaire(faits, fin_liste):
     return bool(proches) and not any(fins[f][1] for f in proches)
 
 
-def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None):
+def mois_clos(fin):
+    return (date.fromisoformat(fin[:10]) - timedelta(days=15)).month
+
+
+def mois_de_cloture(fins):
+    """Le mois où une société clôt ses comptes, d'après les dates de ses rapports : le plus fréquent, décembre s'il y a doute. Certaines déposent aussi leurs semestres ou
+    leurs trimestres, parfois avec les douze derniers mois dedans : ils passeraient pour des exercices (DFDS)."""
+    vus = Counter(mois_clos(f) for f in {f[:10] for f in fins})
+    plus = max(vus.values(), default=0)
+    return 12 if not vus or vus.get(12, 0) == plus else max(m for m, n in vus.items() if n == plus)
+
+
+def trop_proches(fins):
+    """Deux clôtures à moins de onze mois : l'une des deux n'est pas celle d'un exercice."""
+    d = [date.fromisoformat(f[:10]) for f in sorted(f for f in fins if isinstance(f, str) and re.match(r'\d{4}-\d\d-\d\d', f))]
+    return any((b - a).days < 330 for a, b in zip(d, d[1:]))
+
+
+def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None, clotures=None):
     """Les comptes et les manques, société par société.
 
     societes : [(symbole, LEI, nom, ajoutée)] ; rapports_de(LEI) : [(fin, adresse)] du plus ancien au plus récent ;
     lire(adresse) : les faits du rapport, ou None s'il n'a pas pu être lu ; precedent : les sociétés du fichier publié,
-    dont les colonnes sont colonnes_precedentes (les colonnes actuelles si None).
+    dont les colonnes sont colonnes_precedentes (les colonnes actuelles si None) ; clotures : {LEI: mois où elle clôt ses comptes}.
     La fin d'exercice d'un rapport lu vient de ses faits quand la liste le date autrement (fin_exercice) ; un tel rapport
     ne remplace jamais le rapport annuel du même exercice ; un rapport intermédiaire est passé. Deux marques, deux causes :
     - « non_relu » : un rapport n'a pas pu être lu (réseau, réponse vide) ; relancer le robot peut suffire ;
     - « sans_ligne » : le dernier rapport est lu mais ne donne aucune ligne (ni chiffre d'affaires ni bénéfice) ; la cause
       est dans le rapport ou dans les règles du lecteur, relancer ne change rien.
     Dans les deux cas, la société garde son entrée publiée, remise dans l'ordre des colonnes actuelles (dans_l_ordre) et
-    marquée ; sans entrée publiée, elle n'est publiée que si son dernier rapport donne une ligne : jamais un exercice
-    dépassé présenté comme le dernier. Les manques ne sont recensés que pour la base livrée."""
+    marquée, sauf si son dernier rapport est lu et que les rapports lus donnent autant d'exercices ; sans entrée publiée,
+    elle n'est publiée que si son dernier rapport donne une ligne : jamais un exercice dépassé présenté comme le dernier.
+    Les manques ne sont recensés que pour la base livrée."""
     colonnes_precedentes = colonnes_precedentes or colonnes
     sortie, manques, jugees = {}, {}, lire_jugees()
     for symbole, ident, nom, ajoutee in societes:
-        lus, non_lus, sans_ligne, devise, bilans = {}, [], [], None, []
+        lus, non_lus, sans_ligne, monnaies, bilans = {}, [], [], {}, []
         liste = rapports_de(ident) or []
         for fin_liste, adresse in liste:
             faits = lire(adresse)
@@ -669,23 +689,34 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             if fin in lus and lus[fin][1] and not annuel:
                 continue  # un rapport daté d'après ses faits ne remplace jamais le rapport annuel du même exercice
             lus[fin] = (g, annuel)  # sinon, deux rapports du même exercice : le plus récent de la liste
-            devise = faits.get('_devise') or devise
+            monnaies[fin] = faits.get('_devise')
         lus = sorted((fin, g) for fin, (g, _) in lus.items())
+        if trop_proches([fin for fin, _ in lus]):
+            cloture = (clotures or {}).get(ident) or mois_de_cloture([f for f, _ in liste])
+            lus = [x for x in lus if (mois_clos(x[0]) - cloture) % 12 in (0, 1, 11)]
         marques = {k: x for k, x in (('non_relu', non_lus), ('sans_ligne', sans_ligne)) if x}
         if marques:
             if not ajoutee:
                 manques[symbole] = {'nom': nom, 'raison': 'rapport_non_lu' if non_lus else 'rapport_sans_ligne',
                                     **{('rapports_non_lus' if k == 'non_relu' else 'rapports_sans_ligne'): x for k, x in marques.items()}}
-            if precedent.get(symbole, {}).get('lei', ident) == ident and symbole in precedent:  # pas les comptes d'une autre société, reliée par erreur (Nacon)
-                sortie[symbole] = dict(dans_l_ordre(precedent[symbole], colonnes_precedentes, colonnes), **marques)
-                continue
-            if max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default=''):
-                continue  # le dernier rapport n'est pas lu ou ne donne rien : rien plutôt qu'un exercice dépassé
+        # ses comptes déjà publiés ; pas ceux d'une autre société, reliée par erreur (Nacon), ni des trimestres pris pour des exercices (DFDS)
+        garde = precedent[symbole] if marques and symbole in precedent and precedent[symbole].get('lei', ident) == ident and not trop_proches([e[0] for e in precedent[symbole]['exercices']]) else None
+        depasse = marques and max(non_lus + sans_ligne) > max((f for f, _ in liste if f not in non_lus + sans_ligne), default='')
+        if depasse:  # le dernier rapport n'est pas lu ou ne donne rien : les comptes publiés, sinon rien plutôt qu'un exercice dépassé
+            if garde:
+                sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
+            continue
         bilans += [(fin, g['N'].get('actif_total')) for fin, g in lus]
-        lus, corrige = raccorder(lus, bilans, jugees.get(ident, ()))
-        if corrige:
+        lus, remis = remettre_a_l_echelle(lus, bilans, jugees.get(ident, ()))
+        lus, devise = derniere_monnaie(lus, monnaies)
+        lus, corrige = raccorder(lus, jugees.get(ident, ()))
+        devise = next((f for _, quoi, f in jugees.get(ident, ()) if quoi == 'monnaie'), devise)
+        if corrige := remis + corrige:
             print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
         lignes = ecarter(colonnes, lignes_societe(lus))
+        if garde and len(garde['exercices']) > len(lignes):  # un rapport plus ancien manque encore : les comptes publiés remontent plus loin
+            sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
+            continue
         if lignes:
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
             if not ajoutee and not marques and manques_ligne(colonnes, lignes[-1]):
@@ -731,7 +762,16 @@ def main():
             meilleur = par_fin.get(r['fin'])
             if meilleur is None or (r['erreurs'], meilleur['traite']) < (meilleur['erreurs'], r['traite']):
                 par_fin[r['fin']] = r
-        return [(fin, par_fin[fin]['json']) for fin in sorted(par_fin)[-gardees:]]
+        # une société qui dépose ses trimestres (au moins trois mois différents, chacun deux fois) : ils prendraient la place des exercices. Une ou deux dates à part sont
+        # celles de la publication (Unilever), pas des trimestres
+        if sum(1 for n in Counter(map(mois_clos, par_fin)).values() if n > 1) > 2:
+            cloture = mois_de_cloture(par_fin)
+            exercices = sorted(f for f in par_fin if mois_clos(f) == cloture)[-gardees:]
+            # les trimestres autour du dernier exercice restent : leurs bilans disent si celui-ci est à la bonne échelle (Netcompany)
+            choisies = sorted({*exercices, *(f for f in par_fin if exercices and f > str(int(exercices[-1][:4]) - 1) + exercices[-1][4:])})
+        else:
+            choisies = sorted(par_fin)[-gardees:]
+        return [(fin, par_fin[fin]['json']) for fin in choisies]
 
     societes = [(s, ident, noms[s], s in ajoutees) for s, ident in sorted(tous.items()) if not essai or s in essai]
     rapports = {ident: choisis(ident, GARDEES_AJOUTEES if ajoutee else GARDEES) for _, ident, _, ajoutee in societes}
@@ -758,7 +798,7 @@ def main():
     precedent = publie.get('societes', {})
     try:
         sortie, manques = assembler(societes, rapports.get, lambda a: extraire(a, lire_si_absent=False), precedent, colonnes,
-                                    publie.get('colonnes') or colonnes)
+                                    publie.get('colonnes') or colonnes, {ident: mois_de_cloture([r['fin'] for r in x['rapports'] if r.get('fin')]) for ident, x in lei.items()})
     except ColonnesIncompatibles as e:
         # une entrée à garder ne peut pas être remise dans l'ordre actuel : rien n'est publié, le robot échoue
         print(f'::error::{e} : rien n\'est publié (fichiers précédents gardés)', flush=True)

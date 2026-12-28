@@ -42,3 +42,19 @@ def test_face_au_marche():
     assert f() is None and f(actions_m=None) is None and f(cp_m=None, dettes_m=None) is None
     assert 'actions' in f(actions_m=0.1) and 'bilan' in f(cp_m=0.5, dettes_m=0.5) and 'bilan' in f(cp_m=5e5) and 'capitaux' in f(cp_m=5) and 'capitaux' in f(actions_m=1.6, cp_m=600)
     assert v.face_au_marche({'cp_m': 1}, 'INCONNUE', 1, 1) is None
+
+
+def test_tout_multiplie_ensemble():
+    col = lambda *l: [dict(zip(('fin_exercice', 'ca_m', 'cp_m', 'dettes_m'), x)) for x in l]
+    assert [x[1] for x in v.anomalies(col(('2021', 6719, 4567, 3093), ('2022', 88436, 58894, 50531), ('2024', 9529, 7216, 4110)))] == ['2022', '2024']  # New Wave
+    assert [x[1] for x in v.anomalies(col(('2023', 12837, 6408, 11951), ('2024', 145546, 88314, 96970)))] == ['2024']  # Essity, de l'euro à la couronne
+    assert v.anomalies(col(('2023', 10, 10, 10), ('2024', 45, 12, 60))) == [] and v.anomalies(col(('2023', 10, 10, 10), ('2024', 30, 31, 32))) == []
+
+
+def test_liste_de_cboe_vide_ou_coupee():
+    import pytest
+    for textes in (['', ''], ['<html>erreur</html>', ''], ['x'], ['x\nisin,currency\nA,EUR']):
+        with pytest.raises(OSError):
+            v.marche_ou_rien(textes)
+    entete = 'x\nisin,currency,asset_class,reference_price,reference_adt_eur\n'
+    assert len(v.marche_ou_rien([entete + '\n'.join(f'I{i},EUR,EQTY,10,1000' for i in range(2000))])) == 2000

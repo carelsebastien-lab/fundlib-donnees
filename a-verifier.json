@@ -1,6 +1,6 @@
 {
  "regles": {
-  "echelle": "deux montants au moins multipliés, ou divisés, par plus de 300 en un an",
+  "echelle": "deux montants au moins multipliés, ou divisés, par plus de 300 en un an, ou tous les trois par le même nombre",
   "dette": "une dette financière plus grande que toutes les dettes",
   "jumelles": "les mêmes comptes sous deux sociétés",
   "marche": "des comptes, ou un nombre d'actions, sans rapport avec ce que la société pèse et échange en bourse"
@@ -54,6 +54,13 @@
    "regle": "dette",
    "exercice": "2022-12-31",
    "detail": "32565.26 pour 3012.58 de dettes",
+   "vu_le": "2026-12-28"
+  },
+  {
+   "symbole": "BGDE",
+   "regle": "echelle",
+   "exercice": "2021-12-31",
+   "detail": "ca_m : 4.449 puis 43.863 ; cp_m : 7.592 puis 114.745 ; dettes_m : 2.232 puis 30.714",
    "vu_le": "2026-12-28"
   },
   {

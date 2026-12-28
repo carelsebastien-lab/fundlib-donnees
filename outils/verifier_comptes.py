@@ -7,6 +7,7 @@ jugé juste et noté dans outils/anomalies-jugees.tsv avec sa raison. Le contrô
     python3 outils/verifier_comptes.py        écrit a-verifier.json
 """
 import csv
+import http.client
 import io
 import json
 import os
@@ -19,10 +20,11 @@ RACINE = os.path.dirname(ICI)
 FICHIERS = ('comptes-us.json', 'comptes-europe.json')
 SORTIE, JUGEES = os.path.join(RACINE, 'a-verifier.json'), os.path.join(ICI, 'anomalies-jugees.tsv')
 SAUT = 300  # d'un exercice à l'autre : au-delà, sur deux grandeurs à la fois, un rapport à la mauvaise échelle (à juger une fois)
+ENSEMBLE = 7  # les trois grandeurs ensemble, dans la même proportion : une couronne danoise fait 7,46 pour un euro ; une société ne grandit pas ainsi
 RETARD = 7  # jours
 
 REGLES = {
-    'echelle': 'deux montants au moins multipliés, ou divisés, par plus de 300 en un an',
+    'echelle': 'deux montants au moins multipliés, ou divisés, par plus de 300 en un an, ou tous les trois par le même nombre',
     'dette': 'une dette financière plus grande que toutes les dettes',
     'jumelles': 'les mêmes comptes sous deux sociétés',
     'marche': 'des comptes, ou un nombre d\'actions, sans rapport avec ce que la société pèse et échange en bourse',
@@ -37,6 +39,11 @@ def anomalies(ex):
         for sens in ([k for k, x in r.items() if x > SAUT], [k for k, x in r.items() if x < 1 / SAUT]):
             if len(sens) > 1:
                 res.append(('echelle', e['fin_exercice'], ' ; '.join(f'{k} : {avant[k]} puis {e[k]}' for k in sens)))
+                break
+        else:
+            # ventes, capitaux propres et dettes multipliés ensemble par le même nombre : dix fois trop (New Wave 2022), ou une autre monnaie (Essity, de l'euro à la couronne)
+            if len(r) == 3 and (min(r.values()) > ENSEMBLE or max(r.values()) < 1 / ENSEMBLE) and max(r.values()) <= 1.8 * min(r.values()):
+                res.append(('echelle', e['fin_exercice'], ' ; '.join(f'{k} : {avant[k]} puis {e[k]}' for k in r)))
     for e in ex:
         if e.get('dette_fin_m') and e.get('dettes_m') is not None and e['dette_fin_m'] > 1.05 * e['dettes_m'] + 1:
             res.append(('dette', e['fin_exercice'], f'{e["dette_fin_m"]} pour {e["dettes_m"]} de dettes'))
@@ -57,8 +64,10 @@ def jumelles(derniers):
 
 
 # Ce que vaut une unité de chaque monnaie en euros, à la louche : une erreur d'échelle se voit à un facteur cent près
-EN_EUROS = {'EUR': 1, 'SEK': .092, 'DKK': .134, 'NOK': .086, 'GBP': 1.15, 'GBX': .0115, 'PLN': .235, 'CHF': 1.07, 'USD': .87, 'ZAR': .048, 'HUF': .0026, 'CZK': .041, 'AUD': .57, 'CAD': .62}
+EN_EUROS = {'EUR': 1, 'SEK': .092, 'DKK': .134, 'NOK': .086, 'GBP': 1.15, 'GBX': .0115, 'PLN': .235, 'CHF': 1.07, 'USD': .87, 'ZAR': .048, 'HUF': .0026, 'CZK': .041, 'AUD': .57, 'CAD': .62, 'KRW': .0006, 'JPY': .0055, 'RUB': .011,
+            'GEL': .32, 'EGP': .018, 'NGN': .0006, 'KZT': .0018, 'INR': .0097, 'CNY': .122, 'TWD': .028, 'HKD': .111, 'BRL': .16, 'TRY': .02, 'ISK': .007, 'RON': .2}
 CBOE = 'https://www.cboe.com/europe/equities/market_statistics/symbols_traded/csv/?mkt={}'
+TITRES_AU_MOINS = 1500  # environ 3 200 un jour ordinaire
 SANS_ECHANGE = 25000  # la valeur que Cboe met quand elle n'a rien vu passer
 
 
@@ -110,7 +119,18 @@ def telecharger_marche():
     for m in ('dxe', 'cxe'):
         with urllib.request.urlopen(urllib.request.Request(CBOE.format(m), headers={'User-Agent': 'fundlib-donnees'}), timeout=120) as r:
             textes.append(r.read().decode('utf-8', 'replace'))
-    return lire_marche(textes)
+    return marche_ou_rien(textes)
+
+
+def marche_ou_rien(textes):
+    """Une liste vide, coupée, ou une page d'erreur à sa place ne doit pas passer pour un marché sans problème : OSError, comme un site qui ne répond pas."""
+    try:
+        res = lire_marche(textes)
+    except (csv.Error, IndexError) as e:
+        raise OSError(f'liste illisible : {type(e).__name__}') from e
+    if len(res) < TITRES_AU_MOINS:
+        raise OSError(f'{len(res)} titres seulement')
+    return res
 
 
 def lire_jugees(chemin=JUGEES):
@@ -166,7 +186,7 @@ def main():
             table = {r['symbole']: r['isin'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
         for s, a in points_du_marche(fichiers[1], table, marche):
             trouvees.setdefault(s, []).append(a)
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:
         # la bourse ne répond pas : ses points d'hier restent, pour ne pas perdre la date où ils ont été vus
         print(f'liste de Cboe injoignable ({e}) : la comparaison avec la bourse attend demain')
         for p in avant:

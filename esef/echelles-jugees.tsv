@@ -1,5 +1,5 @@
 # Des rapports à la mauvaise échelle que rien ne départage dans les rapports eux-mêmes, jugés un par un (28/12/2026) d'après l'ordre de grandeur de la société en bourse.
-# quoi : « tout » (le rapport entier) ou « actions » (leur nombre) ; facteur : 0 = à écarter ; exercice « * » : toutes les années.
+# quoi : « tout » (le rapport entier) , « actions » (leur nombre) ou « monnaie » (son code à la place du facteur) ; facteur : 0 = à écarter (le rapport, ou le nombre) ; exercice « * » : toutes les années.
 lei	symbole	exercice	quoi	facteur	pourquoi
 213800OC94PF2D675H41	HSW.L	2024-12-31	tout	0.1	dix fois trop grand : 920 M€ de ventes, 93 M€ un an plus tôt
 213800OC94PF2D675H41	HSW.L	2025-12-31	tout	0.1	dix fois trop grand, comme en 2024
@@ -14,3 +14,8 @@ lei	symbole	exercice	quoi	facteur	pourquoi
 549300SXM92LQ05OJQ76	NONG.OL	*	actions	0	caisse d’épargne : une part du bénéfice seulement revient aux titres cotés, le calcul par le bénéfice par action est faux
 213800HOQE1B34SUA323	BONHR.OL	2024-12-31	actions	10	dix fois trop peu : 42,6 millions un an plus tard
 7437007YPUOQZ8OV1R42	KOJAMO.HE	2020-12-31	actions	0.1	dix fois trop : 247 millions les cinq années suivantes
+5493006EIYZZYQILKS31	NEWA-B.ST	2022-12-31	tout	0	ventes, bilan et capitaux propres dix fois trop grands, pas le bénéfice : rapport écarté
+549300FY5W1G7ZEF9D98	MOUR.BR	2022-12-31	tout	1000	en milliers : 194 milliers d’euros de ventes pour 186 millions un an plus tard
+549300FY5W1G7ZEF9D98	MOUR.BR	2023-12-31	tout	1000	en milliers : 194 milliers d’euros de ventes pour 186 millions un an plus tard
+9884007ER46L6N7EI764	SMSN.L	*	monnaie	USD	rapport traduit en dollars (198 milliards de ventes en 2023), étiqueté en wons
+029200711C4S4CB2E982	SEPL.L	*	monnaie	USD	les montants du rapport sont ceux en dollars (1,1 milliard de ventes en 2024), étiquetés en nairas

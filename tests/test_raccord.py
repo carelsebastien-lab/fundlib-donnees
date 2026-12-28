@@ -15,8 +15,11 @@ def test_moury_rapports_en_milliers():
     lus = [('2022-12-31', {'N': ex(155351, 83359, 15000), 'N-1': ex(134822, 69399, 12000)}),
            ('2023-12-31', {'N': ex(194027, 104778, 24000, dette={'lt': 5, 'ct': None, 'totale': 5, 'loyers_compris': False}), 'N-1': ex(155351, 83359, 15000)}),
            ('2024-12-31', {'N': ex(186340000.0, 124740000.0, 24422000.0), 'N-1': ex(194027000.0, 104779000.0, 24000000.0)})]
+    # un seul rapport plus grand que tous les autres : rien ne dit qui a raison, sauf un jugement (echelles-jugees.tsv) ou un autre rapport qui le confirme
+    assert raccorder(lus)[0] == [] and 'un seul rapport' in raccorder(lus)[1][0]
+    lus.append(('2025-12-31', {'N': ex(190e6, 130e6, 25e6), 'N-1': ex(186340000.0, 124740000.0, 24422000.0)}))
     r, dit = raccorder(lus)
-    assert [g['N']['ca'] for _, g in r] == [155351000, 194027000, 186340000] and r[1][1]['N']['dette'] == {'lt': 5000, 'ct': None, 'totale': 5000, 'loyers_compris': False}
+    assert [g['N']['ca'] for _, g in r] == [155351000, 194027000, 186340000, 190e6] and r[1][1]['N']['dette'] == {'lt': 5000, 'ct': None, 'totale': 5000, 'loyers_compris': False}
     assert len(dit) == 2 and lus[0][1]['N']['ca'] == 155351  # l'original n'est pas touché
 
 
@@ -79,13 +82,53 @@ def test_echelle_des_bilans():
     assert R.echelle_des_bilans([('2025-12-31', g(9.9e6))], [('2026-06-30', 10883e6)]) == {}
     assert R.echelle_des_bilans([('2025-12-31', g(9.9e6))], [('2024-12-31', 9e6), ('2026-03-31', 10214e6), ('2026-06-30', 10883e6)]) == {}
     assert R.echelle_des_bilans([('2025-12-31', g(9.9e6))], [('2024-12-31', 0.5e6), ('2026-06-30', 90e6)]) == {}
-    lus, dit = R.raccorder([('2025-12-31', g(9.9e6))], [('2026-03-31', 10214e6), ('2026-06-30', 10883e6)])
+    lus, dit = R.remettre_a_l_echelle([('2025-12-31', g(9.9e6))], [('2026-03-31', 10214e6), ('2026-06-30', 10883e6)])
     assert lus[0][1]['N'] == {'actif_total': 9.9e9, 'ca': 4.95e9, 'bpa': 1.0} and len(dit) == 1
 
 
 def test_echelles_jugees():
     lus = [('2024-12-31', {'N': {'ca': 920e6, 'actions': 1.2e6}, 'N-1': {'ca': 93e6}}), ('2025-12-31', {'N': {'ca': 938e6, 'actions': 1.24e6}, 'N-1': {'ca': 920e6}})]
-    r, _ = R.raccorder(lus, (), [('2025-12-31', 'tout', 0.1), ('2025-12-31', 'actions', 100.0), ('2024-12-31', 'actions', 0.0)])
+    jugees = [('2025-12-31', 'tout', 0.1), ('2025-12-31', 'actions', 100.0), ('2024-12-31', 'actions', 0.0)]
+    r, _ = R.raccorder(R.remettre_a_l_echelle(lus, (), jugees)[0], jugees)
     assert [round(x[1]['N']['ca'] / 1e6) for x in r] == [920, 94] and r[1][1]['N']['actions'] == 124e6 and 'actions' not in r[0][1]['N']
     juges = R.lire_jugees()
-    assert juges and all(len(k) == 20 and q in ('tout', 'actions') and f >= 0 for k, l in juges.items() for _, q, f in l)
+    assert juges and all(len(k) == 20 and (q in ('tout', 'actions') and f >= 0 or q == 'monnaie' and len(f) == 3) for k, l in juges.items() for _, q, f in l)
+    # un rapport écarté en entier
+    assert [fin for fin, _ in R.remettre_a_l_echelle(lus, (), [('2024-12-31', 'tout', 0.0)])[0]] == ['2025-12-31']
+
+
+def test_derniere_monnaie():
+    g = lambda f, ca=100e6: {'ca': ca * f, 'capitaux_propres': 50e6 * f, 'actif_total': 200e6 * f, 'net': 5e6 * f}
+    trois = lambda f2, f3: [('2023-12-31', {'N': g(1), 'N-1': g(1)}), ('2024-12-31', {'N': g(f2, 110e6), 'N-1': g(f2)}), ('2025-12-31', {'N': g(f3, 120e6), 'N-1': g(f3, 110e6)})]
+    fins = lambda r: ([f[:4] for f, _ in r[0]], r[1])
+    # Tomra : de la couronne à l'euro en 2024
+    assert fins(R.derniere_monnaie(trois(1 / 11, 1 / 11), {'2023-12-31': 'NOK', '2024-12-31': 'EUR', '2025-12-31': 'EUR'})) == (['2024', '2025'], 'EUR')
+    # Essity : la même étiquette, tout multiplié par onze ; Diageo : de la livre au dollar, à 1,2 près
+    assert fins(R.derniere_monnaie(trois(11, 11), {'2023-12-31': 'SEK', '2024-12-31': 'SEK', '2025-12-31': 'SEK'})) == (['2024', '2025'], 'SEK')
+    assert fins(R.derniere_monnaie(trois(1.2, 1.2), {'2023-12-31': 'GBP', '2024-12-31': 'USD', '2025-12-31': 'USD'})) == (['2024', '2025'], 'USD')
+    # Manner : une étiquette fausse, les mêmes chiffres ; et une société qui n'a jamais changé
+    assert fins(R.derniere_monnaie(trois(1, 1), {'2023-12-31': 'EUR', '2024-12-31': 'EUR', '2025-12-31': 'FJD'})) == (['2023', '2024', '2025'], 'EUR')
+    assert fins(R.derniere_monnaie(trois(1, 1), {'2023-12-31': 'EUR', '2024-12-31': None, '2025-12-31': 'EUR'})) == (['2023', '2024', '2025'], 'EUR')
+    # des retraitements ordinaires, ou mille fois trop : ce n'est pas une monnaie
+    assert len(R.derniere_monnaie(trois(0.9, 0.9), {})[0]) == 3 and len(R.derniere_monnaie(trois(1e3, 1e3), {})[0]) == 3
+    assert R.derniere_monnaie([], {}) == ([], None)
+
+
+def test_benefice_dementi_par_le_benefice_par_action():
+    # Vopak 2021 : 29 millions dans un rapport (la part des minoritaires), 214 dans le suivant, le même bénéfice par action
+    m = lambda n, b: {'net': n * 1e6, 'net_parent': n * 1e6, 'bpa': b}
+    lus = [('2021-12-31', {'N': m(29.0, 1.71), 'N-1': m(29.6, 2.33)}), ('2022-12-31', {'N': m(168.4, 1.34), 'N-1': m(214.2, 1.71)}), ('2023-12-31', {'N': m(455.7, 3.63), 'N-1': m(168.4, 1.34)})]
+    r, dit = raccorder(lus)
+    assert r[0][1]['N']['net'] == 214.2e6 and round(r[0][1]['N']['actions'] / 1e6) == 125 and len(dit) == 1
+    # le même bénéfice par action et le même bénéfice : rien
+    assert raccorder([('2021-12-31', {'N': m(214.2, 1.71), 'N-1': {}}), lus[1]])[1] == []
+
+
+def test_action_isolee_tiree_d_un_tout_petit_benefice():
+    # Telefónica 2024 : une perte de 0,06 € par action donne 817 millions d'actions, les autres années plus de 5 000
+    m = lambda n, b: {'net_parent': n * 1e6, 'bpa': b}
+    lus = [('2023-12-31', {'N': m(-892, -0.2), 'N-1': m(2011, 0.31)}), ('2024-12-31', {'N': m(-49, -0.06), 'N-1': m(-892, -0.2)}), ('2025-12-31', {'N': m(-4318, -0.81), 'N-1': m(-49, -0.06)})]
+    assert [round(g['N']['actions'] / 1e6) if g['N'].get('actions') else None for _, g in raccorder(lus)[0]] == [4460, None, 5331]
+    # une division des actions par cinq (Kongsberg 2025) n'est pas une erreur
+    lus = [('2024-12-31', {'N': m(5000, 28.4), 'N-1': {}}), ('2025-12-31', {'N': m(7000, 8.0), 'N-1': m(5000, 28.4)})]
+    assert [round(g['N']['actions'] / 1e6) for _, g in raccorder(lus)[0]] == [176, 875]

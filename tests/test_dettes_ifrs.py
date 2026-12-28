@@ -112,3 +112,15 @@ def test_table_des_etiquettes():
         assert not (x['sens'] == 'lt' and d.COURT.search(n) and not d.LONG.search(n)) and not (x['sens'] == 'ct' and d.LONG.search(n) and not d.COURT.search(n)), n
         if x['loyers'] == '1':
             assert 'lease' in n.lower(), n
+
+
+def test_un_emprunt_sous_deux_noms_compte_une_fois():
+    import dettes_ifrs as D
+    # Apator 2022 : « emprunts » et « emprunts bancaires », le même montant ; 2023 : sous un nom à elle
+    assert D.une_fois([(D.LIGNES_CT[0], 237.3), (D.LIGNES_CT[3], 237.3)]) == [237.3]
+    # deux montants différents : les emprunts bancaires sont peut-être dans les emprunts
+    assert D.une_fois([(D.LIGNES_CT[0], 237.3), (D.LIGNES_CT[3], 100.0)]) is None
+    assert D.une_fois([(D.LIGNES_LT[1], 500.0), (D.LIGNES_LT[3], 100.0)]) == [500.0, 100.0] and D.une_fois([]) == []
+    g = {'interets': 20e6, 'loyers': 0, 'capitaux_propres': 500e6, 'actif_ct': 400e6}
+    lue = D.lire({D.LIGNES_LT[0]: 3.1e6, D.LIGNES_LT[3]: 3.1e6, D.LIGNES_CT[0]: 237.3e6, D.LIGNES_CT[3]: 237.3e6}, g, 600e6)
+    assert round(lue['totale'] / 1e6, 1) == 240.4
