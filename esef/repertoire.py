@@ -21,6 +21,7 @@ CHEZ_SOI = {'FR': 'PA', 'NL': 'AS', 'BE': 'BR', 'PT': 'LS', 'IT': 'MI', 'ES': 'M
             'PL': 'WA', 'GB': 'L', 'GG': 'L', 'JE': 'L', 'IM': 'L', 'CH': 'SW', 'LI': 'SW'}
 # une société immatriculée hors du pays où elle est cotée : la bourse de cette liste qui vient d'abord (celle d'Amsterdam pour ArcelorMittal, Paris pour Airbus)
 SINON = ['PA', 'AS', 'BR', 'MI', 'DE', 'L', 'MC', 'ST', 'HE', 'CO', 'OL', 'VI', 'LS', 'IR', 'WA', 'SW']
+SANS_CATEGORIE = {'GMAB'}  # Genmab : le B est dans son nom, ce n'est pas une catégorie d'actions
 COLONNES = ['symbole', 'isin', 'lei', 'nom', 'devise', 'principale']
 MINIMUM = 2000  # lignes : au-dessous, une source a changé de forme ou n'a pas tout donné, la table d'avant reste
 
@@ -48,6 +49,9 @@ def symboles(titres):
     bruts = {}
     for d in titres:
         t = re.sub(r'[\s./]+', '-', re.sub(r'\s+[A-Z]{2}(\s+Equity)?$', '', (d.get('bloomberg_primary') or '').strip())).strip('-').upper()
+        # à Dublin, le code de la bourse est celui de Cboe sans sa dernière lettre (« KRZi » : Kerry), Bloomberg a le sien (« KYGA »)
+        if d['mic'] == 'XDUB' and (chez_cboe := re.fullmatch(r'([A-Z0-9]{2,5})[a-z]', d.get('bats_name') or '')):
+            t = chez_cboe[1]
         if re.fullmatch(r'[A-Z0-9][A-Z0-9\-]{0,11}', t):
             try:
                 echanges = float(d.get('reference_adt_eur') or 0)
@@ -60,7 +64,7 @@ def symboles(titres):
     pris = {(t, s) for t, s, *_ in bruts.values()}
     sortie = {}
     for isin, (t, s, nom, devise, echanges, _) in bruts.items():
-        if s in ('ST', 'CO') and len(t) >= 4 and '-' not in t and (t[-1] == 'B' or t[-1] in 'ACD' and (t[:-1] + 'B', s) in pris):
+        if s in ('ST', 'CO') and len(t) >= 4 and '-' not in t and t not in SANS_CATEGORIE and (t[-1] == 'B' or t[-1] in 'ACD' and (t[:-1] + 'B', s) in pris):
             t = f'{t[:-1]}-{t[-1]}'
         sortie[isin] = (f'{t}.{s}', nom, devise, echanges)
     return sortie
