@@ -30,7 +30,7 @@ ATTENDUS = {
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'ouvrier-manques.yml', 'indice-quotidien.yml', 'cours-us.yml']
+          'indice-quotidien.yml', 'cours-us.yml', 'calendrier-us.yml']
 # cours-us.json : une clôture a 45 jours au plus le jour de la préparation, et la dernière séance 45 jours au plus le jour du contrôle (la SEC
 # publie deux fois par mois, avec deux à cinq semaines de retard) ; bornes d'un cours (dollars), d'une capitalisation (millions), d'un PER ;
 # nombre minimal de capitalisations et de PER ; âge de l'exercice d'un PER, en jours
