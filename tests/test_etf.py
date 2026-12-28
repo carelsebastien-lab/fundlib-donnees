@@ -128,6 +128,13 @@ class Indices(unittest.TestCase):
         for genre in ('currency', 'Right', 'RIGHTS'):
             self.assertEqual(len(lire_nport(autre(genre))['titres']), 4, genre)
 
+    def test_communs(self):
+        titres = [['Apple', 'AAPL', 'US'], ['ASML', 'ASML.AS', 'NL'], ['Tcs', 'TCS.NS', 'IN']]
+        indices = {'a': {'lignes': [0, 600000, 1, 300000]}, 'b': {'lignes': [1, 900000]}, 'c': {'lignes': [2, 1000000]}}
+        entiers = {'a': {'Apple': .6, 'ASML': .3, 'Petite': .1}, 'b': {'ASML': .9, 'Petite': .1}, 'c': {'Tcs': 1.0}}
+        # « Petite » est coupée des listes publiées : elle compte quand même, sans être montrée
+        self.assertEqual(ci.communs(entiers, titres, indices), {'a|b': [400000, 400000, 1000000, 2, [1]]})
+
     def test_noms_distincts_en_asie(self):
         n = ci.noms_distincts({'JP3436100006': ('SoftBank', '9984.T', 5), 'JP3732000009': ('SoftBank', '9434.T', 1), 'KR7034730002': ('SK', '034730.KS', 3), 'KR7395400005': ('SK', '395400.KS', 1),
                                'KR7005930003': ('Samsung Electronics', '005930.KS', 9), 'KR7005931001': ('Samsung Electronics', '005935.KS', 2)})

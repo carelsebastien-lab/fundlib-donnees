@@ -142,7 +142,7 @@ def noms_distincts(par):
 
 def composer(lus, table, symboles, secteur_de):
     """Le fichier de l'appli. lus : {cle: lire_indice()} ; symboles : {isin: (symboles, nom)} ; secteur_de : {symbole: secteur}."""
-    noms, titres, rang, indices = {}, [], {}, {}
+    noms, titres, rang, indices, entiers = {}, [], {}, {}, {}
     # le même titre a un nom par déposant : celui de la table, sinon celui qui n'est pas tout en capitales
     for y in lus.values():
         for t in y['liste']['titres']:
@@ -164,9 +164,11 @@ def composer(lus, table, symboles, secteur_de):
         total = sum(x[1] for x in par.values())
         tri = sorted(par.values(), key=lambda x: -x[1])
         lignes, societes = [], set()
+        entiers[ligne['cle']] = entier = {}
         for i, (t, poids) in enumerate(tri):
             s, nom = symboles.get(t['isin'], ('', ''))[0], distincts[t['isin'] or t['nom']]
             societes.add(nom.lower())
+            entier[nom] = entier.get(nom, 0) + poids / total
             pays[t['pays'] or 'Autres'] = pays.get(t['pays'] or 'Autres', 0) + poids
             if ligne['secteurs'] == 'titres':
                 q = next((secteur_de[k] for k in s.split('|') if secteur_de.get(k)), 'Autres')
@@ -190,7 +192,27 @@ def composer(lus, table, symboles, secteur_de):
             'secteurs': parts(r['secteurs'] if r else secteurs), 'secteurs_le': r['date'] if r else y['liste']['date'], 'pays': parts(pays), 'pays_du_siege': int(ligne['pays'] == 'siege'),
             'rendements_depuis': debut, 'rendements': valeurs, 'lignes': lignes}
     return {'source': "Dépôts N-PORT et N-CSR chez le régulateur américain (SEC, EDGAR) des fonds qui suivent ces indices ; taux de change de fin de mois de ces mêmes fonds, à défaut celui de la BCE",
-            'prepare_le': date.today().isoformat(), 'titres': titres, 'indices': indices}
+            'prepare_le': date.today().isoformat(), 'titres': titres, 'indices': indices, 'communs': communs(entiers, titres, indices)}
+
+
+def communs(entiers, titres, indices, montrees=8):
+    """Ce que deux indices ont en commun, calculé sur leurs listes ENTIÈRES (celles du fichier sont coupées : l'Inde n'y serait qu'à 47 % dans les pays émergents).
+    {'a|b' : [la somme des plus petits poids, la part de a dans des sociétés de b, celle de b dans des sociétés de a (en millionièmes), le nombre de sociétés communes,
+    les rangs dans « titres » des plus grosses]} ; deux indices sans rien en commun n'y sont pas."""
+    publies = {k: {titres[i][0] for i in x['lignes'][::2]} for k, x in indices.items()}
+    rang = {}
+    for i, t in enumerate(titres):
+        rang.setdefault(t[0], i)
+    res, cles = {}, sorted(entiers)
+    for i, a in enumerate(cles):
+        for b in cles[i + 1:]:
+            A, B = entiers[a], entiers[b]
+            deux = [n for n in A if n in B]
+            if not deux:
+                continue
+            gros = sorted((n for n in deux if n in publies[a] and n in publies[b]), key=lambda n: (-A[n] - B[n], n))[:montrees]
+            res[f'{a}|{b}'] = [round(1e6 * sum(min(A[n], B[n]) for n in deux)), round(1e6 * sum(A[n] for n in deux)), round(1e6 * sum(B[n] for n in deux)), len(deux), [rang[n] for n in gros]]
+    return res
 
 
 def accord(a, b):
@@ -208,6 +230,10 @@ def accord(a, b):
 # des mois déposés dans le désordre ne se voient pas dans la somme : un indice bouge avec son voisin, mois après mois
 VOISINS = {'dax': ('eurostoxx50', 0.85), 'zone-euro': ('eurostoxx50', 0.95), 'sp500': ('monde', 0.95), 'nasdaq100': ('sp500', 0.8), 'monde-emergents': ('monde', 0.95), 'emergents': ('monde-emergents', 0.4), 'emergents-imi': ('emergents', 0.97),
            'japon': ('monde', 0.4), 'russell2000': ('sp500-egal', 0.75), 'sp500-egal': ('sp500', 0.75), 'pacifique': ('monde', 0.5), 'chine': ('emergents', 0.4), 'inde': ('emergents', 0.2)}
+
+
+CONTENUS = [('inde', 'emergents'), ('chine', 'emergents'), ('emergents', 'emergents-imi'), ('emergents', 'monde-emergents'), ('japon', 'monde'), ('monde', 'monde-emergents'), ('dax', 'zone-euro'),
+            ('zone-euro', 'europe'), ('europe', 'monde'), ('sp500-egal', 'sp500')]
 
 
 def controler(f, avant=None):
@@ -231,6 +257,16 @@ def controler(f, avant=None):
         y = (avant or {}).get('indices', {}).get(cle)
         if y and (x['date'] < y['date'] or abs(x['nombre'] / y['nombre'] - 1) > 0.15 or len(x['rendements']) < len(y['rendements'])):
             pb.append(f"{cle} : {y['nombre']} sociétés au {y['date']}, puis {x['nombre']} au {x['date']} ; {len(y['rendements'])} mois, puis {len(x['rendements'])}")
+    for k, (c, ab, ba, n, gros) in f.get('communs', {}).items():
+        if not 0 < c <= min(ab, ba) + 5 or max(ab, ba) > 1_000_010 or n < 1 or not gros:
+            pb.append(f'{k} : ce que ces deux indices ont en commun est impossible')
+    # un indice contenu dans un autre l'est presque en entier : sinon des noms ne se retrouvent plus d'une liste à l'autre
+    for petit, grand in CONTENUS:
+        if petit in f['indices'] and grand in f['indices'] and 'communs' in f:
+            a, b = sorted((petit, grand))
+            x = f['communs'].get(f'{a}|{b}')
+            if not x or x[1 if petit == a else 2] < 950_000:
+                pb.append(f'{petit} : {x and x[1 if petit == a else 2]} millionièmes seulement dans {grand}, qui le contient')
     for cle, (voisin, seuil) in VOISINS.items():
         if all(f['indices'].get(k, {}).get('rendements') for k in (cle, voisin)) and (c := accord(f['indices'][cle], f['indices'][voisin])) < seuil:
             pb.append(f'{cle} : ses mois ne suivent pas ceux de {voisin} ({c:.2f}) : déposés dans un autre ordre ?')
