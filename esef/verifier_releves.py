@@ -157,6 +157,15 @@ def comparable(cle, texte):
     return abs(v) if v is not None and cle in SANS_SIGNE else v
 
 
+def memes(cle, a, b):
+    """Deux écritures du même montant ; l'une en milliers et l'autre en millions, l'arrondi au million près est admis."""
+    x, y = comparable(cle, a['texte']), comparable(cle, b['texte'])
+    if bool(a.get('milliers')) == bool(b.get('milliers')) or x is None or y is None:
+        return x == y
+    milliers, millions = (x, y) if a.get('milliers') else (y, x)
+    return abs(milliers / 1000 - millions) <= 0.5
+
+
 def preuve_2(societe):
     """(concordances, écarts dans un même document, retraitements entre documents) sur les deux derniers exercices."""
     derniers = sorted(societe['exercices'])[-2:]
@@ -165,7 +174,7 @@ def preuve_2(societe):
         premiere = societe['exercices'].get(c['fin'], {}).get(c['cle'])
         if premiere is None or c['fin'] not in derniers:
             continue
-        if comparable(c['cle'], premiere['texte']) == comparable(c['cle'], c['texte']):
+        if memes(c['cle'], premiere, c):
             concordances += 1
         else:
             (ecarts if premiere['doc'] == c['doc'] else retraites).append((c['fin'], c['cle'], premiere['texte'], c['texte'], premiere['doc'], c['doc']))
@@ -174,7 +183,10 @@ def preuve_2(societe):
 
 def preuve_3(societe):
     ex, alertes = societe['exercices'], []
-    v = lambda fin, k: valeur(ex[fin][k]['texte']) if k in ex[fin] else None
+    def v(fin, k):
+        x = valeur(ex[fin][k]['texte']) if k in ex[fin] else None
+        # en milliers : ramené en millions, l'unité des autres cases
+        return x / 1000 if x is not None and ex[fin][k].get('milliers') else x
     fins = sorted(ex)
     for fin in fins:
         ca, net, cp, actif, dettes, total = (v(fin, k) for k in ('ca', 'net', 'capitaux_propres', 'actif_total', 'dettes_totales', 'capitaux_totaux'))

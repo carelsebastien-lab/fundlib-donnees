@@ -1161,3 +1161,41 @@ net|Net profit for the period attributable to Deutsche Börse AG shareholders �
 amortissements|Depreciation, amortization and impairment losses €m
 flux_exploitation|Cash flows from operating activities €m
 capitaux_totaux|Equity €m
+=FME.DE|Fresenius Medical Care AG|EUR|12-31|a_part
+doc fme25 2026-12-29 https://freseniusmedicalcare.com/content/dam/fresenius-medical-care/global/en/04_media/pdf/publications/2025/FME_Annual_Report_2025_EN.pdf
+[fme25 242 2025,2024,2023 h=1 k=1]
+exploitation|OPERATING INCOME
+avant_impot|INCOME BEFORE INCOME TAXES
+impot|Income tax expense 5g
+net|TO SHAREHOLDERS OF FME AG
+[fme25 243 2025,2024 h=1 k=1]
+tresorerie|Cash and cash equivalents 7
+actif_ct|TOTAL CURRENT ASSETS
+actif_total|TOTAL ASSETS
+immobilisations|Property, plant and equipment 11
+incorporels|Intangible assets 12
+goodwill|Goodwill 12
+reserves|Retained earnings 20
+capitaux_propres|TOTAL FME AG SHAREHOLDERS’ EQUITY
+capitaux_totaux|TOTAL EQUITY
+passif_ct|TOTAL CURRENT LIABILITIES
+dette_ct|Short-term debt from unrelated parties 16
+dette_ct_bis|Current portion of long-term debt 17
+loyers_ct|Current portion of lease liabilities from unrelated parties
+loyers_ct_bis|Current portion of lease liabilities from related parties 6
+dette_lt|Long-term debt, less current portion 17
+loyers_lt|Lease liabilities from unrelated parties, less current portion
+loyers_lt_bis|Lease liabilities from related parties, less current portion 6
+[fme25 244 2025,2024,2023 h=1 k=1]
+amortissements|loss 24, 29
+flux_exploitation|OPERATING ACTIVITIES
+invest_corporels|capitalized development costs
+dividendes|Dividends paid 20
+[fme25 350 2025,2024,2023,2022,2021 h=1]
+ca|Revenue
+exploitation|Operating income
+net|Net income (attributable to shareholders of Fresenius Medical Care AG)
+actif_total|Total assets
+capitaux_totaux|Equity
+flux_exploitation|Net cash provided by (used in) operating activities
+actions|Weighted average number of shares|u=1
