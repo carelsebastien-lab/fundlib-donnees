@@ -1097,3 +1097,35 @@ ca|Sales
 brut|Gross profit
 exploitation|Operating profit (EBIT)
 actif_total|Total assets
+=SDZ.SW|Sandoz Group AG|USD|12-31|a_part
+vide dette_lt|la ligne du bilan mêle dettes financières et instruments dérivés
+vide dette_ct|la ligne du bilan mêle dettes financières et instruments dérivés
+saut 2025-12-31 net|bénéfice de 914 après un résultat quasi nul en 2024
+doc sdz25 2026-12-29 https://www.sandoz.com/files/2026-02/Sandoz-Financial-Report-2025.pdf
+[sdz25 10 2025,2024 h=1]
+ca|Net sales 6
+brut|Gross profit
+cout_ventes|Cost of goods sold
+exploitation|Operating income
+avant_impot|Income/(loss) before taxes
+impot|Income taxes 9
+net|Shareholders of Sandoz Group AG|o=2
+[sdz25 11 2025,2024 h=1]
+immobilisations|Property, plant and equipment 11
+goodwill|Goodwill 13
+incorporels|Intangible assets other than goodwill 13
+tresorerie|Cash and cash equivalents 19
+actif_ct|Total current assets
+actif_total|Total assets
+passif_ct|Total current liabilities
+loyers_lt|Lease liabilities 12
+loyers_ct|Lease liabilities 12|o=2
+capitaux_propres|Equity attributable to the shareholders of Sandoz Group AG
+capitaux_totaux|Total equity
+[sdz25 13 2025,2024 h=1]
+flux_exploitation|Net cash flows from operating activities
+invest_corporels|Purchases of property, plant and equipment
+invest_incorporels|Purchases of intangible assets
+dividendes|Dividends paid to shareholders of Sandoz Group AG
+[sdz25 24 2025,2024 u=1000000 h=1]
+actions|per share
