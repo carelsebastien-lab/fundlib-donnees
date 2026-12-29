@@ -54,6 +54,10 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   `normes`, `etranger`) ; leur nombre d'actions (`actions_m`) est laissé vide, car une action cotée à New York représente
   souvent plusieurs actions d'origine.
 
+- `redonnes` (29/12/2026, `comptes-europe.json` et les paquets d'historique) : les fins d'exercice d'une société qui viennent du rapport de l'année
+  suivante, faute de ligne tirée de leur propre rapport (premier rapport publié, année sautée). Ce sont les chiffres tels que redonnés un an plus tard,
+  retraités le cas échéant (une activité vendue depuis en est sortie) : sur la même base que l'année suivante, pas toujours ceux publiés à l'époque.
+  La clé est absente quand il n'y en a pas.
 - `comptes-europe.json` : sociétés européennes de la base de l'appli (`esef/societes-europe.csv`), derniers
   exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes
   colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,
