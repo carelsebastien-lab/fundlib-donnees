@@ -1230,3 +1230,35 @@ amortissements|Depreciation, amortisation and impairment losses 9, 10, 11
 flux_exploitation|Cash flows from operating activities
 [pum25 236 2025,2024]
 dividendes|Dividend distribution to shareholders of PUMA SE 17
+=ADEN.SW|Adecco Group AG|EUR|12-31|a_part
+doc aden25 2026-12-29 https://www.adeccogroup.com/-/media/project/adecco-group/adeccogroup/pdf-files/2026-march/the-adecco-group-annual-report-2025.pdf
+[aden25 120 2025,2024]
+ca|Revenues 2, 21
+brut|Gross profit
+cout_ventes|Direct costs of services 18, 21
+exploitation|Operating income 21
+avant_impot|Income before income taxes
+impot|Provision for income taxes 19
+net|Net income attributable to Adecco Group shareholders
+actions|Basic weighted-average shares 20|u=1
+[aden25 119 2025,2024 h=1]
+tresorerie|Cash and cash equivalents
+actif_ct|Total current assets
+immobilisations|Property, equipment, and leasehold improvements, net 5
+incorporels|Intangible assets, net 6
+goodwill|Goodwill 6
+actif_total|Total assets
+loyers_ct|Current operating lease liabilities 7, 9
+dette_ct|Short-term debt and current maturities of long-term debt 10
+passif_ct|Total current liabilities
+loyers_lt|Operating lease liabilities 7, 9
+dette_lt|Long-term debt, less current maturities 10
+reserves|Retained earnings
+capitaux_propres|Total Adecco Group shareholders’ equity
+capitaux_totaux|Total shareholders’ equity
+[aden25 122 2025,2024 h=1]
+amortissements|Depreciation and amortization
+flux_exploitation|Cash flows from operating activities
+invest_corporels|Capital expenditures
+[aden25 123 2025,2024]
+dividendes|Dividends paid to shareholders
