@@ -960,6 +960,7 @@ dividendes|Dividend payments
 [g1a25 385 2025,2024 h=1 u=1000]
 actions|Weighted average number of shares outstanding (thousand)
 =CON.DE|Continental AG|EUR|12-31|compris
+saut 2025-12-31 net|perte de 165 après un bénéfice de 1 168 : année de la scission des activités automobiles (activités abandonnées, IFRS 5)
 vide actions|nombre moyen d'actions non relevé (pas dans un tableau)
 doc con25 2026-12-29 https://cdn.continental.com/fileadmin/__imported/sites/corporate/_international/english/hubpages/30_20investors/30_20reports/annual_20reports/downloads/annual-report-2025.pdf
 [con25 222 2025,2024]
@@ -991,3 +992,73 @@ invest_corporels|Capital expenditure on property, plant and equipment, and softw
 invest_incorporels|Capital expenditure on intangible assets from development projects and miscellaneous 13, 14
 [con25 227 2025,2024]
 dividendes|Dividends paid
+=CFR.SW|Compagnie Financière Richemont SA|EUR|03-31|a_part
+saut 2024-03-31 net|bénéfice de 2 362 après 313 : l'exercice 2023 portait la perte de 3 596 des activités abandonnées (YNAP)
+vide capitaux_propres|le total « part du groupe » du bilan est écrit sans libellé ; seul le total avec les minoritaires est nommé
+vide actif_ct|le total de l'actif courant est écrit sans libellé
+vide passif_ct|le total du passif courant est écrit sans libellé
+doc cfr26 2026-12-29 https://www.richemont.com/media/ud3bety3/richemont-fy26-annual-report.pdf
+doc cfr24 2026-12-29 https://www.richemont.com/media/ke2kroab/richemont-fy24-annual-report-en.pdf
+[cfr26 85 2026,2025 e=1]
+ca|Revenue 24
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating profit
+avant_impot|Profit before taxation
+impot|Taxation 12
+net|Owners of the parent company
+[cfr26 84 2026,2025 e=1]
+immobilisations|Property, plant and equipment 6
+goodwill|Goodwill 7
+incorporels|Other intangible assets 8
+tresorerie|Cash at bank and on hand 18
+actif_total|Total assets
+reserves|Retained earnings 30
+capitaux_totaux|Total equity
+dette_lt|Borrowings 19
+loyers_lt|Lease liabilities 9
+dette_ct|Borrowings 19|o=2
+dette_ct_bis|Bank overdraft 18
+loyers_ct|Lease liabilities 9|o=2
+[cfr26 88 2026,2025 e=1]
+flux_exploitation|Net cash generated from operating activities
+invest_corporels|Acquisition of property, plant and equipment
+invest_incorporels|Acquisition of intangible assets
+dividendes|Dividends paid to owners of the parent entity
+[cfr26 121 2026,2025 u=1000000]
+actions|Weighted average number of shares in issue (millions)
+[cfr24 87 2024,2023 e=1]
+ca|Revenue 23
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating profit
+avant_impot|Profit before taxation
+impot|Taxation 11
+net|Owners of the parent company
+[cfr24 86 2024,2023 e=1]
+immobilisations|Property, plant and equipment 6
+goodwill|Goodwill 7
+incorporels|Other intangible assets 8
+tresorerie|Cash at bank and on hand 17
+actif_total|Total assets
+reserves|Retained earnings 29
+capitaux_totaux|Total equity
+dette_lt|Borrowings 18
+loyers_lt|Lease liabilities 9
+dette_ct|Borrowings 18|o=2
+dette_ct_bis|Bank overdraft 17
+loyers_ct|Lease liabilities 9|o=2
+[cfr24 90 2024,2023 e=1]
+flux_exploitation|Net cash generated from operating activities
+invest_corporels|Acquisition of property, plant and equipment
+invest_incorporels|Acquisition of intangible assets
+dividendes|Dividends paid to owners of the parent entity
+[cfr24 121 2024,2023 u=1000000]
+actions|Weighted average number of shares in issue (millions)
+[cfr26 154 -2022,-2023,2024,2025,2026 e=1]
+ca|Sales
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating profit
+avant_impot|Profit before taxation
+impot|Taxation

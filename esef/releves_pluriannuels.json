@@ -25707,7 +25707,9 @@
 "actions":"nombre moyen d'actions non relevé (pas dans un tableau)"
 },
 "retraites":{},
-"sauts":{},
+"sauts":{
+"2025-12-31 net":"perte de 165 après un bénéfice de 1 168 : année de la scission des activités automobiles (activités abandonnées, IFRS 5)"
+},
 "exercices":{
 "2024-12-31":{
 "ca":{
@@ -26243,6 +26245,1503 @@
 }
 },
 "controles":[]
+},
+"CFR.SW":{
+"nom":"Compagnie Financière Richemont SA",
+"devise":"EUR",
+"cloture":"03-31",
+"loyers":"a_part",
+"documents":{
+"cfr26":{
+"adresse":"https://www.richemont.com/media/ud3bety3/richemont-fy26-annual-report.pdf",
+"lu_le":"2026-12-29",
+"sha256":"765a5cb07503df81c4022ab099d4558ae3a8702de8694a829cbc89da62da4722"
+},
+"cfr24":{
+"adresse":"https://www.richemont.com/media/ke2kroab/richemont-fy24-annual-report-en.pdf",
+"lu_le":"2026-12-29",
+"sha256":"a0fdd3e251e9bf164e7cbefd26602d68e692709abe1a0616d473f815432cf990"
+}
+},
+"vides":{
+"capitaux_propres":"le total « part du groupe » du bilan est écrit sans libellé ; seul le total avec les minoritaires est nommé",
+"actif_ct":"le total de l'actif courant est écrit sans libellé",
+"passif_ct":"le total du passif courant est écrit sans libellé"
+},
+"retraites":{},
+"sauts":{
+"2024-03-31 net":"bénéfice de 2 362 après 313 : l'exercice 2023 portait la perte de 3 596 des activités abandonnées (YNAP)"
+},
+"exercices":{
+"2023-03-31":{
+"ca":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Revenue 23",
+"texte":"19 953",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"brut":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Gross profit",
+"texte":"13 716",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"cout_ventes":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Cost of sales",
+"texte":"(6 237)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"exploitation":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Operating profit",
+"texte":"5 031",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"avant_impot":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Profit before taxation",
+"texte":"4 758",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"impot":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Taxation 11",
+"texte":"(847)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"net":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Owners of the parent company",
+"texte":"313",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"immobilisations":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Property, plant and equipment 6",
+"texte":"3 343",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"goodwill":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Goodwill 7",
+"texte":"610",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"incorporels":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Other intangible assets 8",
+"texte":"497",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"tresorerie":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Cash at bank and on hand 17",
+"texte":"10 936",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"actif_total":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Total assets",
+"texte":"40 887",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"reserves":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Retained earnings 29",
+"texte":"14 625",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"capitaux_totaux":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Total equity",
+"texte":"19 019",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_lt":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Borrowings 18",
+"texte":"5 954",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"loyers_lt":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Lease liabilities 9",
+"texte":"3 239",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_ct":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Borrowings 18",
+"texte":"1",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_ct_bis":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Bank overdraft 17",
+"texte":"5 833",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"loyers_ct":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Lease liabilities 9",
+"texte":"644",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"flux_exploitation":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Net cash generated from operating activities",
+"texte":"4 491",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"invest_corporels":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Acquisition of property, plant and equipment",
+"texte":"(857)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"invest_incorporels":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Acquisition of intangible assets",
+"texte":"(124)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dividendes":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Dividends paid to owners of the parent entity",
+"texte":"(1 851)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"actions":{
+"doc":"cfr24",
+"page":121,
+"libelle":"Weighted average number of shares in issue (millions)",
+"texte":"569.0",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"unite":1000000
+}
+},
+"2024-03-31":{
+"ca":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Revenue 23",
+"texte":"20 616",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"brut":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Gross profit",
+"texte":"14 036",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"cout_ventes":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Cost of sales",
+"texte":"(6 580)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"exploitation":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Operating profit",
+"texte":"4 794",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"avant_impot":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Profit before taxation",
+"texte":"4 655",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"impot":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Taxation 11",
+"texte":"(837)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"net":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Owners of the parent company",
+"texte":"2 362",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"immobilisations":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Property, plant and equipment 6",
+"texte":"3 637",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"goodwill":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Goodwill 7",
+"texte":"759",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"incorporels":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Other intangible assets 8",
+"texte":"680",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"tresorerie":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Cash at bank and on hand 17",
+"texte":"10 710",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"actif_total":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Total assets",
+"texte":"42 681",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"reserves":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Retained earnings 29",
+"texte":"14 779",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"capitaux_totaux":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Total equity",
+"texte":"20 635",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_lt":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Borrowings 18",
+"texte":"5 972",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"loyers_lt":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Lease liabilities 9",
+"texte":"3 615",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_ct":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Borrowings 18",
+"texte":"7",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dette_ct_bis":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Bank overdraft 17",
+"texte":"6 065",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"loyers_ct":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Lease liabilities 9",
+"texte":"673",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"flux_exploitation":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Net cash generated from operating activities",
+"texte":"4 696",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"invest_corporels":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Acquisition of property, plant and equipment",
+"texte":"(873)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"invest_incorporels":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Acquisition of intangible assets",
+"texte":"(137)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"dividendes":{
+"doc":"cfr24",
+"page":90,
+"libelle":"Dividends paid to owners of the parent entity",
+"texte":"(2 072)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
+},
+"actions":{
+"doc":"cfr24",
+"page":121,
+"libelle":"Weighted average number of shares in issue (millions)",
+"texte":"576.4",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"unite":1000000
+}
+},
+"2025-03-31":{
+"ca":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Revenue 24",
+"texte":"21 399",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"brut":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Gross profit",
+"texte":"14 319",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"cout_ventes":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Cost of sales",
+"texte":"(7 080)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"exploitation":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Operating profit",
+"texte":"4 467",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"avant_impot":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Profit before taxation",
+"texte":"4 489",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"impot":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Taxation 12",
+"texte":"(727)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"net":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Owners of the parent company",
+"texte":"2 751",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"immobilisations":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Property, plant and equipment 6",
+"texte":"4 049",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"goodwill":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Goodwill 7",
+"texte":"819",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"incorporels":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Other intangible assets 8",
+"texte":"730",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"tresorerie":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Cash at bank and on hand 18",
+"texte":"7 606",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"actif_total":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Total assets",
+"texte":"41 006",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"reserves":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Retained earnings 30",
+"texte":"15 864",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"capitaux_totaux":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Total equity",
+"texte":"22 166",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_lt":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Borrowings 19",
+"texte":"4 487",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"loyers_lt":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Lease liabilities 9",
+"texte":"3 836",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_ct":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Borrowings 19",
+"texte":"1 502",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_ct_bis":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Bank overdraft 18",
+"texte":"2 522",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"loyers_ct":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Lease liabilities 9",
+"texte":"767",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"flux_exploitation":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Net cash generated from operating activities",
+"texte":"4 443",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"invest_corporels":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Acquisition of property, plant and equipment",
+"texte":"(1 040)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"invest_incorporels":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Acquisition of intangible assets",
+"texte":"(126)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dividendes":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Dividends paid to owners of the parent entity",
+"texte":"(1 710)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"actions":{
+"doc":"cfr26",
+"page":121,
+"libelle":"Weighted average number of shares in issue (millions)",
+"texte":"586.7",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"unite":1000000
+}
+},
+"2026-03-31":{
+"ca":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Revenue 24",
+"texte":"22 420",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"brut":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Gross profit",
+"texte":"14 438",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"cout_ventes":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Cost of sales",
+"texte":"(7 982)",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"exploitation":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Operating profit",
+"texte":"4 492",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"avant_impot":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Profit before taxation",
+"texte":"4 350",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"impot":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Taxation 12",
+"texte":"(886)",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"net":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Owners of the parent company",
+"texte":"3 484",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"immobilisations":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Property, plant and equipment 6",
+"texte":"4 538",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"goodwill":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Goodwill 7",
+"texte":"746",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"incorporels":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Other intangible assets 8",
+"texte":"682",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"tresorerie":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Cash at bank and on hand 18",
+"texte":"8 522",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"actif_total":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Total assets",
+"texte":"42 623",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"reserves":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Retained earnings 30",
+"texte":"17 549",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"capitaux_totaux":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Total equity",
+"texte":"24 142",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_lt":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Borrowings 19",
+"texte":"4 487",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"loyers_lt":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Lease liabilities 9",
+"texte":"3 975",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_ct":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Borrowings 19",
+"texte":"3",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dette_ct_bis":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Bank overdraft 18",
+"texte":"4 249",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"loyers_ct":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Lease liabilities 9",
+"texte":"769",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"flux_exploitation":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Net cash generated from operating activities",
+"texte":"4 880",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"invest_corporels":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Acquisition of property, plant and equipment",
+"texte":"(962)",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"invest_incorporels":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Acquisition of intangible assets",
+"texte":"(77)",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"dividendes":{
+"doc":"cfr26",
+"page":88,
+"libelle":"Dividends paid to owners of the parent entity",
+"texte":"(1 888)",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
+},
+"actions":{
+"doc":"cfr26",
+"page":121,
+"libelle":"Weighted average number of shares in issue (millions)",
+"texte":"587.9",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"unite":1000000
+}
+}
+},
+"controles":[
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Sales",
+"texte":"20 616",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"ca"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Sales",
+"texte":"21 399",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"ca"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Sales",
+"texte":"22 420",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"ca"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Gross profit",
+"texte":"14 036",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"brut"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Gross profit",
+"texte":"14 319",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"brut"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Gross profit",
+"texte":"14 438",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"brut"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Cost of sales",
+"texte":"(6 580)",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"cout_ventes"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Cost of sales",
+"texte":"(7 080)",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"cout_ventes"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Cost of sales",
+"texte":"(7 982)",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"cout_ventes"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Operating profit",
+"texte":"4 794",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"exploitation"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Operating profit",
+"texte":"4 467",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"exploitation"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Operating profit",
+"texte":"4 492",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"exploitation"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Profit before taxation",
+"texte":"4 655",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"avant_impot"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Profit before taxation",
+"texte":"4 489",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"avant_impot"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Profit before taxation",
+"texte":"4 350",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"avant_impot"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Taxation",
+"texte":"(837)",
+"rang":2,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2024-03-31",
+"cle":"impot"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Taxation",
+"texte":"(727)",
+"rang":3,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2025-03-31",
+"cle":"impot"
+},
+{
+"doc":"cfr26",
+"page":154,
+"libelle":"Taxation",
+"texte":"(886)",
+"rang":4,
+"annees":[
+2022,
+2023,
+2024,
+2025,
+2026
+],
+"espace":true,
+"fin":"2026-03-31",
+"cle":"impot"
+}
+]
 }
 }
 }
