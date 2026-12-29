@@ -484,3 +484,170 @@ flux_exploitation|Net cash flow provided by operating activities|h=1
 dividendes|Dividends paid to shareholders
 [alv21 183 2021,2020]
 actions|outstanding – diluted|h=1
+=GIVN.SW|Givaudan SA|CHF|12-31|a_part
+doc giv25 2026-12-29 https://www.givaudan.com/files/giv-2025-integrated-report.pdf
+doc giv24 2026-12-29 https://www.givaudan.com/files/giv-2024-integrated-report.pdf
+[giv25 19 2025,2024 h=1]
+ca|Sales
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating income
+avant_impot|Income before taxes
+impot|Income taxes
+net|Income attributable to equity holders of the parent
+[giv25 20 2025,2024 h=1]
+tresorerie|Cash and cash equivalents
+actif_ct|Current assets
+incorporels_et_ecart|Intangible assets
+immobilisations|Property, plant and equipment
+actif_total|Total assets
+dette_ct|Short-term debt
+passif_ct|Current liabilities
+dette_lt|Long-term debt
+dettes_totales|Total liabilities
+reserves|Retained earnings and reserves
+capitaux_propres|Equity attributable to equity holders of the parent
+capitaux_totaux|Total equity
+[giv25 22 2025,2024 h=1]
+flux_exploitation|Cash flows from (for) operating activities
+invest_corporels|Purchase of property, plant and equipment
+invest_incorporels|Purchase of intangible assets
+dividendes|Distribution to the shareholders paid
+[giv24 24 2024,2023 h=1]
+ca|Sales
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating income
+avant_impot|Income before taxes
+impot|Income taxes
+net|Income attributable to equity holders of the parent
+[giv24 25 2024,2023 h=1]
+tresorerie|Cash and cash equivalents
+actif_ct|Current assets
+incorporels_et_ecart|Intangible assets
+immobilisations|Property, plant and equipment
+actif_total|Total assets
+dette_ct|Short-term debt
+passif_ct|Current liabilities
+dette_lt|Long-term debt
+dettes_totales|Total liabilities
+reserves|Retained earnings and reserves
+capitaux_propres|Equity attributable to equity holders of the parent
+capitaux_totaux|Total equity
+[giv24 27 2024,2023 h=1]
+flux_exploitation|Cash flows from (for) operating activities
+invest_corporels|Purchase of property, plant and equipment
+invest_incorporels|Purchase of intangible assets
+dividendes|Distribution to the shareholders paid
+=SIKA.SW|Sika AG|CHF|12-31|a_part
+doc sik25 2026-12-29 https://www.sika.com/dam/dms/corporate/media/glo-ar-25-annual-report.pdf
+[sik25 220 2024,2025 h=1]
+passif_ct|Current liabilities
+dettes_totales|Liabilities
+capitaux_propres|Equity attributable to Sika shareholders 23
+capitaux_totaux|Shareholders’ equity 23
+actif_total|Liabilities and shareholders’ equity
+[sik25 222 2024,2025 h=1]
+amortissements|Depreciation, amortization, and impairment expenses 14, 15
+flux_exploitation|Cash flow from operating activities
+invest_corporels|Property, plant, and equipment: capital expenditures 14, 24
+invest_incorporels|Intangible assets: capital expenditures 15, 24
+dividendes|Dividend payment to shareholders of Sika AG
+dividendes_reserves|Repayment of reserves from capital contribution
+[sik25 235 2024,2025 h=1]
+net|per share (CHF mn)
+actions|diluted earnings per share
+[sik25 265 2021,2022,2023,2024,2025]
+ca|Net sales
+brut|Gross result
+exploitation|Operating profit
+avant_impot|Profit before taxes
+impot|Income taxes
+[sik25 267 2021,2022,2023,2024,2025]
+tresorerie|Cash and cash equivalents
+actif_ct|Current assets
+incorporels_et_ecart|Intangible assets
+immobilisations|Property, plant, and equipment
+actif_total|Assets
+passif_ct|Current liabilities
+dettes_totales|Liabilities
+capitaux_propres|Equity attributable to Sika shareholders
+capitaux_totaux|Shareholders’ equity d
+=SCHN.SW|Schindler Holding AG|CHF|12-31|a_part
+doc sch25 2026-12-29 https://group.schindler.com/content/dam/website/group/docs/investors/2025/2025-schindler-fy-financial-statements-en.pdf/_jcr_content/renditions/original./2025-schindler-fy-financial-statements-en.pdf
+[sch25 6 2025,2024 e=1 p=1]
+ca|Revenue 4
+exploitation|Operating profit
+avant_impot|Profit before taxes
+impot|Income taxes 21
+net|attributable to Schindler shareholders
+[sch25 8 2025,2024 e=1 p=1]
+tresorerie|Cash and cash equivalents
+actif_ct|Total current assets
+immobilisations|Property, plant, and equipment 17
+incorporels_et_ecart|Intangible assets 19
+actif_total|Total assets
+[sch25 9 2025,2024 e=1 p=1]
+dette_ct|Financial debts 14
+passif_ct|Total current liabilities
+dette_lt|Financial debts 14|o=2
+dettes_totales|Total liabilities
+reserves|Retained earnings
+capitaux_propres|Equity attributable to Schindler shareholders
+capitaux_totaux|Total equity
+[sch25 11 2025,2024 e=1]
+amortissements|Depreciation, amortization, and impairment 17, 18, 19
+flux_exploitation|Cash flow from operating activities
+invest_corporels|Property, plant, and equipment 17
+invest_incorporels|Intangible assets 19
+dividendes|Dividends paid to Schindler shareholders 22
+[sch25 48 2025,2024 e=1]
+actions|Diluted average number of outstanding shares
+doc schg25 2026-12-29 https://group.schindler.com/content/dam/website/group/docs/investors/2025/2025-schindler-fy-group-review-en.pdf/_jcr_content/renditions/original./2025-schindler-fy-group-review-en.pdf
+[schg25 107 2025,2024,2023,2022,2021 e=1 p=1]
+ca|Revenue
+exploitation|Operating profit (EBIT)
+[schg25 107 2025,2024,2023,2022,2021 e=1]
+capitaux_totaux|Total equity
+flux_exploitation|Cash flow from operating activities
+=HOLN.SW|Holcim Ltd|CHF|12-31|compris
+saut 2025-12-31 capitaux_propres|scission d'Amrize (Amérique du Nord) en juin 2025 : le bilan 2024 n'a pas été retraité
+doc hol25 2026-12-29 https://www.holcim.com/sites/holcim/files/docs/27022026-holcim-financial-report-2025.pdf
+[hol25 3 2025,2024 e=1]
+ca|Net sales 3.3
+brut|Gross profit
+cout_ventes|Production cost of goods sold 4.3
+exploitation|Operating profit
+avant_impot|Net income before taxes
+impot|Income taxes 8.2
+net|Holcim Ltd shareholders|o=2
+[hol25 5 2025,2024 e=1]
+tresorerie|Cash and cash equivalents 14.3
+actif_ct|Total current assets
+goodwill|Goodwill 11.3
+incorporels|Intangible assets 11.3
+immobilisations|Property, plant and equipment 11.2
+actif_total|Total assets
+dette_ct|Current financial liabilities 14.4
+passif_ct|Total current liabilities
+dette_lt|Long-term financial liabilities 14.4
+dettes_totales|Total liabilities
+capitaux_propres|Total equity attributable to Holcim Ltd shareholders
+capitaux_totaux|Total shareholders' equity
+[hol25 8 2025,2024 e=1]
+amortissements|Depreciation, amortization and impairment of operating assets 4.5
+flux_exploitation|Cash flow from operating activities from continuing operations
+invest_corporels|Purchase of property, plant and equipment
+dividendes|Payout on ordinary shares 9
+[hol25 40 2025,2024 e=1]
+actions|Weighted average number of shares for diluted earnings per share
+[hol25 101 -2025,-2024,2023,2022,2021 e=1]
+ca|Net sales Million CHF
+brut|Gross profit Million CHF
+exploitation|Operating profit (EBIT) Million CHF
+net|Net income – shareholders of Holcim Ltd3 Million CHF
+flux_exploitation|Cash flow from operating activities3 Million CHF
+actif_total|Total assets Million CHF
+actif_ct|Current assets Million CHF
+passif_ct|Current liabilities Million CHF
+capitaux_totaux|Total shareholders' equity Million CHF

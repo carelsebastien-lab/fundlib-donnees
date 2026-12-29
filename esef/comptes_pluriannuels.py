@@ -37,6 +37,11 @@ def grandeurs_de(cases, loyers):
         ordinaires, preference = g.pop('actions_ord', None), g.pop('actions_pref', None)
         if ordinaires is not None and preference is not None:
             g['actions'] = ordinaires + preference
+    reserves = g.pop('dividendes_reserves', None)  # distribution payée en deux lignes (dividende et remboursement de réserves) : les deux ou rien
+    if any(k == 'dividendes_reserves' for k in cases):
+        g['dividendes'] = None if reserves is None or g.get('dividendes') is None else g['dividendes'] + reserves
+        if g['dividendes'] is None:
+            del g['dividendes']
     lt, ct = g.pop('dette_lt', None), g.pop('dette_ct', None)
     if lt is not None and ct is not None:
         g['dette'] = {'totale': lt + ct, 'lt': lt, 'ct': ct, 'loyers_compris': loyers == 'compris'}

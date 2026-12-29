@@ -24,8 +24,11 @@ CACHE = os.path.join(os.path.dirname(os.path.dirname(ICI)), 'pluri-cache')
 
 # un nombre tel qu'écrit : « 1,234 », « (1,234) », « – 9,952 », « -391 », ou un tiret seul (case vide d'une colonne)
 NOMBRE = re.compile(r'\(?(?:[-–−] ?)?\d{1,3}(?:,\d{3})+(?:\.\d+)?\)?|\(?(?:[-–−] ?)?\d+(?:\.\d+)?\)?|(?<![^\s])[-–−](?![^\s])')
+# milliers séparés par une espace ou une apostrophe (« 10 947 », « 10’947 ») : seulement sur demande (option e=1), sinon une note et un montant
+# voisins se colleraient
+NOMBRE_ESPACE = re.compile(r'\(?(?:[-–−] ?)?(?<![\d,.])\d{1,3}(?:[ \u00a0\u2009\u202f\'’]\d{3})+(?![\d,])(?:\.\d+)?\)?|' + NOMBRE.pattern)
 # une année d'en-tête, un appel de note collé permis (« 20221 »)
-ANNEE = re.compile(r'(?<![\d,.])(20[0-3]\d)(?:\d(?!\d))?(?![\d,.])')
+ANNEE = re.compile(r'(?<![\d,.])(?:3[01]\.(?:0[1-9]|1[0-2])\.)?(20[0-3]\d)(?:\d(?!\d))?(?![\d,.])')
 
 
 def valeur(texte):
@@ -70,7 +73,7 @@ def colonne_texte(texte_page, c, annees):
         m = motif.search(ligne)
         if not m:
             continue
-        nombres = [n for n in NOMBRE.finditer(ligne, m.end()) if n.group().strip() == c['texte']]
+        nombres = [n for n in (NOMBRE_ESPACE if c.get('espace') else NOMBRE).finditer(ligne, m.end()) if n.group().strip() == c['texte']]
         if not nombres:
             continue
         if c.get('groupe'):  # comptes par division : la dernière colonne est « Group », l'année est dans le titre

@@ -9,7 +9,8 @@ La liste :
     [identifiant page années des colonnes (« -2019 » : colonne à ne pas prendre) options]
     clé|libellé exact|options
 Options : o=2 (deuxième ligne de ce libellé), h=1 (les premiers nombres après le libellé, pour une page sur deux colonnes),
-n=12 (la ligne porte douze colonnes), g=1 (colonne « Group » d'un compte par division), u=1000 (unité d'un nombre d'actions).
+n=12 (la ligne porte douze colonnes), g=1 (colonne « Group » d'un compte par division), u=1000 (unité d'un nombre d'actions), e=1 (milliers séparés par une espace ou une apostrophe),
+p=1 (une colonne de pourcentage après chaque montant).
 La première section qui donne une case l'emporte ; les suivantes servent de relecture. Le texte du nombre est pris dans le document,
 jamais écrit à la main.
 """
@@ -21,13 +22,13 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-from verifier_releves import CACHE, NOMBRE, RELEVES, chemin_document, classeur, comparable, pages, serre  # noqa: E402
+from verifier_releves import CACHE, NOMBRE, NOMBRE_ESPACE, RELEVES, chemin_document, classeur, comparable, pages, serre  # noqa: E402
 
 SPEC = os.path.join(ICI, 'releves_pluriannuels.spec')
 FIN_DE_LIGNE = re.compile(r'[\d\s,.()\[\]–−\-*¹²³⁴€/]*')
 
 
-def nombres_apres(texte_page, libelle, combien, o=1, tete=False):
+def nombres_apres(texte_page, libelle, combien, o=1, tete=False, espace=False):
     """Les `combien` nombres de la ligne qui porte ce libellé (les derniers, ou les premiers après le libellé avec tete) ; None sinon."""
     motif = re.compile(('' if tete else '^') + r'\s*' + r'\s+'.join(map(re.escape, libelle.split())) + r'(?![A-Za-z])')
     vus = 0
@@ -37,9 +38,9 @@ def nombres_apres(texte_page, libelle, combien, o=1, tete=False):
         if not m:
             continue
         reste = re.sub(r'\[\d+\]', ' ', ligne[m.end():])
-        if not tete and not FIN_DE_LIGNE.fullmatch(reste):
+        if not tete and not FIN_DE_LIGNE.fullmatch(reste.replace('’', '').replace("'", '')):
             continue
-        trouves = [n.group().strip() for n in NOMBRE.finditer(reste)]
+        trouves = [n.group().strip() for n in (NOMBRE_ESPACE if espace else NOMBRE).finditer(reste)]
         if len(trouves) < combien:
             continue
         vus += 1
@@ -99,10 +100,12 @@ def construire(spec, cache):
                 page = int(page)
                 texte = pages(chemin)[page - 1]
                 if 'g' in o:
-                    trouves = nombres_apres(texte, libelle, 1, int(o.get('o', 1)))
+                    trouves = nombres_apres(texte, libelle, 1, int(o.get('o', 1)), espace='e' in o)
                 else:
                     total = int(o.get('n', len(annees)))
-                    trouves = nombres_apres(texte, libelle, total, int(o.get('o', 1)), 'h' in o)
+                    pas = 2 if 'p' in o else 1  # p=1 : une colonne de pourcentage suit chaque montant
+                    trouves = nombres_apres(texte, libelle, total * pas, int(o.get('o', 1)), 'h' in o, 'e' in o)
+                    trouves = trouves and trouves[::pas]
             if trouves is None:
                 manquants.append((symbole, ident, page, libelle))
                 continue
@@ -117,6 +120,8 @@ def construire(spec, cache):
                         'texte': texte_nombre, 'rang': rang, 'annees': annees}
                 if 'g' in o:
                     case['groupe'] = True
+                if 'e' in o:
+                    case['espace'] = True
                 if 'h' in o:
                     case['deux_colonnes'] = True
                 if 'u' in o:
