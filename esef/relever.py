@@ -10,7 +10,7 @@ La liste :
     clé|libellé exact|options
 Options : o=2 (deuxième ligne de ce libellé), h=1 (les premiers nombres après le libellé, pour une page sur deux colonnes),
 n=12 (la ligne porte douze colonnes), g=1 (colonne « Group » d'un compte par division), u=1000 (unité d'un nombre d'actions), e=1 (milliers séparés par une espace ou une apostrophe),
-p=1 (une colonne de pourcentage après chaque montant).
+p=1 (une colonne de pourcentage après chaque montant), k=1 (montants en milliers et non en millions).
 La première section qui donne une case l'emporte ; les suivantes servent de relecture. Le texte du nombre est pris dans le document,
 jamais écrit à la main.
 """
@@ -126,6 +126,8 @@ def construire(spec, cache):
                     case['espace'] = True
                 if 'h' in o:
                     case['deux_colonnes'] = True
+                if 'k' in o:
+                    case['milliers'] = True
                 if 'u' in o:
                     case['unite'] = int(o['u'])
                 exercice = s['exercices'].setdefault(fin, {})

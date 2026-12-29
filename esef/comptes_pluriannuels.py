@@ -27,7 +27,7 @@ def montant(cle, case):
     v = valeur(case['texte'])
     if cle in SANS_SIGNE:
         v = abs(v)
-    return v * (case.get('unite', 1) if cle.startswith('actions') else UNITE)
+    return v * (case.get('unite', 1) if cle.startswith('actions') else UNITE // (1000 if case.get('milliers') else 1))
 
 
 def grandeurs_de(cases, loyers):

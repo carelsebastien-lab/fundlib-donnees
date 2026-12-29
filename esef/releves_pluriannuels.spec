@@ -933,3 +933,61 @@ flux_exploitation|Cash flow from operating activities
 invest_incorporels|Intangible assets (14.)
 invest_corporels|Property, plant and equipment (15.)
 dividendes|Dividend paid to shareholders of MTU AG/ to non-controlling interests
+=G1A.DE|GEA Group AG|EUR|12-31|a_part
+doc g1a25 2026-12-29 https://cdn.gea.com/-/media/investors/annual-report/2025/annual-report-2025-en.pdf?rev=332c57163aed46b19f5915ea2da3b747
+[g1a25 313 2025,2024 h=1 k=1]
+ca|Revenue 7.1
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Earnings before interest and tax (EBIT)
+avant_impot|Profit before tax from continued operations
+impot|Income taxes 7.7
+net|thereof attributable to shareholders of GEA Group AG
+[g1a25 312 2025,2024 h=1 k=1]
+immobilisations|Property, plant and equipment 5.1
+goodwill|Goodwill 5.2
+incorporels|Other intangible assets 5.3
+tresorerie|Cash and cash equivalents 5.8
+actif_ct|Current assets
+actif_total|Total assets
+capitaux_propres|Equity attributable to shareholders of GEA Group AG
+capitaux_totaux|Equity 6.1
+passif_ct|Current liabilities
+[g1a25 315 2025,2024 h=1 k=1]
+flux_exploitation|Cash flow from operating activities
+invest_corporels|Payments to acquire property, plant and equipment, and intangible assets
+dividendes|Dividend payments
+[g1a25 385 2025,2024 h=1 u=1000]
+actions|Weighted average number of shares outstanding (thousand)
+=CON.DE|Continental AG|EUR|12-31|compris
+vide actions|nombre moyen d'actions non relevé (pas dans un tableau)
+doc con25 2026-12-29 https://cdn.continental.com/fileadmin/__imported/sites/corporate/_international/english/hubpages/30_20investors/30_20reports/annual_20reports/downloads/annual-report-2025.pdf
+[con25 222 2025,2024]
+ca|Sales 7
+brut|Gross margin on sales
+cout_ventes|Cost of sales
+exploitation|EBIT
+avant_impot|Earnings before tax from continuing operations
+impot|Income tax expense 12
+net|Net income attributable to the shareholders of the parent
+[con25 224 2025,2024]
+goodwill|Goodwill 13
+incorporels|Other intangible assets 13
+immobilisations|Property, plant and equipment 14, 15
+tresorerie|Cash and cash equivalents 23
+actif_ct|Current assets
+actif_total|Total assets
+[con25 225 2025,2024]
+reserves|Retained earnings
+capitaux_propres|Equity attributable to the shareholders of the parent
+capitaux_totaux|Total equity 25
+dette_lt|Long-term indebtedness 30
+dette_ct|Short-term indebtedness 30
+passif_ct|Current liabilities
+[con25 226 2025,2024]
+amortissements|Depreciation, amortization, impairment and reversal of impairment losses 8, 9, 13, 14, 15
+flux_exploitation|Cash flow from operating activities – continuing operations
+invest_corporels|Capital expenditure on property, plant and equipment, and software 13, 14
+invest_incorporels|Capital expenditure on intangible assets from development projects and miscellaneous 13, 14
+[con25 227 2025,2024]
+dividendes|Dividends paid
