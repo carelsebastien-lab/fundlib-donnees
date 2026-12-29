@@ -329,6 +329,7 @@ INSTANT = {
     'immobilisations': ['ifrs-full:PropertyPlantAndEquipment'],
 }
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
+MINORITAIRES = {'ifrs-full:NoncontrollingInterests', 'ifrs-full:ProfitLossAttributableToNoncontrollingInterests'}
 
 
 def jour(x):
@@ -370,8 +371,10 @@ def resume_du_rapport(brut):
 
 def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
-    faits, unites, autres = {}, {}, {}
+    faits, unites, autres, minoritaires = {}, {}, {}, {}
     for c, periode, u, valeur in resume:
+        if c in MINORITAIRES and u.startswith('iso4217:'):
+            minoritaires.setdefault(c, {})[periode] = float(valeur)
         if u.startswith('iso4217:') and (plus := complements.garder(c)):
             autres.setdefault(plus, {})[periode] = float(valeur)
         cle = c if c in CONCEPTS else dettes_ifrs.garder(c) if '/' not in periode and u.startswith('iso4217:') else None
@@ -382,6 +385,7 @@ def faits_du_resume(resume):
             unites[u[8:]] = unites.get(u[8:], 0) + 1
     if unites:
         faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
+    faits['_minoritaires'] = minoritaires  # vide : le rapport entier a été lu et n'en publie aucun
     if autres:
         faits['_complements'] = autres  # sous une clé à part : ni la date d'exercice ni les règles d'avant ne les voient
     return faits
@@ -468,6 +472,12 @@ def grandeurs(faits, fin, completer=False):
                         res[rang].setdefault(g, v)
                 if g in res[rang]:
                     break
+        # un zéro balisé pour la part du groupe alors que le total ne l'est pas et qu'aucun minoritaire n'est publié (Beazley 2024) : c'est le total
+        r = res[rang]
+        if r.get('capitaux_propres') == 0 and r.get('capitaux_totaux') and '_minoritaires' in faits and not any(
+                v and (de_l_exercice(p, fin_excl) if '/' in p else abs((jour(p) - fin_excl).days) <= 3)
+                for periodes in faits['_minoritaires'].values() for p, v in periodes.items()):
+            r['capitaux_propres'] = r['capitaux_totaux']
         if completer and res[rang]:
             autres = {}
             for c, periodes in faits.get('_complements', {}).items():

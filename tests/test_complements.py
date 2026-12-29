@@ -122,3 +122,19 @@ def test_nombre_d_actions_ajoute_trop_different():
     assert eu.ecarter_actions_douteuses(colonnes, lignes, avant)[0] == ['2022-12-31', None, None]
     lignes[0][1] = 95.0
     assert eu.ecarter_actions_douteuses(colonnes, lignes, avant)[0][1] == 95.0
+
+
+def test_zero_de_la_part_du_groupe_sans_minoritaires():
+    bilan, avant = '2025-01-01T00:00:00', '2024-01-01T00:00:00'
+
+    def cp(groupe, total, minoritaires=()):
+        resume = [[I + 'EquityAttributableToOwnersOfParent', bilan, 'iso4217:GBP', groupe], [I + 'Equity', bilan, 'iso4217:GBP', total]]
+        resume += [[I + 'NoncontrollingInterests', d, 'iso4217:GBP', x] for d, x in minoritaires]
+        return eu.grandeurs(eu.faits_du_resume(resume), date(2024, 12, 31))['N']['capitaux_propres']
+    assert cp(0, 167.0) == 167.0
+    assert cp(0, 167.0, [(bilan, 167.0)]) == 0  # tout est aux minoritaires
+    assert cp(0, 167.0, [(avant, 5.0)]) == 167.0  # des minoritaires d'un autre exercice ne comptent pas
+    assert cp(100.0, 167.0) == 100.0
+    # des faits qui ne viennent pas d'un rapport lu en entier : on ne sait pas s'il y a des minoritaires
+    faits = {I + 'EquityAttributableToOwnersOfParent': {bilan: 0.0}, I + 'Equity': {bilan: 167.0}}
+    assert eu.grandeurs(faits, date(2024, 12, 31))['N']['capitaux_propres'] == 0
