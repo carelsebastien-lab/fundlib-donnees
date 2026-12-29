@@ -104,6 +104,12 @@ ca|Revenue
 bpa|Diluted earnings per share - continuing and discontinued operations
 [sie22 144 2022,2021,2020,2019,2018]
 bpa|Diluted earnings per share - continuing and discontinued operations
+[sie26 41 2026,2025]
+abandon|Income from discontinued operations, net of income taxes
+[sie24 49 2024,2023]
+abandon|Income from discontinued operations, net of income taxes
+[sie22 42 2022,2021]
+abandon|Income (loss) from discontinued operations, net of income taxes
 =BMW.DE|Bayerische Motoren Werke AG|EUR|12-31|compris
 vide net avant 2020|le tableau sur dix ans ne donne que le résultat net total, minoritaires compris
 doc bmw25 2026-12-29 https://www.bmwgroup.com/content/dam/grpw/websites/bmwgroup_com/ir/downloads/en/2026/bericht/BMW-Group-Report-2025-en.pdf
@@ -478,6 +484,10 @@ bpa|Diluted earnings per share (€)
 bpa|Diluted earnings per share (€)
 [basf21 194 2021,2020]
 bpa|Diluted earnings per share (€)
+[basf25 302 2025,2024]
+abandon|Income after taxes from discontinued operations
+[basf21 194 2021,2020]
+abandon|Income after taxes from discontinued operations
 =ALV.DE|Allianz SE|EUR|12-31|a_part
 vide ca|assureur : aucun chiffre publié sous le nom de chiffre d'affaires (« Insurance revenue » laissé de côté)
 vide dette|assureur : pas de dette financière lue
@@ -689,6 +699,7 @@ saut 2025-12-31 capitaux_propres|scission d'Amrize (Amérique du Nord) en juin 2
 # Amrize (scission de juin 2025) : 2024 et 2025 du rapport 2025 l'excluent des ventes, 2021-2023 du tableau sur cinq ans la comprennent
 perimetre Amrize|2024,2025
 melange marge|2024,2025|le résultat net comprend Amrize (1 469 en 2024 ; 12 790 en 2025, gain de scission compris), les ventes non
+# ROE et distribution vides en 2024 et 2025 : l'activité abandonnée pèse 1 470 sur 2 926 puis 12 791 sur 13 179 du résultat net part du groupe, plus de la moitié (règle « abandon »)
 doc hol25 2026-12-29 https://www.holcim.com/sites/holcim/files/docs/27022026-holcim-financial-report-2025.pdf
 [hol25 3 2025,2024 e=1]
 ca|Net sales 3.3
@@ -730,6 +741,8 @@ passif_ct|Current liabilities Million CHF
 capitaux_totaux|Total shareholders' equity Million CHF
 [hol25 40 2025,2024 e=1]
 bpa|Diluted earnings per share in CHF
+[hol25 40 2025,2024 e=1]
+abandon|Net income from discontinued operations attributable to Holcim Ltd shareholders
 =FRA.DE|Fraport AG|EUR|12-31|a_part
 saut 2021-12-31 net|bénéfice 82,8 après la perte de 657,6 de 2020 (trafic passagers effondré en 2020, tableau sur dix ans)
 doc fra25 2026-12-29 https://www.fraport.com/content/dam/fraport-company/documents/investoren/eng/publications/annual-reports/Fraport_Annual_Report_2025.pdf/_jcr_content/renditions/original.media_file.download_attachment.file/Fraport_Annual_Report_2025.pdf
@@ -915,8 +928,11 @@ actions|basic and diluted
 bpa|Basic and diluted
 [dtg24 205 2024,2023]
 bpa|Basic and diluted
+[dtg25 199 2025,2024]
+abandon|thereof from discontinued operations
 =DTE.DE|Deutsche Telekom AG|EUR|12-31|a_part
 melange marge|2023|le résultat part du groupe de 2023 comprend 13 696 de l'activité abandonnée (tours GD), pas les ventes
+# ROE et distribution vides en 2023 : l'activité abandonnée pèse 13 696 sur 17 788 du résultat net part du groupe, plus de la moitié (règle « abandon »)
 doc dte25 2026-12-29 https://corporate-media.telekom.com/adobe/assets/urn:aaid:aem:61d5ecdd-8be5-4026-aef7-780027d2d83f/original/as/DT%2025%20Annual%20Report.data.pdf?attachment=true
 [dte25 230 2025,2024,2023]
 ca|Net revenue 20
@@ -952,6 +968,8 @@ dividendes|Dividends|o=2
 dividendes|Dividends
 [dte25 230 2025,2024,2023]
 bpa|Earnings per share (basic and diluted) €
+[dte25 230 2025,2024,2023]
+abandon|parent (net profit (loss)) millions of €|o=2
 =MTX.DE|MTU Aero Engines AG|EUR|12-31|compris
 # actions diluées : SOMME de deux nombres publiés p. 279, le nombre moyen en circulation et l'effet dilutif de l'obligation convertible
 # (le total n'est pas publié tel quel) ; dividendes : tableau des capitaux propres, sans les minoritaires
@@ -1021,12 +1039,15 @@ dividendes|Dividend payments
 actions|Weighted average number of shares outstanding (thousand)
 [g1a25 313 2025,2024 h=1]
 bpa|Basic and diluted earnings per share 7.9
+[g1a25 313 2025,2024 h=1 k=1]
+abandon|Profit or loss after tax from discontinued operations 7.8
 =CON.DE|Continental AG|EUR|12-31|compris
 saut 2025-12-31 net|perte de 165 après un bénéfice de 1 168 : année de la scission des activités automobiles (activités abandonnées, IFRS 5)
 # nombre émis et moyen de 200 millions, sans effet dilutif (p. 313)
 # Automotive, activité abandonnée : ventes et résultat d'exploitation retraités, résultat net total (-159 en 2024, 280 en 2025 pour elle)
 perimetre Automotive|2024,2025
 melange marge|2024,2025|le résultat net comprend les activités abandonnées (-159 en 2024, 280 en 2025), pas les ventes
+# ROE et distribution vides en 2025 : l'activité abandonnée pèse 280 (total des actionnaires) pour -165 du résultat net part du groupe, plus de la moitié (règle « abandon »)
 doc con25 2026-12-29 https://cdn.continental.com/fileadmin/__imported/sites/corporate/_international/english/hubpages/30_20investors/30_20reports/annual_20reports/downloads/annual-report-2025.pdf
 [con25 222 2025,2024]
 ca|Sales 7
@@ -1061,6 +1082,8 @@ dividendes|Dividends paid
 actions|Weighted average number of shares issued
 [con25 222 2025,2024]
 bpa|Consolidated diluted earnings per share
+[con25 222 2025,2024]
+abandon|Earnings after tax from discontinued operations 6
 =CFR.SW|Compagnie Financière Richemont SA|EUR|03-31|a_part
 saut 2024-03-31 net|bénéfice de 2 362 après 313 : l'exercice 2023 portait la perte de 3 596 des activités abandonnées (YNAP)
 # capitaux propres part du groupe : le total sans libellé écrit juste au-dessus de « Non-controlling interests »
@@ -1069,6 +1092,7 @@ vide passif_ct|le total du passif courant est écrit sans libellé
 perimetre YNAP|2023,2024,2025,2026
 melange marge|2023,2024,2025|le résultat comprend YNAP, abandonnée (-3 596, -1 455, -1 011), pas les ventes
 melange marge_fcf|2023,2024,2025|flux d'exploitation total, YNAP comprise : -227 (2023), -152 (2024), -326 (2025)
+# ROE et distribution vides aux exercices 2023 et 2024 : l'activité abandonnée pèse -3 596 sur 313 puis -1 455 sur 2 362 du résultat net part du groupe, plus de la moitié (règle « abandon »)
 doc cfr26 2026-12-29 https://www.richemont.com/media/ud3bety3/richemont-fy26-annual-report.pdf
 doc cfr24 2026-12-29 https://www.richemont.com/media/ke2kroab/richemont-fy24-annual-report-en.pdf
 [cfr26 85 2026,2025 e=1]
@@ -1142,6 +1166,10 @@ capitaux_propres|Non-controlling interests
 bpa|Diluted
 [cfr24 87 2024,2023]
 bpa|Diluted
+[cfr26 85 2026,2025 e=1]
+abandon|– discontinued operations
+[cfr24 87 2024,2023 e=1]
+abandon|– discontinued operations
 =SOON.SW|Sonova Holding AG|CHF|03-31|a_part
 perimetre Consumer Hearing|2025,2026
 melange marge|2025,2026|le résultat comprend l'activité abandonnée (Consumer Hearing : -17,9 puis -106,5), pas les ventes
@@ -1183,6 +1211,8 @@ exploitation|Operating profit (EBIT)
 actif_total|Total assets
 [soon26 24 2026,2025]
 bpa|Diluted earnings per share (CHF)
+[soon26 24 2026,2025]
+abandon|- From discontinued operations
 =SDZ.SW|Sandoz Group AG|USD|12-31|a_part
 vide dette_lt|la ligne du bilan mêle dettes financières et instruments dérivés
 vide dette_ct|la ligne du bilan mêle dettes financières et instruments dérivés
@@ -1300,6 +1330,7 @@ saut 2025-12-31 net|perte de 645,5 après un bénéfice de 281,6 : année défic
 # PUMA United, abandonnée : la part revenant aux actionnaires de PUMA est d'environ 1,5 million (p. 319), la marge n'en est pas changée
 perimetre PUMA United|2024,2025
 melange marge_fcf|2024,2025|flux d'exploitation total, PUMA United comprise : 80,3 (2024), -11,9 (2025)
+melange fcf_m|2024,2025|le flux de trésorerie libre comprend celui de PUMA United (80,3 et -11,9), les ventes non
 doc pum25 2026-12-29 https://about.puma.com/sites/default/files/financial-report/2025/puma-annual-report-2025-en_1.pdf
 [pum25 233 2025,2024]
 ca|Sales 19, 25
@@ -1371,6 +1402,7 @@ bpa|Diluted earnings per share
 perimetre Vamed|2024,2025
 melange marge|2024,2025|le résultat part du groupe comprend l'activité abandonnée (-657 en 2024, -272 en 2025), pas les ventes
 melange marge_fcf|2024,2025|flux d'exploitation total, activités abandonnées comprises : -27 (2024), -32 (2025)
+# ROE et distribution vides en 2024 : l'activité abandonnée pèse -657 sur 471 du résultat net part du groupe, plus de la moitié (règle « abandon »)
 doc fre25 2026-12-29 https://www.fresenius.com/sites/default/files/2026-03/fresenius_annual_report_2025_0.pdf
 [fre25 329 2025,2024,-2024]
 ca|Revenue 4
@@ -1409,3 +1441,5 @@ actif_total|Total assets
 capitaux_totaux|Shareholders’ equity1
 [fre25 329 2025,2024,-2024]
 bpa|Earnings per share in € (basic and diluted)
+[fre25 329 2025,2024,-2024]
+abandon|to shareholders of Fresenius SE & Co. KGaA

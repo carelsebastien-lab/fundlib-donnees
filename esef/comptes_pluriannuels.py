@@ -106,10 +106,30 @@ def ecarter_les_melanges(societe, colonnes, lignes_publiees):
     return lignes_publiees
 
 
+PART_ABANDONNEE = 0.5
+
+
+def ecarter_quand_l_abandon_domine(societe, colonnes, lignes_publiees):
+    """Quand la part du groupe dans le résultat des activités abandonnées (case « abandon ») dépasse la moitié du résultat net, en valeur
+    absolue, ce résultat ne dit plus rien de l'activité qui reste : ni rentabilité des capitaux propres ni part distribuée. Les scores et les
+    moyennes publiés ne dérivent ni de l'une ni de l'autre."""
+    rang = {c: i for i, c in enumerate(colonnes)}
+    for ligne in lignes_publiees:
+        cases = societe['exercices'].get(ligne[0], {})
+        if 'abandon' not in cases or 'net' not in cases:
+            continue
+        if abs(montant('abandon', cases['abandon'])) > PART_ABANDONNEE * abs(montant('net', cases['net'])):
+            for c in ('roe', 'distribution'):
+                if c in rang:
+                    ligne[rang[c]] = None
+    return lignes_publiees
+
+
 def lignes(societe, colonnes):
     """(les six derniers exercices en colonnes publiées, les plus anciens [{fin, ca_m, net_m, devise}])."""
     lus = exercices(societe)
     toutes = ecarter_les_melanges(societe, colonnes, ecarter(colonnes, europe.lignes_societe(lus)))
+    toutes = ecarter_quand_l_abandon_domine(societe, colonnes, toutes)
     par_fin = dict(lus)
     i = {c: colonnes.index(c) for c in ('dette', 'incorporels_m')}
     for ligne in toutes:

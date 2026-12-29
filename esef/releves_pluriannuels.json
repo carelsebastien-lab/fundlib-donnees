@@ -388,6 +388,17 @@
 2019,
 2018
 ]
+},
+"abandon":{
+"doc":"sie22",
+"page":42,
+"libelle":"Income (loss) from discontinued operations, net of income taxes",
+"texte":"1,062",
+"rang":1,
+"annees":[
+2022,
+2021
+]
 }
 },
 "2022-09-30":{
@@ -681,6 +692,17 @@
 2023,
 2022
 ]
+},
+"abandon":{
+"doc":"sie22",
+"page":42,
+"libelle":"Income (loss) from discontinued operations, net of income taxes",
+"texte":"(21)",
+"rang":0,
+"annees":[
+2022,
+2021
+]
 }
 },
 "2023-09-30":{
@@ -971,6 +993,17 @@
 2024,
 2023,
 2022
+]
+},
+"abandon":{
+"doc":"sie24",
+"page":49,
+"libelle":"Income from discontinued operations, net of income taxes",
+"texte":"3",
+"rang":1,
+"annees":[
+2024,
+2023
 ]
 }
 },
@@ -1263,6 +1296,17 @@
 2023,
 2022
 ]
+},
+"abandon":{
+"doc":"sie24",
+"page":49,
+"libelle":"Income from discontinued operations, net of income taxes",
+"texte":"85",
+"rang":0,
+"annees":[
+2024,
+2023
+]
 }
 },
 "2025-09-30":{
@@ -1544,6 +1588,17 @@
 2023,
 2022
 ]
+},
+"abandon":{
+"doc":"sie26",
+"page":41,
+"libelle":"Income from discontinued operations, net of income taxes",
+"texte":"2,059",
+"rang":1,
+"annees":[
+2026,
+2025
+]
 }
 },
 "2026-09-30":{
@@ -1824,6 +1879,17 @@
 2024,
 2023,
 2022
+]
+},
+"abandon":{
+"doc":"sie26",
+"page":41,
+"libelle":"Income from discontinued operations, net of income taxes",
+"texte":"74",
+"rang":0,
+"annees":[
+2026,
+2025
 ]
 }
 }
@@ -9025,6 +9091,17 @@
 2021,
 2020
 ]
+},
+"abandon":{
+"doc":"basf21",
+"page":194,
+"libelle":"Income after taxes from discontinued operations",
+"texte":"396",
+"rang":1,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2021-12-31":{
@@ -9295,6 +9372,17 @@
 "page":194,
 "libelle":"Diluted earnings per share (€)",
 "texte":"6.00",
+"rang":0,
+"annees":[
+2021,
+2020
+]
+},
+"abandon":{
+"doc":"basf21",
+"page":194,
+"libelle":"Income after taxes from discontinued operations",
+"texte":"−36",
 "rang":0,
 "annees":[
 2021,
@@ -10101,6 +10189,17 @@
 2025,
 2024
 ]
+},
+"abandon":{
+"doc":"basf25",
+"page":302,
+"libelle":"Income after taxes from discontinued operations",
+"texte":"165",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -10363,6 +10462,17 @@
 "page":302,
 "libelle":"Diluted earnings per share (€)",
 "texte":"1.81",
+"rang":0,
+"annees":[
+2025,
+2024
+]
+},
+"abandon":{
+"doc":"basf25",
+"page":302,
+"libelle":"Income after taxes from discontinued operations",
+"texte":"185",
 "rang":0,
 "annees":[
 2025,
@@ -16494,6 +16604,18 @@
 2024
 ],
 "espace":true
+},
+"abandon":{
+"doc":"hol25",
+"page":40,
+"libelle":"Net income from discontinued operations attributable to Holcim Ltd shareholders",
+"texte":"1 470",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"espace":true
 }
 },
 "2025-12-31":{
@@ -16790,6 +16912,18 @@
 "page":40,
 "libelle":"Diluted earnings per share in CHF",
 "texte":"23.79",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"espace":true
+},
+"abandon":{
+"doc":"hol25",
+"page":40,
+"libelle":"Net income from discontinued operations attributable to Holcim Ltd shareholders",
+"texte":"12 791",
 "rang":0,
 "annees":[
 2025,
@@ -22389,6 +22523,17 @@
 2025,
 2024
 ]
+},
+"abandon":{
+"doc":"dtg25",
+"page":199,
+"libelle":"thereof from discontinued operations",
+"texte":"141",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -22679,6 +22824,17 @@
 "page":199,
 "libelle":"Basic and diluted",
 "texte":"2.56",
+"rang":0,
+"annees":[
+2025,
+2024
+]
+},
+"abandon":{
+"doc":"dtg25",
+"page":199,
+"libelle":"thereof from discontinued operations",
+"texte":"178",
 "rang":0,
 "annees":[
 2025,
@@ -23213,6 +23369,18 @@
 2024,
 2023
 ]
+},
+"abandon":{
+"doc":"dte25",
+"page":230,
+"libelle":"parent (net profit (loss)) millions of €",
+"texte":"13,696",
+"rang":2,
+"annees":[
+2025,
+2024,
+2023
+]
 }
 },
 "2024-12-31":{
@@ -23502,6 +23670,18 @@
 2024,
 2023
 ]
+},
+"abandon":{
+"doc":"dte25",
+"page":230,
+"libelle":"parent (net profit (loss)) millions of €",
+"texte":"0",
+"rang":1,
+"annees":[
+2025,
+2024,
+2023
+]
 }
 },
 "2025-12-31":{
@@ -23785,6 +23965,18 @@
 "page":230,
 "libelle":"Earnings per share (basic and diluted) €",
 "texte":"1.97",
+"rang":0,
+"annees":[
+2025,
+2024,
+2023
+]
+},
+"abandon":{
+"doc":"dte25",
+"page":230,
+"libelle":"parent (net profit (loss)) millions of €",
+"texte":"0",
 "rang":0,
 "annees":[
 2025,
@@ -24693,6 +24885,19 @@
 2024
 ],
 "deux_colonnes":true
+},
+"abandon":{
+"doc":"g1a25",
+"page":313,
+"libelle":"Profit or loss after tax from discontinued operations 7.8",
+"texte":"-13,119",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true,
+"milliers":true
 }
 },
 "2025-12-31":{
@@ -24967,6 +25172,19 @@
 2024
 ],
 "deux_colonnes":true
+},
+"abandon":{
+"doc":"g1a25",
+"page":313,
+"libelle":"Profit or loss after tax from discontinued operations 7.8",
+"texte":"4,139",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true,
+"milliers":true
 }
 }
 },
@@ -25285,6 +25503,17 @@
 2025,
 2024
 ]
+},
+"abandon":{
+"doc":"con25",
+"page":222,
+"libelle":"Earnings after tax from discontinued operations 6",
+"texte":"–159",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -25570,6 +25799,17 @@
 "page":222,
 "libelle":"Consolidated diluted earnings per share",
 "texte":"–0.83",
+"rang":0,
+"annees":[
+2025,
+2024
+]
+},
+"abandon":{
+"doc":"con25",
+"page":222,
+"libelle":"Earnings after tax from discontinued operations 6",
+"texte":"280",
 "rang":0,
 "annees":[
 2025,
@@ -25931,6 +26171,18 @@
 2024,
 2023
 ]
+},
+"abandon":{
+"doc":"cfr24",
+"page":87,
+"libelle":"– discontinued operations",
+"texte":"(3 596)",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"espace":true
 }
 },
 "2024-03-31":{
@@ -26245,6 +26497,18 @@
 2024,
 2023
 ]
+},
+"abandon":{
+"doc":"cfr24",
+"page":87,
+"libelle":"– discontinued operations",
+"texte":"(1 455)",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"espace":true
 }
 },
 "2025-03-31":{
@@ -26559,6 +26823,18 @@
 2026,
 2025
 ]
+},
+"abandon":{
+"doc":"cfr26",
+"page":85,
+"libelle":"– discontinued operations",
+"texte":"(1 011)",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"espace":true
 }
 },
 "2026-03-31":{
@@ -26873,6 +27149,18 @@
 2026,
 2025
 ]
+},
+"abandon":{
+"doc":"cfr26",
+"page":85,
+"libelle":"– discontinued operations",
+"texte":"20",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"espace":true
 }
 }
 },
@@ -27509,6 +27797,17 @@
 2026,
 2025
 ]
+},
+"abandon":{
+"doc":"soon26",
+"page":24,
+"libelle":"- From discontinued operations",
+"texte":"(17.9)",
+"rang":1,
+"annees":[
+2026,
+2025
+]
 }
 },
 "2026-03-31":{
@@ -27793,6 +28092,17 @@
 "page":24,
 "libelle":"Diluted earnings per share (CHF)",
 "texte":"7.22",
+"rang":0,
+"annees":[
+2026,
+2025
+]
+},
+"abandon":{
+"doc":"soon26",
+"page":24,
+"libelle":"- From discontinued operations",
+"texte":"(106.5)",
 "rang":0,
 "annees":[
 2026,
@@ -31312,6 +31622,10 @@
 "marge_fcf":{
 "2024":"flux d'exploitation total, PUMA United comprise : 80,3 (2024), -11,9 (2025)",
 "2025":"flux d'exploitation total, PUMA United comprise : 80,3 (2024), -11,9 (2025)"
+},
+"fcf_m":{
+"2024":"le flux de trésorerie libre comprend celui de PUMA United (80,3 et -11,9), les ventes non",
+"2025":"le flux de trésorerie libre comprend celui de PUMA United (80,3 et -11,9), les ventes non"
 }
 },
 "bpa":{}
@@ -32409,6 +32723,18 @@
 2024,
 2024
 ]
+},
+"abandon":{
+"doc":"fre25",
+"page":329,
+"libelle":"to shareholders of Fresenius SE & Co. KGaA",
+"texte":"-657",
+"rang":1,
+"annees":[
+2025,
+2024,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -32741,6 +33067,18 @@
 "page":329,
 "libelle":"Earnings per share in € (basic and diluted)",
 "texte":"2.24",
+"rang":0,
+"annees":[
+2025,
+2024,
+2024
+]
+},
+"abandon":{
+"doc":"fre25",
+"page":329,
+"libelle":"to shareholders of Fresenius SE & Co. KGaA",
+"texte":"-272",
 "rang":0,
 "annees":[
 2025,

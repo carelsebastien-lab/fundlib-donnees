@@ -218,3 +218,39 @@ def test_preuve_5_sur_les_releves():
         societes = json.load(f)['societes']
     for s, x in societes.items():
         assert not v.preuve_5(x)[2], (s, v.preuve_5(x)[2])
+
+
+def test_ni_roe_ni_distribution_quand_l_abandon_domine():
+    colonnes = ['fin_exercice', 'roe', 'distribution', 'roic']
+    for abandon, vide in (('51', True), ('(51)', True), ('50', False)):
+        societe = {'exercices': {'2025-12-31': cases(net='100', abandon=abandon)}}
+        ligne = pluri.ecarter_quand_l_abandon_domine(societe, colonnes, [['2025-12-31', 1.0, 1.0, 1.0]])[0]
+        assert (ligne[1:] == [None, None, 1.0]) is vide, abandon
+
+
+def test_les_cas_publies_ou_l_abandon_domine():
+    """Chaque marge écartée pour une activité abandonnée a son montant relevé ; là où il dépasse la moitié du résultat, ROE et distribution
+    sont vides dans le fichier publié."""
+    with open(v.RELEVES, encoding='utf-8') as f:
+        societes = json.load(f)['societes']
+    with open(os.path.join(RACINE, 'comptes-europe.json'), encoding='utf-8') as f:
+        publie = json.load(f)
+    domines = set()
+    for s, x in societes.items():
+        for an in x['melanges'].get('marge', {}):
+            assert any('abandon' in e for fin, e in x['exercices'].items() if fin[:4] == an), (s, an)
+        lignes = {l[0]: dict(zip(publie['colonnes'], l)) for l in publie['societes'][s]['exercices']}
+        for fin, e in x['exercices'].items():
+            if 'abandon' in e and fin in lignes and abs(pluri.montant('abandon', e['abandon'])) > 0.5 * abs(pluri.montant('net', e['net'])):
+                domines.add((s, fin[:4]))
+                assert lignes[fin]['roe'] is None and lignes[fin]['distribution'] is None, (s, fin)
+    assert domines == {('HOLN.SW', '2024'), ('HOLN.SW', '2025'), ('DTE.DE', '2023'), ('FRE.DE', '2024'), ('CON.DE', '2025'),
+                       ('CFR.SW', '2023'), ('CFR.SW', '2024')}
+
+
+def test_puma_sans_flux_libre_mele():
+    with open(os.path.join(RACINE, 'comptes-europe.json'), encoding='utf-8') as f:
+        publie = json.load(f)
+    for l in publie['societes']['PUM.DE']['exercices']:
+        x = dict(zip(publie['colonnes'], l))
+        assert x['fcf_m'] is None and x['marge_fcf'] is None
