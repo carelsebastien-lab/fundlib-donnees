@@ -187,7 +187,10 @@ def montant(x):
 
 # --- garde-fou -----------------------------------------------------------------------------------------------------------
 
-PERTE_TOLEREE = 0.02
+PERTE_TOLEREE = 0.02      # pour les seules fiches de second niveau ; ailleurs, aucune valeur ne disparaît
+# ce que le programme retire exprès : ni repris de la veille, ni compté comme une perte
+RETRAITS = {('IS', 'totaux.dette'): 'creux anormal fin 2024 dans le jeu de l’OCDE (1 989 215 millions de couronnes, entre 2 919 084 au trimestre d’avant '
+                                    'et 2 378 573 au trimestre d’après) : la série entière n’est pas publiée'}
 PARTS_FINES = {'retraites', 'aides', 'dette', 'revenu', 'societes', 'tva', 'production', 'consommation', 'cotisations', 'patrimoine'}
 CHAMPS_TOTAUX = ('depenses', 'recettes', 'habitants', 'pib', 'dette')
 
@@ -213,14 +216,59 @@ def valeurs_publiees(budgets, fiches):
     return res
 
 
+def reprendre(avant, apres):
+    """Une valeur publiée la veille et absente aujourd'hui est gardée telle quelle dans `apres`, et notée dans `apres['gardees']`. Rien n'est repris d'un
+    pays qui change de source ou de monnaie, ni d'une liste de parts qui change : le garde-fou refuse alors."""
+    gardees = {}
+
+    def noter(champ, qui, annee):
+        gardees.setdefault(champ, {}).setdefault(qui, []).append(annee)
+    for code, a in avant['pays'].items():
+        b = apres['pays'].get(code)
+        if not b or (a.get('source'), a.get('monnaie')) != (b.get('source'), b.get('monnaie')):
+            continue
+        totaux = b.setdefault('totaux', {})
+        for axe in ('depenses', 'recettes'):
+            x, y = a.get(axe), b.get(axe)
+            if x and y and x['parts'] == y['parts']:
+                for an in sorted(set(x['annees']) - set(y['annees'])):
+                    y['annees'][an] = x['annees'][an]
+                    if axe in a.get('totaux', {}).get(an, {}):      # les parts gardées vont avec leur total
+                        totaux.setdefault(an, {})[axe] = a['totaux'][an][axe]
+                    noter(f'parts des {axe}', code, an)
+                y['annees'] = dict(sorted(y['annees'].items()))
+        for an, t in a.get('totaux', {}).items():
+            for champ, v in t.items():
+                if champ not in totaux.get(an, {}) and (code, f'totaux.{champ}') not in RETRAITS:
+                    totaux.setdefault(an, {})[champ] = v
+                    noter(f'totaux.{champ}', code, an)
+                    if champ == 'dette' and 'detteSource' in a:
+                        b['detteSource'] = a['detteSource']
+        b['totaux'] = dict(sorted(totaux.items()))
+    monnaies = {p.get('monnaie') for p in apres['pays'].values()}
+    for champ, utiles in (('change', monnaies), ('changeAvantEuro', set(apres['pays']))):
+        for qui, x in avant.get(champ, {}).items():
+            y = apres.get(champ, {}).get(qui, {})
+            perdues = sorted(set(x) - set(y)) if qui in utiles else []
+            if perdues:
+                apres.setdefault(champ, {})[qui] = dict(sorted({**y, **{an: x[an] for an in perdues}}.items()))
+                for an in perdues:
+                    noter(champ, qui, an)
+    if gardees:
+        apres['gardees'] = gardees
+    return apres
+
+
 def perte(avant, apres, fiches_avant=None, fiches_apres=None):
-    """Contrôle 5 : la raison de ne rien écrire, ou None. Une source vide ou coupée ne retire rien de ce que la veille avait."""
+    """Contrôle 5 : la raison de ne rien écrire, ou None. Se lit après `reprendre` : il ne reste que ce qui n'a pas pu être gardé."""
     raisons = []
     partis = sorted(set(avant['pays']) - set(apres['pays']))
     if partis:
         raisons.append(f"pays qui disparaissent : {', '.join(partis)}")
     for code in sorted(set(avant['pays']) & set(apres['pays'])):
         a, b = avant['pays'][code], apres['pays'][code]
+        if a.get('monnaie') != b.get('monnaie'):
+            raisons.append(f"{code} : la monnaie passe de {a.get('monnaie')} à {b.get('monnaie')}")
         if a.get('source') != b.get('source'):
             raisons.append(f"{code} : la source passe de {a.get('source')} à {b.get('source')}")
         for axe in ('depenses', 'recettes'):
@@ -230,13 +278,16 @@ def perte(avant, apres, fiches_avant=None, fiches_apres=None):
     vieux, neuf = valeurs_publiees(avant, fiches_avant or {}), valeurs_publiees(apres, fiches_apres or {})
     for champ, par_qui in vieux.items():
         nouveau = neuf.get(champ, {})
+        par_qui = {q: x for q, x in par_qui.items() if (q, champ) not in RETRAITS}
+        if champ == 'change':                                     # une monnaie que plus aucun pays n'a : son change n'a plus d'objet
+            par_qui = {q: x for q, x in par_qui.items() if q in {p.get('monnaie') for p in apres['pays'].values()}}
         total = sum(len(x) for x in par_qui.values())
         perdu = sum(len(x - nouveau.get(q, set())) for q, x in par_qui.items())
         vides = sorted(q for q in par_qui if not nouveau.get(q))
         if vides:
             raisons.append(f"{champ} : plus rien pour {', '.join(vides[:10])}")
-        if perdu > PERTE_TOLEREE * total:
-            raisons.append(f'{champ} : {perdu} valeurs disparaissent sur {total} (plus de 2 %)')
+        if perdu > (PERTE_TOLEREE * total if champ == 'fiches' else 0):
+            raisons.append(f'{champ} : {perdu} valeurs disparaissent sur {total}')
     return ' ; '.join(raisons) or None
 
 

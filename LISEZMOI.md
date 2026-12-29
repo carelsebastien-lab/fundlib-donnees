@@ -211,9 +211,10 @@ Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que de
 ## Les budgets des pays et les prix des matières premières
 
 Écrits par `economie/construire_economie.py`, chaque mercredi (`.github/workflows/economie.yml`). Rien n'est estimé, prolongé ni prévu : une année qui ne passe pas les
-contrôles est absente, et le journal du robot dit pourquoi. Une source vide ou coupée ne retire rien : rien n'est écrit si un pays disparaît ou change de source, si la
-liste des parts d'un pays s'appauvrit, si un champ (parts, dépenses, recettes, habitants, PIB, dette, change, fiches) perd plus de 2 % de ses valeurs ou tout ce qu'il
-avait pour un pays, ou si une série de prix raccourcit. À la main, après lecture des raisons : `--accepter-moins`.
+contrôles est absente, et le journal du robot dit pourquoi. Une source vide ou coupée ne retire rien : une année de dépenses ou de recettes, un total (dépenses, recettes, habitants, PIB, dette) ou un taux de change publié la
+veille et absent aujourd'hui est gardé tel quel, noté dans la clé `gardees` du fichier, dit dans la sortie du robot et par le contrôle quotidien. Rien n'est écrit du
+tout si un pays disparaît, change de source ou de monnaie, si sa liste de parts s'appauvrit ou change en perdant des années, si les fiches de second niveau perdent plus
+de 2 % de leurs valeurs, ou si une série de prix raccourcit. À la main, après lecture des raisons : `--accepter-moins` (rien n'est alors repris).
 
 - `budgets.json` : les dépenses et les recettes de l'ensemble des administrations publiques (État, collectivités, sécurité sociale), depuis 1995, en millions de la
   monnaie du pays. Sources : Eurostat (Union européenne, zone euro `EA`, `EU`, Islande, Norvège, Suisse ; réutilisation autorisée avec mention de la source) et, pour
@@ -228,9 +229,10 @@ avait pour un pays, ou si une série de prix raccourcit. À la main, après lect
     en capital), `autres` (le total moins ce qui précède : ventes, revenus de la propriété, transferts).
   - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. `totaux.depenses` vient des comptes ; la somme des parts, lues par fonction, peut s'en écarter
     de 1,5 % au plus. La dette est la dette publique observée au sens de Maastricht (Eurostat `gov_10dd_edpt1` ; pour l'OCDE, statistiques de la dette du secteur
-    public, `DF_PSD_D1D4`, mesure `GD`, quatrième trimestre). La Suisse, la Norvège et l'Islande ne sont pas dans la dette d'Eurostat : la leur vient de
-    ce même jeu de l'OCDE, même mesure (clé `detteSource` du pays). Elle manque quand la source ne la publie pas (Israël, Chili, Colombie, Costa Rica) : aucune
-    estimation ne la remplace.
+    public, `DF_PSD_D1D4`, mesure `GD`, quatrième trimestre). La Suisse et la Norvège ne sont pas dans la dette d'Eurostat : la leur vient de
+    ce même jeu de l'OCDE, même mesure (clé `detteSource` du pays). La dette de l'Islande n'est pas publiée : le même jeu montre un creux anormal fin 2024
+    (1 989 215 millions de couronnes, entre 2 919 084 au trimestre d'avant et 2 378 573 au trimestre d'après), la série entière est retirée. Elle manque aussi quand
+    la source ne la publie pas (Israël, Chili, Colombie, Costa Rica) : aucune estimation ne la remplace.
   - `change` : combien d'unités de chaque monnaie autre que l'euro pour un euro, moyenne de l'année (Eurostat, `ert_bil_eur_a`) ; une année absente reste absente (shekel avant 2000, won avant 1998 : pas de cours, donc pas de comparaison).
     Les pays de la zone euro d'aujourd'hui sont en euros pour toutes les années : c'est la série en monnaie nationale d'Eurostat (`MIO_NAC`), qui convertit tout le
     passé au taux fixé à l'entrée dans l'euro, et qui ne saute donc pas à cette date (Croatie 2023, Bulgarie 2026…). Ces euros-là ne sont pas ceux de l'époque : pour

@@ -31,12 +31,12 @@ MONNAIES = {'BG': 'BGN', 'CH': 'CHF', 'CZ': 'CZK', 'DK': 'DKK', 'HU': 'HUF', 'IS
 ISO = dict(x.split(':') for x in ('AUS:AU AUT:AT BEL:BE BGR:BG CAN:CA CHE:CH CHL:CL COL:CO CRI:CR CZE:CZ DEU:DE DNK:DK ESP:ES EST:EE FIN:FI FRA:FR '
                                   'GBR:GB GRC:GR HRV:HR HUN:HU IRL:IE ISL:IS ISR:IL ITA:IT JPN:JP KOR:KR LTU:LT LUX:LU LVA:LV MEX:MX NLD:NL NOR:NO '
                                   'NZL:NZ POL:PL PRT:PT ROU:RO SVK:SK SVN:SI SWE:SE TUR:TR USA:US CYP:CY MLT:MT').split())
-SANS_DETTE_EUROSTAT = ['CH', 'IS', 'NO']     # leur dette vient de l'OCDE, même mesure (Maastricht, observée)
+SANS_DETTE_EUROSTAT = ['CH', 'NO']     # leur dette vient de l'OCDE, même mesure (Maastricht, observée). Pas l'Islande : voir regles.RETRAITS
 TEMOINS = ['FR', 'DE', 'IT', 'ES', 'NL']          # la contre-épreuve : les mêmes pays lus chez Eurostat et à l'OCDE
 MATIERES = {'BRENT': 'Crude oil, Brent', 'GAZ': 'Natural gas, Europe', 'OR': 'Gold', 'ARGENT': 'Silver', 'CUIVRE': 'Copper', 'BLE': 'Wheat, US HRW',
             'CAFE': 'Coffee, Arabica'}
 NOMS_SOURCES = {'eurostat': {'nom': 'Eurostat', 'detail': 'Dépenses des administrations publiques par fonction, comptes et dette'},
-                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux et dette du secteur public, administrations publiques (CC BY 4.0) ; dette de la Suisse, de l’Islande et de la Norvège'}}
+                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux des administrations publiques et dette du secteur public', 'licence': 'CC BY 4.0'}}
 
 
 def pays_vide():
@@ -264,7 +264,7 @@ def details(code, entree, fonctions):
 
 
 def completer_la_dette(europe, ailleurs):
-    """La Suisse, l'Islande et la Norvège ne sont pas dans la dette d'Eurostat : celle de l'OCDE, dans la même monnaie, ou rien."""
+    """La Suisse et la Norvège ne sont pas dans la dette d'Eurostat : celle de l'OCDE, dans la même monnaie, ou rien."""
     for c in SANS_DETTE_EUROSTAT:
         e, o = europe.get(c), ailleurs.get(c)
         if e and o and not e['dette'] and o['dette'] and e['monnaie'] == o['monnaie']:
@@ -408,6 +408,11 @@ def publier(racine, budgets, fiches, prix_mois, accepter_moins=False):
     avant, avant_prix = lire(chemins['budgets.json']), lire(chemins['matieres.json'])
     dossier = chemins['budgets-details']
     anciennes = {n[:-5]: lire(os.path.join(dossier, n)) for n in os.listdir(dossier) if n.endswith('.json')} if os.path.isdir(dossier) else {}
+    if avant and not accepter_moins:
+        regles.reprendre(avant, budgets)      # rien de publié la veille ne disparaît : gardé tel quel, et signalé
+        for champ, par_qui in budgets.get('gardees', {}).items():
+            for qui, annees in par_qui.items():
+                print(f"Gardé de la veille, la source ne le donne plus : {champ}, {qui}, {', '.join(annees)}")
     raison = ' ; '.join(x for x in (avant and regles.perte(avant, budgets, anciennes, fiches),
                                     avant_prix and regles.perte_matieres(avant_prix, prix_mois)) if x)
     if raison:
@@ -430,6 +435,8 @@ def main():
     budgets, fiches = construire(aujourdhui, journal)
     prix_mois = matieres(aujourdhui)
     print(f"{len(budgets['pays'])} pays, {len(journal['ecartees'])} années écartées, {len(journal['sauts'])} sauts signalés")
+    for (code, champ), raison in regles.RETRAITS.items():
+        print(f'Retiré exprès : {code}, {champ} : {raison}')
     for k in ('sans', 'detail', 'ecartees', 'remarques', 'sauts', 'contre_epreuve'):
         for x in journal[k]:
             print(k, x)

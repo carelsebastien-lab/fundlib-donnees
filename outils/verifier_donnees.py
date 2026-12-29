@@ -157,7 +157,8 @@ def lire_json(nom):
 def points_budgets(aujourdhui):
     """budgets.json et les fiches de budgets-details/ : la forme, le nombre de pays, la dernière année des trois pays témoins."""
     try:
-        pays = lire_json('budgets.json')['pays']
+        budgets = lire_json('budgets.json')
+        pays = budgets['pays']
         for code, p in pays.items():
             for axe in ('depenses', 'recettes'):
                 if axe in p or axe == 'depenses':
@@ -167,6 +168,9 @@ def points_budgets(aujourdhui):
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         return [f'`budgets.json` : absent, illisible ou d’une autre forme ({e})']
     points = []
+    for champ, par_qui in budgets.get('gardees', {}).items():
+        n = sum(len(x) for x in par_qui.values())
+        points.append(f'`budgets.json` : {champ}, {n} valeur(s) gardée(s) d’un passage précédent, la source ne les donne plus ({", ".join(sorted(par_qui)[:10])})')
     if len(pays) < PAYS_ECONOMIE:
         points.append(f'`budgets.json` : {len(pays)} pays (au moins {PAYS_ECONOMIE} attendus)')
     for code in ('FR', 'DE', 'US'):       # l'année d'avant paraît dans l'année : trois ans de retard au plus

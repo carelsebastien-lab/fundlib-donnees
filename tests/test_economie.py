@@ -122,7 +122,7 @@ def test_un_detail_a_zero_n_est_pas_publie():
 
 def budget(annees=30, source='eurostat', parts=('retraites', 'sante'), champs=('depenses', 'habitants', 'pib', 'dette'), codes=('FR', 'DE', 'IT')):
     ans = [str(2025 - i) for i in range(annees)]
-    un = {'source': source, 'depenses': {'parts': list(parts), 'annees': {a: [1, 1] for a in ans}},
+    un = {'source': source, 'monnaie': 'USD', 'depenses': {'parts': list(parts), 'annees': {a: [1, 1] for a in ans}},
           'totaux': {a: {k: 1 for k in champs} for a in ans}}
     return {'pays': {c: json.loads(json.dumps(un)) for c in codes}, 'change': {'USD': {a: 1 for a in ans}}}
 
@@ -132,14 +132,16 @@ def test_controle_5_ne_jamais_publier_moins():
     assert r.perte(a, a) is None and r.perte(a, budget(31)) is None
     assert 'DE' in r.perte(a, budget(codes=('FR', 'IT', 'US')))                     # autant de pays, mais pas les mêmes
     assert 'totaux.dette' in r.perte(a, budget(champs=('depenses', 'habitants', 'pib')))
-    assert 'parts des depenses' in r.perte(a, budget(29))                           # 3 sur 90 : plus de 2 %
+    assert 'parts des depenses' in r.perte(a, budget(29))
     assert 'change' in r.perte(a, {**budget(), 'change': {}})
     assert "s'appauvrit" in r.perte(a, budget(parts=('social', 'sante')))
     assert r.perte(budget(parts=('social', 'sante')), a) is None                    # s'enrichir est permis
     assert 'source' in r.perte(a, budget(source='ocde'))
     b = budget()
-    del b['pays']['FR']['totaux']['1996']['pib']                                    # une valeur sur 90 : sous 2 %
-    assert r.perte(a, b) is None
+    del b['pays']['FR']['totaux']['1996']['pib']
+    assert 'totaux.pib : 1 valeurs' in r.perte(a, b)                                # une seule suffit
+    b['change']['USD'].pop('1996')
+    assert 'change : 1 valeurs' in r.perte(a, b)
     for t in b['pays']['FR']['totaux'].values():
         t.pop('habitants', None)
     assert 'totaux.habitants : plus rien pour FR' in r.perte(a, b)
@@ -150,15 +152,40 @@ def test_controle_5_ne_jamais_publier_moins():
     assert r.perte_matieres(prix, {'BRENT': {'valeurs': [1, 2, 3]}}) is None and r.perte_matieres(prix, {'BRENT': {'valeurs': [1, None]}})
 
 
-def test_le_garde_fou_n_ecrit_rien_sauf_a_la_main(tmp_path):
+def test_une_valeur_retiree_par_la_source_est_gardee_et_signalee():
+    a, b = budget(), budget(29)                                                     # 1996 manque : parts, totaux et change
+    del b['pays']['FR']['totaux']['2025']['pib']
+    b['pays']['FR']['totaux']['2025']['dette'] = 7                                  # une révision, elle, passe
+    r.reprendre(a, b)
+    fr = b['pays']['FR']
+    assert fr['totaux']['2025'] == {'depenses': 1, 'habitants': 1, 'pib': 1, 'dette': 7}
+    assert list(fr['totaux']) == sorted(a['pays']['FR']['totaux']) and list(fr['depenses']['annees'])[0] == '1996'
+    assert sorted(b['gardees']['totaux.pib']['FR']) == ['1996', '2025']
+    assert b['gardees']['change'] == {'USD': ['1996']} and r.perte(a, b) is None
+    assert 'gardees' not in r.reprendre(a, budget())                                # la source le redonne : plus rien à signaler
+    c_ = budget(29, parts=('social', 'sante'))                                      # une autre liste de parts : rien à reprendre, on refuse
+    assert 'parts des depenses' in r.perte(a, r.reprendre(a, c_))
+
+
+def test_la_dette_de_l_islande_est_retiree_sans_etre_reprise():
+    a, b = budget(codes=('IS',)), budget(codes=('IS',), champs=('depenses', 'habitants', 'pib'))
+    assert r.perte(a, r.reprendre(a, b)) is None and 'gardees' not in b
+    assert not any('dette' in t for t in b['pays']['IS']['totaux'].values())
+
+
+def test_le_garde_fou_n_ecrit_rien_sauf_a_la_main(tmp_path, capsys):
     c.publier(str(tmp_path), {**budget(), 'preparLe': '2026-01-01'}, {}, {})
     avant = (tmp_path / 'budgets.json').read_text()
-    ampute = {**budget(champs=('depenses',)), 'preparLe': '2026-01-08'}
-    with pytest.raises(SystemExit, match='Garde-fou'):
-        c.publier(str(tmp_path), ampute, {}, {})
+    with pytest.raises(SystemExit, match='Garde-fou'):                              # un pays disparaît
+        c.publier(str(tmp_path), {**budget(codes=('FR', 'DE')), 'preparLe': '2026-01-08'}, {}, {})
     assert (tmp_path / 'budgets.json').read_text() == avant
-    c.publier(str(tmp_path), ampute, {}, {}, accepter_moins=True)
-    assert (tmp_path / 'budgets.json').read_text() != avant
+    ampute = lambda: {**budget(champs=('depenses',)), 'preparLe': '2026-01-08'}
+    c.publier(str(tmp_path), ampute(), {}, {})                                      # des valeurs manquent : gardées, et dites
+    ecrit = json.loads((tmp_path / 'budgets.json').read_text())
+    assert ecrit['pays']['FR']['totaux']['2025']['pib'] == 1 and 'totaux.pib' in ecrit['gardees']
+    assert 'Gardé de la veille' in capsys.readouterr().out
+    c.publier(str(tmp_path), ampute(), {}, {}, accepter_moins=True)
+    assert 'pib' not in json.loads((tmp_path / 'budgets.json').read_text())['pays']['FR']['totaux']['2025']
 
 
 def test_un_mois_absent_est_null_et_le_mois_en_cours_exclu():
@@ -171,8 +198,9 @@ def test_le_change_ne_garde_que_les_monnaies_du_fichier():
     cours = {'USD': {1998: 1.1, 1999: 1.0658, 2001: 0.8956, 2002: 0.9}, 'GBP': {1999: 0.66}}
     assert c.change_utile(pays, cours) == {'USD': {'1999': 1.0658, '2001': 0.8956}}       # 2000 manque : elle reste absente
     assert c.avant_euro({1996: 100, 2000: 100}, {1996: 800, 2000: 100.1}) == {'1996': 0.125}
-    a = {'pays': {}, 'change': {'USD': {'1999': 1, '2000': 1}}}
-    assert 'change' in r.perte(a, {'pays': {}, 'change': {'USD': {'2000': 1}}}) and r.perte(a, a) is None
+    un = {'US': {'monnaie': 'USD'}}
+    a = {'pays': un, 'change': {'USD': {'1999': 1, '2000': 1}}}
+    assert 'change' in r.perte(a, {'pays': un, 'change': {'USD': {'2000': 1}}}) and r.perte(a, a) is None
 
 
 def test_le_change_publie():
@@ -289,10 +317,10 @@ def test_preparer_et_details():
 def test_la_dette_de_l_ocde_la_ou_eurostat_n_en_a_pas():
     vide = lambda monnaie, dette=None: {'monnaie': monnaie, 'dette': dette or {}}
     europe = {'CH': vide('CHF'), 'NO': vide('NOK', {2024: 1}), 'IS': vide('ISK'), 'DK': vide('DKK')}
-    ailleurs = {'CH': vide('CHF', {2024: 5}), 'NO': vide('NOK', {2024: 9}), 'IS': vide('EUR', {2024: 7}), 'DK': vide('DKK', {2024: 3})}
+    ailleurs = {'CH': vide('CHF', {2024: 5}), 'NO': vide('NOK', {2024: 9}), 'IS': vide('ISK', {2024: 7}), 'DK': vide('DKK', {2024: 3})}
     c.completer_la_dette(europe, ailleurs)
     assert europe['CH'] == {'monnaie': 'CHF', 'dette': {2024: 5}, 'dette_de': 'ocde'}
-    assert europe['NO']['dette'] == {2024: 1} and europe['IS']['dette'] == {} and europe['DK']['dette'] == {}      # monnaie différente : rien
+    assert europe['NO']['dette'] == {2024: 1} and europe['IS']['dette'] == {} and europe['DK']['dette'] == {}      # l'Islande est écartée
     brut = {**un_pays(), 'dette': {2024: 1000}, 'dette_de': 'ocde'}
     assert c.preparer(brut, 'eurostat', journal(), 'CH')['detteSource'] == 'ocde'
 
@@ -365,10 +393,11 @@ def test_budgets_publie():
                 assert 2e5 < t['habitants'] < 5e8, code
 
 
-def test_la_dette_publiee_de_la_suisse_de_la_norvege_et_de_l_islande():
+def test_la_dette_publiee_de_la_suisse_et_de_la_norvege_pas_de_l_islande():
     pays = lire('budgets.json')['pays']
-    for code in ('CH', 'IS', 'NO'):
+    for code in ('CH', 'NO'):
         assert pays[code]['detteSource'] == 'ocde' and 'dette' in pays[code]['totaux']['2023'], code
+    assert not any('dette' in t for t in pays['IS']['totaux'].values())
 
 
 def test_la_france_2024():

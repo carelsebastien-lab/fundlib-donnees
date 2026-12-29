@@ -150,6 +150,12 @@ def test_budgets_et_matieres_controles(tmp_path, monkeypatch):
     texte = '\n'.join(v.points_budgets(jour))
     assert 'dette récente pour 0 pays' in texte and 'FR, aucune dette' in texte and 'pib' not in texte
     economie(tmp_path)
+    d = json.loads((tmp_path / 'budgets.json').read_text())
+    d['gardees'] = {'totaux.pib': {'FR': ['2024', '2025']}}
+    (tmp_path / 'budgets.json').write_text(json.dumps(d))
+    point, = v.points_budgets(jour)
+    assert 'totaux.pib, 2 valeur(s) gardée(s)' in point and 'FR' in point
+    economie(tmp_path)
     (tmp_path / 'budgets-details' / 'ZZ.json').write_text('{"pays":"ZZ","details":{}}')
     assert 'ZZ.json' in v.points_budgets(jour)[0]
     (tmp_path / 'budgets.json').write_text('{"pays":{"FR":{}}}')
