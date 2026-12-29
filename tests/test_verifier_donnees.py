@@ -120,7 +120,7 @@ def test_points_a_verifier_en_retard(tmp_path, monkeypatch):
 
 def economie(dossier, pays=40, annee='2025', mois_de_prix=('2026-10', 2)):
     """Des budgets et des prix d'exemple, de la bonne forme."""
-    un = {'monnaie': 'EUR', 'totaux': {annee: {}}, **{x: {'parts': ['a', 'b'], 'annees': {annee: [1, 2]}} for x in ('depenses', 'recettes')}}
+    un = {'monnaie': 'EUR', 'totaux': {annee: {'dette': 1, 'pib': 1, 'habitants': 1}}, **{x: {'parts': ['a', 'b'], 'annees': {annee: [1, 2]}} for x in ('depenses', 'recettes')}}
     codes = ['FR', 'DE', 'US'] + [f'X{i}' for i in range(pays - 3)]
     (dossier / 'budgets.json').write_text(json.dumps({'pays': {c: un for c in codes}}))
     (dossier / 'budgets-details').mkdir(exist_ok=True)
@@ -142,6 +142,13 @@ def test_budgets_et_matieres_controles(tmp_path, monkeypatch):
     economie(tmp_path, pays=37, annee='2022')
     texte = '\n'.join(v.points_budgets(jour))
     assert '37 pays' in texte and 'FR, depenses : dernière année 2022' in texte and 'US, recettes' in texte
+    economie(tmp_path)
+    d = json.loads((tmp_path / 'budgets.json').read_text())
+    for p in d['pays'].values():
+        p['totaux'] = {'2025': {'pib': 1, 'habitants': 1}}
+    (tmp_path / 'budgets.json').write_text(json.dumps(d))
+    texte = '\n'.join(v.points_budgets(jour))
+    assert 'dette récente pour 0 pays' in texte and 'FR, aucune dette' in texte and 'pib' not in texte
     economie(tmp_path)
     (tmp_path / 'budgets-details' / 'ZZ.json').write_text('{"pays":"ZZ","details":{}}')
     assert 'ZZ.json' in v.points_budgets(jour)[0]

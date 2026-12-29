@@ -211,8 +211,9 @@ Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que de
 ## Les budgets des pays et les prix des matières premières
 
 Écrits par `economie/construire_economie.py`, chaque mercredi (`.github/workflows/economie.yml`). Rien n'est estimé, prolongé ni prévu : une année qui ne passe pas les
-contrôles est absente, et le journal du robot dit pourquoi. Si le nouveau fichier avait moins de pays, perdait plus de 2 % des années, ou raccourcissait une série de
-prix, rien ne serait écrit.
+contrôles est absente, et le journal du robot dit pourquoi. Une source vide ou coupée ne retire rien : rien n'est écrit si un pays disparaît ou change de source, si la
+liste des parts d'un pays s'appauvrit, si un champ (parts, dépenses, recettes, habitants, PIB, dette, change, fiches) perd plus de 2 % de ses valeurs ou tout ce qu'il
+avait pour un pays, ou si une série de prix raccourcit. À la main, après lecture des raisons : `--accepter-moins`.
 
 - `budgets.json` : les dépenses et les recettes de l'ensemble des administrations publiques (État, collectivités, sécurité sociale), depuis 1995, en millions de la
   monnaie du pays. Sources : Eurostat (Union européenne, zone euro `EA`, `EU`, Islande, Norvège, Suisse ; réutilisation autorisée avec mention de la source) et, pour
@@ -226,8 +227,9 @@ prix, rien ne serait écrit.
     production), `consommation` (autres impôts sur les produits), ou `indirects` quand la TVA n'est pas publiée à part, `patrimoine` (autres impôts courants et impôts
     en capital), `autres` (le total moins ce qui précède : ventes, revenus de la propriété, transferts).
   - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. `totaux.depenses` vient des comptes ; la somme des parts, lues par fonction, peut s'en écarter
-    de 1,5 % au plus. La dette est celle de Maastricht ; pour l'OCDE, la clé `detteSens` du pays vaut `brute` quand
-    seuls les engagements financiers bruts sont publiés, plus larges : ils ne se comparent pas à la dette de Maastricht.
+    de 1,5 % au plus. La dette est la dette publique observée au sens de Maastricht (Eurostat `gov_10dd_edpt1` ; pour l'OCDE, statistiques de la dette du secteur
+    public, `DF_PSD_D1D4`, mesure `GD`, quatrième trimestre). Elle manque quand la source ne la publie pas (Suisse, Norvège, Islande, Israël, Chili, Colombie,
+    Costa Rica) : aucune estimation ne la remplace.
   - `change` : combien d'unités de chaque monnaie autre que l'euro pour un euro, moyenne de l'année (Eurostat, `ert_bil_eur_a`) ; une année absente reste absente (shekel avant 2000, won avant 1998 : pas de cours, donc pas de comparaison).
     Les pays de la zone euro d'aujourd'hui sont en euros pour toutes les années : c'est la série en monnaie nationale d'Eurostat (`MIO_NAC`), qui convertit tout le
     passé au taux fixé à l'entrée dans l'euro, et qui ne saute donc pas à cette date (Croatie 2023, Bulgarie 2026…). Ces euros-là ne sont pas ceux de l'époque : pour
@@ -236,10 +238,11 @@ prix, rien ne serait écrit.
   - Contrôles : la somme des fonctions fait leur total publié ; la dépense par fonction est à 1,5 % au plus de la dépense des comptes (les deux ne sortent pas toujours de la même publication) ; recettes moins dépenses fait le solde publié à 0,2 %
     de la dépense près.
   - Limites : un pays n'a qu'une liste de parts, la plus détaillée qui garde au moins 80 % de ses années ; les années sans ce détail manquent (souvent 1995 à 2000).
-    Des années peuvent manquer au milieu d'une série. Une part qui saute de plus de 8 points d'une année sur l'autre est gardée : c'est souvent un fait (sauvetage de
-    banques, réforme), parfois un changement de classement. Les derniers chiffres sont provisoires et peuvent être révisés.
-- `budgets-details/XX.json` : pour chaque part des dépenses, ses fonctions de second niveau (`GF0701`…), pour les pays qui les publient ; `null` quand une fonction
-  manque une année. Mêmes sources et mêmes licences.
+    Des années peuvent manquer au milieu d'une série. Une part qui saute de plus de 8 points d'une année sur l'autre est gardée et signalée dans le journal : ce
+    n'est pas forcément un fait (changement de classement, publication incomplète), à vérifier avant de la commenter. Les derniers chiffres sont provisoires.
+- `budgets-details/XX.json` : pour chaque part des dépenses, ses fonctions de second niveau (`GF0701`…), pour les pays qui les publient ; `null` quand la fonction
+  n'est pas publiée cette année-là. Une source écrit parfois 0 pour « non publié » : quand les fonctions d'une division, ensemble, sont à plus de 5 % de son total,
+  aucune n'est tenue pour publiée (et l'année compte comme une année sans ce détail). Mêmes sources et mêmes licences.
 - `matieres.json` : le prix moyen du mois, en dollars courants, depuis 1960 : `BRENT`, `GAZ` (gaz naturel en Europe), `OR`, `ARGENT`, `CUIVRE`, `BLE` (blé américain HRW),
   `CAFE` (arabica). Source : Banque mondiale, Commodity Price Data, « Pink Sheet » (CC BY 4.0). `EURUSD` : dollars pour un euro, moyenne du mois depuis 1999, Banque
   centrale européenne (réutilisation avec mention de la source). Une valeur par mois depuis `debut` ; le mois en cours n'y est pas.

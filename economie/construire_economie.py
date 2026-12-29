@@ -8,6 +8,7 @@ matieres.json : le prix moyen du mois depuis 1960 (Banque mondiale) et l'euro en
 Rien n'est estimé ni prolongé : une année qui ne passe pas les contrôles (regles.py) est absente, et le programme dit pourquoi.
 
     python3 economie/construire_economie.py
+    python3 economie/construire_economie.py --accepter-moins   # à la main : publier malgré le garde-fou
     python3 economie/construire_economie.py --cache /tmp/x --journal /tmp/journal.json   # mise au point
 """
 import io
@@ -34,11 +35,11 @@ TEMOINS = ['FR', 'DE', 'IT', 'ES', 'NL']          # la contre-épreuve : les mê
 MATIERES = {'BRENT': 'Crude oil, Brent', 'GAZ': 'Natural gas, Europe', 'OR': 'Gold', 'ARGENT': 'Silver', 'CUIVRE': 'Copper', 'BLE': 'Wheat, US HRW',
             'CAFE': 'Coffee, Arabica'}
 NOMS_SOURCES = {'eurostat': {'nom': 'Eurostat', 'detail': 'Dépenses des administrations publiques par fonction'},
-                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux annuels, administrations publiques (CC BY 4.0) ; dette : Perspectives économiques'}}
+                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux et dette du secteur public, administrations publiques (CC BY 4.0)'}}
 
 
 def pays_vide():
-    return {'fonctions': {}, 'comptes': {}, 'habitants': {}, 'pib': {}, 'dette': {}, 'monnaie': None, 'dette_sens': 'maastricht'}
+    return {'fonctions': {}, 'comptes': {}, 'habitants': {}, 'pib': {}, 'dette': {}, 'monnaie': None}
 
 
 def note(boite, annee, code, valeur):
@@ -135,7 +136,8 @@ def lire_ocde(avant):
     t10 = sources.ocde('OECD.SDD.NAD,DSD_NASEC10@DF_TABLE10', 'A..S13...D2+D211+D29+D5+D51+D51A+D51B+D51C1+D51C2+D51M+D51O+D61+D91.......')
     habitants = sources.ocde('OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE3_POP_EMPNC', 'A....POP.......')
     pib = sources.ocde('OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE1_EXPENDITURE', 'A..S1..B1GQ....XDC.V..')
-    dette = sources.ocde('OECD.ECO.MAD,DSD_EO@DF_EO', '.GGFLM+GGFL.A')
+    # la dette publique observée (statistiques du secteur public), au sens de Maastricht : « GD », au 31 décembre = quatrième trimestre
+    dette = sources.ocde('OECD.SDD.NAD,DSD_PSD_D1D4@DF_PSD_D1D4', 'Q..GD.XDC.S13')
     publie = sources.ocde_mise_a_jour('OECD.SDD.NAD,DSD_NASEC10@DF_TABLE11', '1.1')
 
     res = {}
@@ -168,11 +170,12 @@ def lire_ocde(avant):
     for c, a, l, v in cases(pib):
         if c in res:
             res[c]['pib'][a] = v / 1e6
-    for mesure, sens_dette in (('GGFLM', 'maastricht'), ('GGFL', 'brute')):     # Maastricht quand l'OCDE la donne, sinon les engagements bruts
-        for c, p in res.items():
-            serie = {a: v / 1e6 for x, a, l, v in cases(dette) if x == c and l['MEASURE'] == mesure}
-            if serie and not p['dette']:
-                p['dette'], p['dette_sens'] = serie, sens_dette
+    for l in dette:
+        a, _, trimestre = l['TIME_PERIOD'].partition('-')
+        c = ISO.get(l['REF_AREA'])
+        if (c in res and trimestre == 'Q4' and 1995 <= int(a) < avant and l['OBS_VALUE']
+                and (l['MEASURE'], l['SECTOR'], l['UNIT_MEASURE']) == ('GD', 'S13', 'XDC')):
+            res[c]['dette'][int(a)] = float(l['OBS_VALUE']) * 10 ** int(l['UNIT_MULT'] or 0) / 1e6
     return res, publie
 
 
@@ -184,7 +187,11 @@ def codes_publies(comptes):
 
 def preparer(brut, source, journal, code):
     """L'entrée d'un pays dans budgets.json, ou None s'il n'a aucune année de dépenses qui passe."""
-    fonctions, comptes = brut['fonctions'], brut['comptes']
+    comptes = brut['comptes']
+    for a, f in brut['fonctions'].items():
+        brut['fonctions'][a], divisions = regles.sans_faux_detail(f)
+        journal['detail'] += [[code, source, a, d] for d in divisions]
+    fonctions = brut['fonctions']
     essais = []
     for parts in regles.schemas_depenses():
         x = {}
@@ -233,8 +240,6 @@ def preparer(brut, source, journal, code):
                 t[k] = regles.montant(brut[k][a])
         totaux[str(a)] = t
     res['totaux'] = totaux
-    if source == 'ocde' and brut['dette']:
-        res['detteSens'] = brut['dette_sens']
     return res
 
 
@@ -259,7 +264,7 @@ def contre_epreuve(europe, budgets, ocde_brut):
     """La dernière année commune des pays témoins, lue chez l'un et chez l'autre."""
     res = []
     for code in TEMOINS:
-        a_nous, autre = budgets['pays'].get(code), preparer(ocde_brut[code], 'ocde', {k: [] for k in ('ecartees', 'remarques', 'sauts', 'sans')}, code) if code in ocde_brut else None
+        a_nous, autre = budgets['pays'].get(code), preparer(ocde_brut[code], 'ocde', {k: [] for k in ('ecartees', 'remarques', 'sauts', 'sans', 'detail')}, code) if code in ocde_brut else None
         if not a_nous or not autre:
             res.append({'pays': code, 'absent': True})
             continue
@@ -336,6 +341,8 @@ def suite_de_mois(debut, fin):
 def serie(colonne, unite, valeurs, ce_mois):
     """La forme compacte : une valeur par mois depuis `debut`, null pour un mois absent. Le mois en cours n'est pas fini."""
     finis = sorted(m for m in valeurs if m < ce_mois)
+    if not finis:
+        raise SystemExit(f'{colonne} : aucune valeur lue')
     return {'colonne': colonne, 'unite': unite, 'debut': finis[0], 'valeurs': [valeurs.get(m) for m in suite_de_mois(finis[0], finis[-1])]}
 
 
@@ -383,18 +390,21 @@ def ecrire_fiche(chemin, contenu):
     return True
 
 
-def publier(racine, budgets, fiches, prix_mois):
-    """Les contrôles d'abord, pour tout : une seule perte et rien n'est écrit."""
+def publier(racine, budgets, fiches, prix_mois, accepter_moins=False):
+    """Les contrôles d'abord, pour tout : une seule perte et rien n'est écrit. `accepter_moins` : passage à la main, après lecture des raisons."""
     chemins = {n: os.path.join(racine, n) for n in ('budgets.json', 'matieres.json', 'budgets-details')}
     avant, avant_prix = lire(chemins['budgets.json']), lire(chemins['matieres.json'])
-    raison = (avant and regles.perte(avant, budgets)) or (avant_prix and regles.perte_matieres(avant_prix, prix_mois))
-    if not raison and os.path.isdir(chemins['budgets-details']):
-        perdues = sorted(n[:-5] for n in os.listdir(chemins['budgets-details']) if n.endswith('.json') and n[:-5] not in fiches)
-        if perdues:
-            raison = 'fiches de détails qui disparaissent : ' + ', '.join(perdues)
+    dossier = chemins['budgets-details']
+    anciennes = {n[:-5]: lire(os.path.join(dossier, n)) for n in os.listdir(dossier) if n.endswith('.json')} if os.path.isdir(dossier) else {}
+    raison = ' ; '.join(x for x in (avant and regles.perte(avant, budgets, anciennes, fiches),
+                                    avant_prix and regles.perte_matieres(avant_prix, prix_mois)) if x)
     if raison:
-        raise SystemExit(f'Garde-fou : {raison} ; rien n’est remplacé')
-    n = sum(ecrire_fiche(os.path.join(chemins['budgets-details'], f'{c}.json'), x) for c, x in fiches.items())
+        if not accepter_moins:
+            raise SystemExit(f'Garde-fou : {raison} ; rien n’est remplacé (--accepter-moins à la main, après lecture)')
+        print(f'--accepter-moins, malgré : {raison}')
+        for c in set(anciennes) - set(fiches):
+            os.remove(os.path.join(dossier, f'{c}.json'))
+    n = sum(ecrire_fiche(os.path.join(dossier, f'{c}.json'), x) for c, x in fiches.items())
     for nom, x in (('budgets.json', budgets), ('matieres.json', prix_mois)):
         print(f"{nom} : {'écrit' if ecrire(chemins[nom], x) else 'rien de nouveau'}, {os.path.getsize(chemins[nom]) / 1e3:.0f} ko")
     print(f'budgets-details : {n} fiches écrites sur {len(fiches)}')
@@ -404,17 +414,17 @@ def main():
     option = lambda nom: sys.argv[sys.argv.index(nom) + 1] if nom in sys.argv else None
     sources.CACHE = option('--cache')
     aujourdhui = date.today()
-    journal = {k: [] for k in ('ecartees', 'remarques', 'sauts', 'sans')}
+    journal = {k: [] for k in ('ecartees', 'remarques', 'sauts', 'sans', 'detail')}
     budgets, fiches = construire(aujourdhui, journal)
     prix_mois = matieres(aujourdhui)
     print(f"{len(budgets['pays'])} pays, {len(journal['ecartees'])} années écartées, {len(journal['sauts'])} sauts signalés")
-    for k in ('sans', 'ecartees', 'remarques', 'sauts', 'contre_epreuve'):
+    for k in ('sans', 'detail', 'ecartees', 'remarques', 'sauts', 'contre_epreuve'):
         for x in journal[k]:
             print(k, x)
     if option('--journal'):
         with open(option('--journal'), 'w', encoding='utf-8') as f:
             json.dump(journal, f, ensure_ascii=False)
-    publier(RACINE, budgets, fiches, prix_mois)
+    publier(RACINE, budgets, fiches, prix_mois, '--accepter-moins' in sys.argv)
 
 
 if __name__ == '__main__':

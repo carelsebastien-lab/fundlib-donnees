@@ -39,6 +39,7 @@ ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-dire
 # (chaque mercredi) et au dernier mois de prix qu'on voit leur âge
 MATIERES = ['BRENT', 'GAZ', 'OR', 'ARGENT', 'CUIVRE', 'BLE', 'CAFE', 'EURUSD']
 PAYS_ECONOMIE, RETARD_PRIX, RETARD_ROBOT = 38, 70, 10
+PAYS_PAR_CHAMP = {'dette': 31, 'pib': 38, 'habitants': 38}      # pays qui ont le chiffre pour une des trois dernières années
 # cours-us.json : une clôture a 45 jours au plus le jour de la préparation, et la dernière séance 45 jours au plus le jour du contrôle (la SEC
 # publie deux fois par mois, avec deux à cinq semaines de retard) ; bornes d'un cours (dollars), d'une capitalisation (millions), d'un PER ;
 # nombre minimal de capitalisations et de PER ; âge de l'exercice d'un PER, en jours
@@ -173,6 +174,12 @@ def points_budgets(aujourdhui):
             dernier = max((pays.get(code, {}).get(axe) or {}).get('annees') or ['0'])
             if int(dernier) < aujourdhui.year - 3:
                 points.append(f'`budgets.json` : {code}, {axe} : dernière année {dernier} (au moins {aujourdhui.year - 3} attendue)')
+    for champ, minimum in PAYS_PAR_CHAMP.items():
+        ont = {code for code, p in pays.items() if any(int(a) >= aujourdhui.year - 3 and champ in t for a, t in p['totaux'].items())}
+        if len(ont) < minimum:
+            points.append(f'`budgets.json` : {champ} récente pour {len(ont)} pays (au moins {minimum} attendus)')
+        for code in sorted({'FR', 'DE', 'US'} - ont):
+            points.append(f'`budgets.json` : {code}, aucune {champ} depuis {aujourdhui.year - 3}')
     dossier = os.path.join(RACINE, 'budgets-details')
     fiches = sorted(n for n in os.listdir(dossier) if n.endswith('.json')) if os.path.isdir(dossier) else []
     mauvaises = []

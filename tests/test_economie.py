@@ -1,4 +1,5 @@
 """Les budgets des pays et les prix des matières premières (economie/)."""
+import io
 import json
 import os
 import sys
@@ -106,23 +107,58 @@ def test_les_montants():
     assert r.montant(1671794.4) == 1671794 and isinstance(r.montant(1671794.4), int) and r.montant(999.44) == 999.4
 
 
+def test_un_detail_a_zero_n_est_pas_publie():
+    """La Colombie de 2009 à 2017 : l'OCDE écrit 0 dans toutes les fonctions de second niveau."""
+    f = fonctions(GF0107=0, GF1002=0, GF1003=0, GF0701=0, GF0702=0)
+    propre, ecartees = r.sans_faux_detail(f)
+    assert ecartees == ['GF01', 'GF07', 'GF10'] and not {k for k in propre if len(k) == 6} and propre['GF07'] == 150
+    assert r.depenses_de_l_annee(propre, PLEIN)[2].startswith('fonctions non publiées')
+    assert r.depenses_de_l_annee(propre, ADMIN)[0] is not None
+    # à 4 % de la division : gardé ; à 6 % : écarté ; une division vraiment nulle reste
+    assert r.sans_faux_detail({'GF07': 100, 'GF0701': 96})[1] == []
+    assert r.sans_faux_detail({'GF07': 100, 'GF0701': 94})[1] == ['GF07']
+    assert r.sans_faux_detail({'GF02': 0, 'GF0201': 0})[1] == []
+
+
+def budget(annees=30, source='eurostat', parts=('retraites', 'sante'), champs=('depenses', 'habitants', 'pib', 'dette'), codes=('FR', 'DE', 'IT')):
+    ans = [str(2025 - i) for i in range(annees)]
+    un = {'source': source, 'depenses': {'parts': list(parts), 'annees': {a: [1, 1] for a in ans}},
+          'totaux': {a: {k: 1 for k in champs} for a in ans}}
+    return {'pays': {c: json.loads(json.dumps(un)) for c in codes}, 'change': {'USD': {a: 1 for a in ans}}}
+
+
 def test_controle_5_ne_jamais_publier_moins():
-    def b(**pays):
-        return {'pays': {p: {'depenses': {'annees': {str(a): [] for a in range(2000, 2000 + n)}}} for p, n in pays.items()}}
-    assert r.perte(b(FR=30, DE=30), b(FR=31, DE=30)) is None
-    assert 'moins de pays' in r.perte(b(FR=30, DE=30), b(FR=60))
-    assert 'disparaissent' in r.perte(b(FR=30, DE=30), b(FR=30, DE=28))
-    assert r.perte(b(FR=30, DE=30), b(FR=30, DE=29)) is None                                  # 1 sur 60 : sous 2 %
-    a = {'BRENT': {'valeurs': [1, 2]}}
-    assert r.perte_matieres(a, {'BRENT': {'valeurs': [1, 2, 3]}}) is None and r.perte_matieres(a, {'BRENT': {'valeurs': [1, None]}})
+    a = budget()
+    assert r.perte(a, a) is None and r.perte(a, budget(31)) is None
+    assert 'DE' in r.perte(a, budget(codes=('FR', 'IT', 'US')))                     # autant de pays, mais pas les mêmes
+    assert 'totaux.dette' in r.perte(a, budget(champs=('depenses', 'habitants', 'pib')))
+    assert 'parts des depenses' in r.perte(a, budget(29))                           # 3 sur 90 : plus de 2 %
+    assert 'change' in r.perte(a, {**budget(), 'change': {}})
+    assert "s'appauvrit" in r.perte(a, budget(parts=('social', 'sante')))
+    assert r.perte(budget(parts=('social', 'sante')), a) is None                    # s'enrichir est permis
+    assert 'source' in r.perte(a, budget(source='ocde'))
+    b = budget()
+    del b['pays']['FR']['totaux']['1996']['pib']                                    # une valeur sur 90 : sous 2 %
+    assert r.perte(a, b) is None
+    for t in b['pays']['FR']['totaux'].values():
+        t.pop('habitants', None)
+    assert 'totaux.habitants : plus rien pour FR' in r.perte(a, b)
+    fiche = lambda v: {'FR': {'details': {'sante': {'parts': ['GF0701', 'GF0702'], 'annees': {'2024': v}}}}}
+    assert r.perte(a, a, fiche([1, 2]), fiche([1, 2])) is None
+    assert 'fiches' in r.perte(a, a, fiche([1, 2]), fiche([1, None])) and 'fiches' in r.perte(a, a, fiche([1, 2]), {})
+    prix = {'BRENT': {'valeurs': [1, 2]}}
+    assert r.perte_matieres(prix, {'BRENT': {'valeurs': [1, 2, 3]}}) is None and r.perte_matieres(prix, {'BRENT': {'valeurs': [1, None]}})
 
 
-def test_le_garde_fou_n_ecrit_rien(tmp_path):
-    pays = lambda *codes: {'preparLe': '2026-01-01', 'pays': {p: {} for p in codes}}
-    (tmp_path / 'budgets.json').write_text(json.dumps(pays('FR', 'DE')))
+def test_le_garde_fou_n_ecrit_rien_sauf_a_la_main(tmp_path):
+    c.publier(str(tmp_path), {**budget(), 'preparLe': '2026-01-01'}, {}, {})
+    avant = (tmp_path / 'budgets.json').read_text()
+    ampute = {**budget(champs=('depenses',)), 'preparLe': '2026-01-08'}
     with pytest.raises(SystemExit, match='Garde-fou'):
-        c.publier(str(tmp_path), pays('FR'), {'FR': {}}, {})
-    assert sorted(x.name for x in tmp_path.iterdir()) == ['budgets.json']
+        c.publier(str(tmp_path), ampute, {}, {})
+    assert (tmp_path / 'budgets.json').read_text() == avant
+    c.publier(str(tmp_path), ampute, {}, {}, accepter_moins=True)
+    assert (tmp_path / 'budgets.json').read_text() != avant
 
 
 def test_un_mois_absent_est_null_et_le_mois_en_cours_exclu():
@@ -159,6 +195,136 @@ def test_eurostat_range_les_cellules():
     d = {'id': ['geo', 'time'], 'size': [2, 2], 'value': {'1': 5, '2': 7}, 'updated': '2026-10-21T23:00:00+0200',
          'dimension': {'geo': {'category': {'index': {'FR': 0, 'DE': 1}}}, 'time': {'category': {'index': {'2023': 0, '2024': 1}}}}}
     assert sources.lire_eurostat(json.dumps(d)) == ([({'geo': 'FR', 'time': '2024'}, 5), ({'geo': 'DE', 'time': '2023'}, 7)], '2026-10-21')
+
+
+# --- les lectures, sur de petits exemples ----------------------------------------------------------------------------------
+
+def faux_eurostat(jeu, **f):
+    cases = []
+    def poser(geo, annee, valeur, **autres):
+        cases.append(({'geo': geo, 'time': str(annee), **autres}, valeur))
+    for geo, taux in (('EL', 1), ('DK', 7.5), ('EA20', 1), ('EA21', 1), ('EU27_2020', 1)):
+        for a in (1998, 2025, 2026):
+            euro = 2 if geo == 'EL' and a == 1998 else taux        # avant l'euro, la série nationale diffère de la série en euros
+            if jeu == 'gov_10a_exp' and 'TOTAL' in f['cofog99']:
+                poser(geo, a, 100, cofog99='TOTAL', unit='MIO_NAC')
+            if jeu == 'gov_10a_main':
+                for op, v in (('TE', 100), ('D5REC', 30)):
+                    poser(geo, a, v * taux, na_item=op, unit='MIO_NAC')
+                    poser(geo, a, v * taux / euro, na_item=op, unit='MIO_EUR')
+            if jeu == 'gov_10a_taxag':
+                poser(geo, a, 20, na_item='D51A', unit='MIO_NAC')
+            if jeu == 'nama_10_pe':
+                poser(geo, a, 10.5)
+            if jeu == 'nama_10_gdp':
+                poser(geo, a, 200 * taux, unit='CP_MNAC')
+                poser(geo, a, 200 * taux / euro, unit='CP_MEUR')
+    return cases, '2026-10-21'
+
+
+def test_la_lecture_d_eurostat(monkeypatch):
+    monkeypatch.setattr(c.sources, 'eurostat', faux_eurostat)
+    pays, publie = c.lire_eurostat(2026)
+    assert set(pays) == {'GR', 'DK', 'EA', 'EU'} and publie == '2026-10-21'          # EL devient GR ; la zone euro la plus récente
+    assert pays['GR']['monnaie'] == 'EUR' and pays['DK']['monnaie'] == 'DKK'
+    assert set(pays['GR']['comptes']) == {1998, 2025}                                # l'année en cours est exclue
+    assert pays['DK']['comptes'][2025] == {'TE': 750, 'D5': 225, 'D51M': 20}         # D51A pris dans la liste des impôts
+    assert pays['GR']['habitants'][2025] == 10500 and pays['GR']['avant_euro'] == {'1998': 2.0}
+
+
+def test_la_lecture_de_l_ocde(monkeypatch):
+    def ligne(area, annee, valeur, **x):
+        return {'REF_AREA': area, 'TIME_PERIOD': str(annee), 'OBS_VALUE': str(valeur), 'UNIT_MULT': '6', 'CURRENCY': 'USD', **x}
+    tableaux = {
+        'TABLE11': [ligne('USA', 2025, 100, EXPENDITURE='_T'), ligne('USA', 2025, 40, EXPENDITURE='GF07'), ligne('USA', 2026, 1, EXPENDITURE='_T'),
+                    ligne('ZZZ', 2025, 1, EXPENDITURE='_T')],
+        'TABLE12': [ligne('USA', 2025, 100, TRANSACTION='OTE', ACCOUNTING_ENTRY='D'), ligne('USA', 2025, 9, TRANSACTION='D5', ACCOUNTING_ENTRY='D'),
+                    ligne('USA', 2025, 30, TRANSACTION='D5', ACCOUNTING_ENTRY='C')],
+        'TABLE10': [ligne('USA', 2025, 31, TRANSACTION='D5', ACCOUNTING_ENTRY='C'), ligne('USA', 2025, 18, TRANSACTION='D51A', ACCOUNTING_ENTRY='C'),
+                    ligne('USA', 2025, 2, TRANSACTION='D51C1', ACCOUNTING_ENTRY='C')],
+        'POP': [ligne('USA', 2025, 340, TRANSACTION='POP', UNIT_MEASURE='PS'), ligne('USA', 2025, 9, TRANSACTION='EMP', UNIT_MEASURE='PS')],
+        'TABLE1_': [ligne('USA', 2025, 500)],
+        'PSD': [ligne('USA', t, v, MEASURE=m, SECTOR='S13', UNIT_MEASURE='XDC') for t, v, m in
+                (('2025-Q3', 7, 'GD'), ('2025-Q4', 80, 'GD'), ('2024-Q4', 99, 'FD4'), ('2026-Q4', 1, 'GD'))]}
+    monkeypatch.setattr(c.sources, 'ocde', lambda flux, cle: next(v for k, v in tableaux.items() if k in flux))
+    monkeypatch.setattr(c.sources, 'ocde_mise_a_jour', lambda *a: None)
+    pays, publie = c.lire_ocde(2026)
+    u = pays['US']
+    assert set(pays) == {'US'} and publie is None and u['monnaie'] == 'USD'
+    assert u['fonctions'] == {2025: {'TOTAL': 100, 'GF07': 40}}
+    assert u['comptes'] == {2025: {'TE': 100, 'D5': 30, 'D51A': 18, 'D51C1': 2, 'D51M': 20}}      # le tableau 12 l'emporte sur le 10
+    assert u['habitants'] == {2025: 340_000_000} and u['pib'] == {2025: 500} and u['dette'] == {2025: 80}
+
+
+def un_pays():
+    f = fonctions(GF0101=60, GF0107=40, GF0701=100, GF0702=50, GF1001=170)
+    return {'fonctions': {2023: dict(f), 2024: dict(f)}, 'comptes': {2023: dict(COMPTES, TE=900, TR=800, D61=100), 2024: dict(COMPTES, TE=910, TR=810, D61=100)},
+            'habitants': {2024: 68_000_000}, 'pib': {2024: 2000.4}, 'dette': {}, 'monnaie': 'EUR'}
+
+
+def journal():
+    return {k: [] for k in ('ecartees', 'remarques', 'sauts', 'sans', 'detail')}
+
+
+def test_preparer_et_details():
+    brut, j = un_pays(), journal()
+    x = c.preparer(brut, 'eurostat', j, 'FR')
+    assert x['depenses']['parts'] == PLEIN and list(x['depenses']['annees']) == ['2023', '2024']
+    assert x['totaux']['2024'] == {'depenses': 910, 'recettes': 810, 'habitants': 68_000_000, 'pib': 2000}      # la dépense des comptes
+    assert j['detail'] == []
+    d = c.details('FR', x, brut['fonctions'])
+    assert d['details']['sante'] == {'parts': ['GF0701', 'GF0702'], 'annees': {'2023': [100, 50], '2024': [100, 50]}}
+    brut = un_pays()
+    brut['fonctions'][2024].update(GF0701=0, GF0702=0)
+    x = c.preparer(brut, 'eurostat', journal(), 'FR')
+    assert c.details('FR', x, brut['fonctions'])['details']['sante']['annees'] == {'2023': [100, 50]}
+    j = journal()
+    assert c.preparer({**un_pays(), 'fonctions': {}}, 'ocde', j, 'AU') is None and j['sans'][0][0] == 'AU'
+    brut = un_pays()
+    brut['fonctions'] = {a: {k: v for k, v in f.items() if len(k) != 6} for a, f in brut['fonctions'].items()}
+    x = c.preparer(brut, 'ocde', journal(), 'US')
+    assert x['depenses']['parts'] == ADMIN and c.details('US', x, brut['fonctions']) is None
+
+
+def test_la_lecture_des_prix():
+    openpyxl = pytest.importorskip('openpyxl')
+    classeur = openpyxl.Workbook()
+    f = classeur.active
+    f.title = 'Monthly Prices'
+    noms = ['Crude oil, average'] + list(c.MATIERES.values())
+    for ligne in (['titre'], [None] + noms, [None] + ['($/bbl)'] * len(noms), ['1960M01'] + [1.6] * len(noms),
+                  ['1960M02', 1.6, 1.7] + ['…'] * (len(noms) - 2)):
+        f.append(ligne)
+    b = io.BytesIO()
+    classeur.save(b)
+    valeurs, unites, brent = c.lire_prix(b.getvalue())
+    assert valeurs['BRENT'] == {'1960-01': 1.6, '1960-02': 1.7} and valeurs['OR'] == {'1960-01': 1.6}
+    assert unites['GAZ'] == '$/bbl' and brent == '1960-02'
+    import sources
+    assert sources.euro_dollar('TIME_PERIOD,OBS_VALUE\n1999-01,1.160819\n1999-02,\n') == {'1999-01': 1.1608}
+    with pytest.raises(SystemExit):
+        c.serie('n', 'u', {}, '2026-12')
+
+
+def test_une_source_en_panne_vide_ou_coupee_arrete_tout(monkeypatch):
+    import http.client
+    import sources
+    monkeypatch.setattr(sources.time, 'sleep', lambda s: None)
+
+    def panne(*a, **k):
+        raise http.client.IncompleteRead(b'')
+    monkeypatch.setattr(sources.urllib.request, 'urlopen', panne)
+    with pytest.raises(SystemExit, match='Lecture impossible'):
+        sources.demander('https://ec.europa.eu/x')
+    with pytest.raises(SystemExit):
+        sources.lire_eurostat('{"id":["geo"],"size":[1],"value":{}}')
+    entete = 'REF_AREA,TIME_PERIOD,OBS_VALUE,CURRENCY\n'
+    for texte in ('', entete, entete + 'USA,2025,12', entete + 'USA,2025,1\n'):
+        monkeypatch.setattr(sources, 'demander', lambda *a, t=texte: t.encode())
+        with pytest.raises(SystemExit):
+            sources.ocde('F', 'k')
+    monkeypatch.setattr(sources, 'demander', lambda *a: (entete + 'USA,2025,12,USD\n').encode())
+    assert len(sources.ocde('F', 'k')) == 1
 
 
 # --- les fichiers publiés ------------------------------------------------------------------------------------------------

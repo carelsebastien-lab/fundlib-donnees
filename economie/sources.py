@@ -1,6 +1,7 @@
 """Les lectures : Eurostat, OCDE, Banque mondiale, Banque centrale européenne. Au plus une demande toutes les demi-secondes (deux secondes à l'OCDE)."""
 import csv
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -27,7 +28,7 @@ def demander(url, entetes=None):
             with urllib.request.urlopen(urllib.request.Request(url, headers={**UA, **(entetes or {})}), timeout=300) as r:
                 contenu = r.read()
             break
-        except OSError as e:
+        except (OSError, http.client.HTTPException) as e:
             if essai == 2:
                 raise SystemExit(f'Lecture impossible ({e}) : {url}')
             time.sleep(30)
@@ -43,7 +44,7 @@ def demander(url, entetes=None):
 def lire_eurostat(texte):
     """(cellules, date de mise à jour) : cellules = [({dimension: code}, valeur)]."""
     d = json.loads(texte)
-    if 'value' not in d:
+    if not d.get('value'):
         raise SystemExit(f'Eurostat : réponse sans valeurs {str(d)[:300]}')
     ids, tailles = d['id'], d['size']
     codes = [sorted(d['dimension'][i]['category']['index'], key=d['dimension'][i]['category']['index'].get) for i in ids]
@@ -65,11 +66,11 @@ def eurostat(jeu, **filtres):
 # --- OCDE ----------------------------------------------------------------------------------------------------------------
 
 def ocde(flux, cle):
-    """Les lignes CSV d'un tableau, depuis 1995."""
+    """Les lignes CSV d'un tableau, depuis 1995. Une réponse coupée en route arrête tout."""
     texte = demander(f'{OCDE}data/{flux},/{cle}?startPeriod=1995', {'Accept': 'application/vnd.sdmx.data+csv'}).decode('utf-8-sig')
     lignes = list(csv.DictReader(io.StringIO(texte)))
-    if not lignes or 'OBS_VALUE' not in lignes[0]:
-        raise SystemExit(f'OCDE : {flux} vide ou illisible')
+    if not lignes or 'OBS_VALUE' not in lignes[0] or not texte.endswith('\n') or None in lignes[-1] or None in lignes[-1].values():
+        raise SystemExit(f'OCDE : {flux} vide, coupé ou illisible')
     return lignes
 
 

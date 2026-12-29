@@ -8,6 +8,7 @@ NIVEAU1 = ['GF%02d' % n for n in range(1, 11)]
 SEUIL_SAUT = 8          # points de part d'une année sur l'autre
 ECART_FONCTIONS = 0.015 # dépenses par fonction face aux comptes : deux publications d’Eurostat n’ont pas toujours le même millésime
 ECART_SOLDE = 0.002     # recettes moins dépenses face au solde publié
+ECART_DETAIL = 0.05     # fonctions de second niveau face au total de leur division
 
 # une part de dépenses : les fonctions qu'on ajoute, puis celles qu'on retire
 FONCTIONS = {
@@ -23,6 +24,19 @@ def tolerance(total):
 
 
 # --- dépenses ------------------------------------------------------------------------------------------------------------
+
+def sans_faux_detail(f):
+    """(l'année sans le second niveau qui ne fait pas sa division, [divisions écartées]). Une source écrit parfois 0 pour « non publié » : quand les
+    fonctions d'une division, ensemble, sont à plus de 5 % de son total, aucune n'est tenue pour publiée."""
+    res, ecartees = dict(f), []
+    for d in NIVEAU1:
+        sous = [k for k, v in f.items() if len(k) == 6 and k.startswith(d) and v is not None]
+        total = f.get(d)
+        if sous and total is not None and abs(sum(f[k] for k in sous) - total) > max(1.0, ECART_DETAIL * abs(total)):
+            ecartees.append(d)
+            for k in sous:
+                del res[k]
+    return res, ecartees
 
 def schemas_depenses():
     """Du plus détaillé au plus grossier : (liste des parts)."""
@@ -173,21 +187,57 @@ def montant(x):
 
 # --- garde-fou -----------------------------------------------------------------------------------------------------------
 
-def annees_publiees(budgets):
-    return {(p, axe, a) for p, x in budgets['pays'].items() for axe in ('depenses', 'recettes') for a in x.get(axe, {}).get('annees', {})}
+PERTE_TOLEREE = 0.02
+PARTS_FINES = {'retraites', 'aides', 'dette', 'revenu', 'societes', 'tva', 'production', 'consommation', 'cotisations', 'patrimoine'}
+CHAMPS_TOTAUX = ('depenses', 'recettes', 'habitants', 'pib', 'dette')
 
 
-def perte(avant, apres):
-    """Contrôle 5 : la raison de ne rien écrire, ou None."""
-    if len(apres['pays']) < len(avant['pays']):
-        return f"moins de pays qu'avant ({len(apres['pays'])} contre {len(avant['pays'])})"
-    a, b = annees_publiees(avant), annees_publiees(apres)
-    if a and len(a - b) > 0.02 * len(a):
-        return f'{len(a - b)} années disparaissent sur {len(a)} (plus de 2 %)'
-    for m, x in avant.get('change', {}).items():
-        if set(x) - set(apres.get('change', {}).get(m, {})):
-            return f'des années de change disparaissent ({m})'
-    return None
+def valeurs_publiees(budgets, fiches):
+    """{champ: {pays ou monnaie: {cases remplies}}}."""
+    res = {}
+
+    def noter(champ, qui, cases):
+        if cases:
+            res.setdefault(champ, {}).setdefault(qui, set()).update(cases)
+    for code, p in budgets['pays'].items():
+        for axe in ('depenses', 'recettes'):
+            noter(f'parts des {axe}', code, set(p.get(axe, {}).get('annees', {})))
+        for champ in CHAMPS_TOTAUX:
+            noter(f'totaux.{champ}', code, {a for a, t in p.get('totaux', {}).items() if t.get(champ) is not None})
+    for champ in ('change', 'changeAvantEuro'):
+        for qui, x in budgets.get(champ, {}).items():
+            noter(champ, qui, set(x))
+    for code, fiche in fiches.items():
+        for part in fiche.get('details', {}).values():
+            noter('fiches', code, {(k, a) for a, v in part['annees'].items() for k, x in zip(part['parts'], v) if x is not None})
+    return res
+
+
+def perte(avant, apres, fiches_avant=None, fiches_apres=None):
+    """Contrôle 5 : la raison de ne rien écrire, ou None. Une source vide ou coupée ne retire rien de ce que la veille avait."""
+    raisons = []
+    partis = sorted(set(avant['pays']) - set(apres['pays']))
+    if partis:
+        raisons.append(f"pays qui disparaissent : {', '.join(partis)}")
+    for code in sorted(set(avant['pays']) & set(apres['pays'])):
+        a, b = avant['pays'][code], apres['pays'][code]
+        if a.get('source') != b.get('source'):
+            raisons.append(f"{code} : la source passe de {a.get('source')} à {b.get('source')}")
+        for axe in ('depenses', 'recettes'):
+            perdues = sorted(set(a.get(axe, {}).get('parts', [])) & PARTS_FINES - set(b.get(axe, {}).get('parts', [])))
+            if perdues:
+                raisons.append(f"{code}, {axe} : la liste des parts s'appauvrit ({', '.join(perdues)})")
+    vieux, neuf = valeurs_publiees(avant, fiches_avant or {}), valeurs_publiees(apres, fiches_apres or {})
+    for champ, par_qui in vieux.items():
+        nouveau = neuf.get(champ, {})
+        total = sum(len(x) for x in par_qui.values())
+        perdu = sum(len(x - nouveau.get(q, set())) for q, x in par_qui.items())
+        vides = sorted(q for q in par_qui if not nouveau.get(q))
+        if vides:
+            raisons.append(f"{champ} : plus rien pour {', '.join(vides[:10])}")
+        if perdu > PERTE_TOLEREE * total:
+            raisons.append(f'{champ} : {perdu} valeurs disparaissent sur {total} (plus de 2 %)')
+    return ' ; '.join(raisons) or None
 
 
 def perte_matieres(avant, apres):
