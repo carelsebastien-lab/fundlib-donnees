@@ -11372,6 +11372,11 @@
 "2024":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)",
 "2025":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)"
 },
+"marge_ebitda":{
+"2020":"amortissements du tableau de flux, activités abandonnées comprises ; résultat d'exploitation sans elles",
+"2024":"amortissements du tableau de flux, activités abandonnées comprises ; résultat d'exploitation sans elles",
+"2025":"amortissements du tableau de flux, activités abandonnées comprises ; résultat d'exploitation sans elles"
+},
 "marge_fcf":{
 "2020":"flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée",
 "2024":"flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée",
@@ -23036,6 +23041,10 @@
 "marge":{
 "2024":"résultat de Fuso compris dans le résultat part du groupe (141 en 2024, 178 en 2025), pas dans les ventes",
 "2025":"résultat de Fuso compris dans le résultat part du groupe (141 en 2024, 178 en 2025), pas dans les ventes"
+},
+"marge_ebitda":{
+"2024":"amortissements du tableau de flux, Fuso comprise ; résultat d'exploitation sans elle",
+"2025":"amortissements du tableau de flux, Fuso comprise ; résultat d'exploitation sans elle"
 },
 "marge_fcf":{
 "2024":"flux d'exploitation total, Fuso comprise : 334 (2024), 162 (2025)",

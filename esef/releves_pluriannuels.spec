@@ -368,6 +368,7 @@ perimetre pétrole et gaz|2017,2018,2019,2020,2021,2022,2023,2024,2025
 perimetre chimie de la construction|2018,2019,2020,2021,2022,2023,2024,2025
 perimetre peintures|2024,2025
 melange marge|2020,2024,2025|résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)
+melange marge_ebitda|2020,2024,2025|amortissements du tableau de flux, activités abandonnées comprises ; résultat d'exploitation sans elles
 melange marge_fcf|2020,2024,2025|flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée
 doc basf25 2026-12-29 https://report.basf.com/2025/en/_assets/downloads/full-basf-report-2025-basf-ar25.pdf
 doc basf23 2026-12-29 https://report.basf.com/2023/en/_assets/downloads/entire-basf-ar23.pdf
@@ -850,6 +851,7 @@ bpa|Earnings per share2 €
 # Mitsubishi Fuso, activité abandonnée : 2024 et 2025 du rapport 2025 l'excluent, 2023 (rapport 2024) la comprend
 perimetre Mitsubishi Fuso|2024,2025
 melange marge|2024,2025|résultat de Fuso compris dans le résultat part du groupe (141 en 2024, 178 en 2025), pas dans les ventes
+melange marge_ebitda|2024,2025|amortissements du tableau de flux, Fuso comprise ; résultat d'exploitation sans elle
 melange marge_fcf|2024,2025|flux d'exploitation total, Fuso comprise : 334 (2024), 162 (2025)
 doc dtg25 2026-12-29 https://www.daimlertruck.com/fileadmin/user_upload/documents/investors/reports/annual-reports/2025/daimler-truck-ir-annual-report-2025-incl-combined-management-report-dth-ag.pdf
 doc dtg24 2026-12-29 https://www.daimlertruck.com/fileadmin/user_upload/documents/investors/reports/annual-reports/2024/daimler-truck-ir-annual-report-2024-incl-combined-management-report-dth-ag.pdf
