@@ -222,9 +222,7 @@ def preparer(brut, source, journal, code):
     totaux = {}
     for a in sorted({a for _, x in garde.values() for a in x}):
         t = {}
-        if a in garde['depenses'][1]:
-            t['depenses'] = regles.montant(fonctions[a]['TOTAL'])
-        elif comptes.get(a, {}).get('TE') is not None:
+        if comptes.get(a, {}).get('TE') is not None:       # la dépense des comptes ; les parts, par fonction, peuvent s'en écarter un peu
             t['depenses'] = regles.montant(comptes[a]['TE'])
         if 'recettes' in garde and a in garde['recettes'][1]:
             t['recettes'] = regles.montant(comptes[a]['TR'])

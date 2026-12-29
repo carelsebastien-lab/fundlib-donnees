@@ -53,6 +53,7 @@ def test_controle_1_somme_et_parts_negatives():
 
 def test_controle_2_face_aux_comptes():
     assert r.controle_comptes(900, {'TE': 905}) is None
+    assert r.controle_comptes(900, {'TE': 911}) is None                                       # -1,2 %, le cas du Luxembourg
     assert '-2.2 %' in r.controle_comptes(900, {'TE': 920})
     assert 'pas de contrôle' in r.controle_comptes(900, {})
 
@@ -179,7 +180,8 @@ def test_budgets_publie():
             assert list(annees) == sorted(annees) and '1995' <= min(annees) and max(annees) < x['preparLe'][:4], code
             for a, v in annees.items():
                 total = p['totaux'][a][axe]
-                assert len(v) == len(parts) and abs(sum(v) - total) <= r.tolerance(total) + len(v), (code, axe, a)
+                marge = r.ECART_FONCTIONS * total if axe == 'depenses' else r.tolerance(total)     # les dépenses : parts par fonction, total des comptes
+                assert len(v) == len(parts) and abs(sum(v) - total) <= marge + len(v), (code, axe, a)
         assert list(p['totaux']) == sorted(p['totaux']), code
         for t in p['totaux'].values():
             if 'habitants' in t:

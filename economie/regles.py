@@ -6,7 +6,7 @@ Une année d'un pays est un petit dictionnaire : pour les dépenses {'TOTAL': ..
 
 NIVEAU1 = ['GF%02d' % n for n in range(1, 11)]
 SEUIL_SAUT = 8          # points de part d'une année sur l'autre
-ECART_FONCTIONS = 0.01  # dépenses par fonction face aux comptes
+ECART_FONCTIONS = 0.015 # dépenses par fonction face aux comptes : deux publications d’Eurostat n’ont pas toujours le même millésime
 ECART_SOLDE = 0.002     # recettes moins dépenses face au solde publié
 
 # une part de dépenses : les fonctions qu'on ajoute, puis celles qu'on retire

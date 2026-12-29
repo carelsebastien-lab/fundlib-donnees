@@ -116,3 +116,51 @@ def test_points_a_verifier_en_retard(tmp_path, monkeypatch):
     assert v.points_a_verifier(date(2026, 12, 27)) == []
     points = v.points_a_verifier(date(2026, 12, 28))
     assert len(points) == 1 and '1 point' in points[0] and '(B)' in points[0]
+
+
+def economie(dossier, pays=40, annee='2025', mois_de_prix=('2026-10', 2)):
+    """Des budgets et des prix d'exemple, de la bonne forme."""
+    un = {'monnaie': 'EUR', 'totaux': {annee: {}}, **{x: {'parts': ['a', 'b'], 'annees': {annee: [1, 2]}} for x in ('depenses', 'recettes')}}
+    codes = ['FR', 'DE', 'US'] + [f'X{i}' for i in range(pays - 3)]
+    (dossier / 'budgets.json').write_text(json.dumps({'pays': {c: un for c in codes}}))
+    (dossier / 'budgets-details').mkdir(exist_ok=True)
+    (dossier / 'budgets-details' / 'FR.json').write_text('{"pays":"FR","details":{"a":{}}}')
+    debut, n = mois_de_prix
+    (dossier / 'matieres.json').write_text(json.dumps({c: {'debut': debut, 'valeurs': [1.0] * n + [None]} for c in v.MATIERES}))
+
+
+def test_budgets_et_matieres_controles(tmp_path, monkeypatch):
+    monkeypatch.setattr(v, 'RACINE', str(tmp_path))
+    jour = date(2026, 12, 29)
+    assert v.points_economie(jour, None) == []                                        # rien encore publié : pas de défaut
+    assert len(v.points_economie(jour, date(2026, 12, 23))) == 2                      # le robot a réussi : les deux fichiers doivent être là
+    economie(tmp_path)
+    assert v.points_economie(jour, date(2026, 12, 23)) == []
+    assert 'aucun passage réussi' in v.points_economie(jour, date(2026, 12, 18))[0]
+    assert v.points_matieres(date(2027, 2, 8)) == []                                  # dernier prix : novembre ; 70 jours après le 30/11
+    assert len(v.points_matieres(date(2027, 2, 9))) == len(v.MATIERES) and '2026-11' in v.points_matieres(date(2027, 2, 9))[0]
+    economie(tmp_path, pays=37, annee='2022')
+    texte = '\n'.join(v.points_budgets(jour))
+    assert '37 pays' in texte and 'FR, depenses : dernière année 2022' in texte and 'US, recettes' in texte
+    economie(tmp_path)
+    (tmp_path / 'budgets-details' / 'ZZ.json').write_text('{"pays":"ZZ","details":{}}')
+    assert 'ZZ.json' in v.points_budgets(jour)[0]
+    (tmp_path / 'budgets.json').write_text('{"pays":{"FR":{}}}')
+    assert 'autre forme' in v.points_budgets(jour)[0]
+    (tmp_path / 'matieres.json').write_text('{abîmé')
+    assert 'illisible' in v.points_matieres(jour)[0]
+
+
+def test_controle_du_jour_branche_sur_l_economie(tmp_path, monkeypatch):
+    economie(tmp_path, pays=10)
+    monkeypatch.setattr(v, 'RACINE', str(tmp_path))
+    monkeypatch.setattr(v.subprocess, 'run', lambda *a, **k: type('R', (), {'stdout': '[]'})())
+    v.main()
+    assert '10 pays' in (tmp_path / 'controle.md').read_text() and 'economie.yml' in v.ROBOTS
+
+
+def test_les_fichiers_d_economie_publies_passent_le_controle():
+    if not os.path.exists(os.path.join(v.RACINE, 'budgets.json')):     # une copie du dépôt sans ces fichiers (essai du passage du soir)
+        return
+    jour = date(2026, 12, 29)
+    assert v.points_budgets(jour) == [] and v.points_matieres(jour) == []

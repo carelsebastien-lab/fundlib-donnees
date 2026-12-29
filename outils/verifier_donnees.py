@@ -34,7 +34,11 @@ ATTENDUS = {
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'indice-quotidien.yml', 'cours-us.yml', 'calendrier-us.yml', 'trimestres-us.yml', 'historique-cours.yml']
+          'indice-quotidien.yml', 'cours-us.yml', 'calendrier-us.yml', 'trimestres-us.yml', 'historique-cours.yml', 'economie.yml']
+# budgets et matières premières (economie/) : les fichiers ne sont réécrits que si un chiffre change, c'est donc au dernier passage réussi du robot
+# (chaque mercredi) et au dernier mois de prix qu'on voit leur âge
+MATIERES = ['BRENT', 'GAZ', 'OR', 'ARGENT', 'CUIVRE', 'BLE', 'CAFE', 'EURUSD']
+PAYS_ECONOMIE, RETARD_PRIX, RETARD_ROBOT = 38, 70, 10
 # cours-us.json : une clôture a 45 jours au plus le jour de la préparation, et la dernière séance 45 jours au plus le jour du contrôle (la SEC
 # publie deux fois par mois, avec deux à cinq semaines de retard) ; bornes d'un cours (dollars), d'une capitalisation (millions), d'un PER ;
 # nombre minimal de capitalisations et de PER ; âge de l'exercice d'un PER, en jours
@@ -144,6 +148,84 @@ def points_paquets():
     return points
 
 
+def lire_json(nom):
+    with open(os.path.join(RACINE, nom), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def points_budgets(aujourdhui):
+    """budgets.json et les fiches de budgets-details/ : la forme, le nombre de pays, la dernière année des trois pays témoins."""
+    try:
+        pays = lire_json('budgets.json')['pays']
+        for code, p in pays.items():
+            for axe in ('depenses', 'recettes'):
+                if axe in p or axe == 'depenses':
+                    n = len(p[axe]['parts'])
+                    if not p['monnaie'] or not p[axe]['annees'] or any(len(v) != n or a not in p['totaux'] for a, v in p[axe]['annees'].items()):
+                        raise ValueError(f'{code}, {axe}')
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return [f'`budgets.json` : absent, illisible ou d’une autre forme ({e})']
+    points = []
+    if len(pays) < PAYS_ECONOMIE:
+        points.append(f'`budgets.json` : {len(pays)} pays (au moins {PAYS_ECONOMIE} attendus)')
+    for code in ('FR', 'DE', 'US'):       # l'année d'avant paraît dans l'année : trois ans de retard au plus
+        for axe in ('depenses', 'recettes'):
+            dernier = max((pays.get(code, {}).get(axe) or {}).get('annees') or ['0'])
+            if int(dernier) < aujourdhui.year - 3:
+                points.append(f'`budgets.json` : {code}, {axe} : dernière année {dernier} (au moins {aujourdhui.year - 3} attendue)')
+    dossier = os.path.join(RACINE, 'budgets-details')
+    fiches = sorted(n for n in os.listdir(dossier) if n.endswith('.json')) if os.path.isdir(dossier) else []
+    mauvaises = []
+    for nom in fiches:
+        try:
+            d = lire_json(os.path.join('budgets-details', nom))
+            if d['pays'] + '.json' != nom or d['pays'] not in pays or not d['details']:
+                mauvaises.append(nom)
+        except (OSError, ValueError, KeyError, TypeError):
+            mauvaises.append(nom)
+    if not fiches:
+        points.append('`budgets-details/` : absent ou vide')
+    if mauvaises:
+        points.append(f'`budgets-details/` : fiche(s) illisible(s) ou sans pays dans `budgets.json` ({", ".join(mauvaises[:10])})')
+    return points
+
+
+def points_matieres(aujourdhui):
+    """matieres.json : chaque série est là, et son dernier mois n'a pas plus de 70 jours de retard (compté depuis la fin de ce mois)."""
+    try:
+        d, derniers = lire_json('matieres.json'), {}
+        for code in MATIERES:
+            a, m = map(int, d[code]['debut'].split('-'))
+            rang = max(i for i, v in enumerate(d[code]['valeurs']) if v is not None)
+            a, m = divmod(a * 12 + m - 1 + rang + 1, 12)       # le mois qui suit le dernier prix
+            derniers[code] = date(a, m + 1, 1).toordinal() - 1
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        return [f'`matieres.json` : absent, illisible ou d’une autre forme ({e})']
+    return [f'`matieres.json` : {code}, dernier prix de {date.fromordinal(fin):%Y-%m}, {aujourdhui.toordinal() - fin} jours après la fin de ce mois '
+            f'(au plus {RETARD_PRIX})' for code, fin in derniers.items() if aujourdhui.toordinal() - fin > RETARD_PRIX]
+
+
+def points_economie(aujourdhui, reussi_le):
+    """`reussi_le` : le jour du dernier passage réussi du robot, ou None. Avant sa première publication, un fichier absent n'est pas un défaut."""
+    points = []
+    if reussi_le and (aujourdhui - reussi_le).days > RETARD_ROBOT:
+        points.append(f'robot `economie.yml` : aucun passage réussi depuis le {reussi_le} (au plus {RETARD_ROBOT} jours)')
+    for nom, controle in (('budgets.json', points_budgets), ('matieres.json', points_matieres)):
+        if reussi_le or os.path.exists(os.path.join(RACINE, nom)):
+            points += controle(aujourdhui)
+    return points
+
+
+def dernier_succes(robot):
+    """Le jour du dernier passage réussi, ou None (jamais, ou état illisible : la boucle des robots le dit déjà)."""
+    try:
+        sortie = subprocess.run(['gh', 'run', 'list', '--workflow', robot, '--status', 'success', '--limit', '1', '--json', 'createdAt'],
+                                capture_output=True, text=True, check=True).stdout
+        return date.fromisoformat(json.loads(sortie)[0]['createdAt'][:10])
+    except (subprocess.CalledProcessError, ValueError, KeyError, IndexError, TypeError):
+        return None
+
+
 def points_a_verifier(aujourdhui):
     """Les chiffres publiés que les règles de verifier_comptes.py refusent, et qui attendent depuis plus de sept jours : c'est à eux qu'on voit qu'un
     contrôle ne sert à rien si personne ne le ramasse."""
@@ -187,6 +269,7 @@ def main():
         elif fichier == 'cours-us.json':
             points += points_cours(d, AUJOURDHUI)
     points += points_paquets()
+    points += points_economie(AUJOURDHUI, dernier_succes('economie.yml'))
     indice = os.path.join(RACINE, 'portefeuille-fundlib.json')
     if os.path.exists(indice):
         try:

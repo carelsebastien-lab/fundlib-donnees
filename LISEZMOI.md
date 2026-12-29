@@ -138,6 +138,7 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - `marches.json` (29/12/2026) : ce qui se compare à une action. S&P 500, or et argent (fonds SPY, GLD, SLV, d'après la SEC), Brent et cuivre (Banque mondiale,
   CC BY 4.0), taux de change (BCE), et les crises : chaque baisse d'au moins 15 % du S&P 500. Chaque lundi, par `marches/construire_marches.py`.
 - `pays.json` (29/12/2026) : dette et solde publics de chaque année finie, en part du PIB. Eurostat pour l'Union européenne, OCDE pour les autres. Chaque lundi.
+  À partir de l'essai 162, l'appli ne le lit plus (`budgets.json` donne la dette, voir plus bas) ; il reste publié et à jour pour l'essai 161, qui le lit.
 
 - `analyses-ia.json` : sept phrases sans chiffre par société, écrites par une IA (Claude, Anthropic). `ia/decouper.py` les range
   deux fois : `analyses-paquets/00.json` à `63.json` (23/12/2026 ; environ 90 sociétés par fichier, le numéro est un calcul
@@ -224,14 +225,15 @@ prix, rien ne serait écrit.
     sur les sociétés), ou `impots` quand la source ne les sépare pas (Espagne, zone euro, Union européenne, Japon…), `tva`, `production` (autres impôts sur la
     production), `consommation` (autres impôts sur les produits), ou `indirects` quand la TVA n'est pas publiée à part, `patrimoine` (autres impôts courants et impôts
     en capital), `autres` (le total moins ce qui précède : ventes, revenus de la propriété, transferts).
-  - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. La dette est celle de Maastricht ; pour l'OCDE, la clé `detteSens` du pays vaut `brute` quand
+  - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. `totaux.depenses` vient des comptes ; la somme des parts, lues par fonction, peut s'en écarter
+    de 1,5 % au plus. La dette est celle de Maastricht ; pour l'OCDE, la clé `detteSens` du pays vaut `brute` quand
     seuls les engagements financiers bruts sont publiés, plus larges : ils ne se comparent pas à la dette de Maastricht.
   - `change` : combien d'unités de chaque monnaie autre que l'euro pour un euro, moyenne de l'année (Eurostat, `ert_bil_eur_a`) ; une année absente reste absente (shekel avant 2000, won avant 1998 : pas de cours, donc pas de comparaison).
     Les pays de la zone euro d'aujourd'hui sont en euros pour toutes les années : c'est la série en monnaie nationale d'Eurostat (`MIO_NAC`), qui convertit tout le
     passé au taux fixé à l'entrée dans l'euro, et qui ne saute donc pas à cette date (Croatie 2023, Bulgarie 2026…). Ces euros-là ne sont pas ceux de l'époque : pour
     comparer deux pays une année d'avant l'euro, diviser le montant par `changeAvantEuro[pays][année]` (là où l'écart passe 0,5 % ; Bulgarie 1995 : de plus de vingt
     fois). Comparaison : montant ÷ (`changeAvantEuro[pays][année]`, sinon `change[monnaie][année]`, sinon 1 pour l'euro).
-  - Contrôles : les parts font le total ; la dépense par fonction est à 1 % au plus de la dépense des comptes ; recettes moins dépenses fait le solde publié à 0,2 %
+  - Contrôles : la somme des fonctions fait leur total publié ; la dépense par fonction est à 1,5 % au plus de la dépense des comptes (les deux ne sortent pas toujours de la même publication) ; recettes moins dépenses fait le solde publié à 0,2 %
     de la dépense près.
   - Limites : un pays n'a qu'une liste de parts, la plus détaillée qui garde au moins 80 % de ses années ; les années sans ce détail manquent (souvent 1995 à 2000).
     Des années peuvent manquer au milieu d'une série. Une part qui saute de plus de 8 points d'une année sur l'autre est gardée : c'est souvent un fait (sauvetage de
