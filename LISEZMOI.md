@@ -121,6 +121,24 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Garde-fou : 10 % de sociétés, de capitalisations ou de PER en moins, ou la moitié des capitalisations changées de plus de 40 %, et rien n'est
     remplacé (case « forcer » de `cours-us.yml`, après lecture du message).
 
+- `cours-paquets/00.json` à `63.json` (29/12/2026) : le passé du cours de chaque société de `comptes-us.json`, une clôture par semaine depuis 2007 au plus tôt
+  (`c`), à l'échelle des actions d'aujourd'hui, et son cours au premier et au dernier jour de chaque crise (`k`, crises de `marches.json`). Source : les fichiers
+  « Fails-to-Deliver » de la SEC, deux à six semaines de retard. Rangés comme `analyses-paquets/`. Programme : `edgar/construire_historique_cours_us.py`,
+  règles dans `edgar/historique_cours.py`. Refait en entier le 18 de chaque mois, par `historique-cours.yml` : une division d'actions change tout le passé.
+  - Une division compte quand les rapports de la société la prouvent, ou quand le saut est un rapport rond que rien ne dément.
+  - Une série s'arrête à un saut que rien n'explique : mieux vaut un passé court qu'un passé faux.
+  - Une semaine sans donnée de la SEC reste vide ; l'appli relie les points voisins, elle n'invente pas de cours.
+- `edgar/scissions.json` (29/12/2026) : les activités données aux actionnaires (AbbVie par Abbott, GE Vernova par GE). Le cours baisse ce jour-là sans que
+  l'actionnaire perde rien : les cours d'avant sont multipliés par `facteur`. Chaque ligne porte le document de la SEC, sa phrase et les cours qui la confirment
+  à 6 % près (`confirmation_faible`, `hors_tolerance` disent quand ce n'est pas le cas). Les cas non prouvés sont dans `ecartees` : leur baisse reste dans la
+  courbe, ou l'arrête. Programme : `edgar/scissions.py`, chaque mois avec les cours ; une scission prouvée n'est jamais retirée par le robot.
+- `trimestres-paquets/00.json` à `63.json` et `nouveautes.json` (29/12/2026) : les comptes trimestriels des sociétés américaines (10-Q et 10-K), chaque matin, et la
+  liste de celles qui ont publié dans les trois dernières semaines. `deduit` = 1 : quatrième trimestre obtenu par différence. Programme :
+  `edgar/construire_trimestres_us.py` (`trimestres-us.yml`).
+- `marches.json` (29/12/2026) : ce qui se compare à une action. S&P 500, or et argent (fonds SPY, GLD, SLV, d'après la SEC), Brent et cuivre (Banque mondiale,
+  CC BY 4.0), taux de change (BCE), et les crises : chaque baisse d'au moins 15 % du S&P 500. Chaque lundi, par `marches/construire_marches.py`.
+- `pays.json` (29/12/2026) : dette et solde publics de chaque année finie, en part du PIB. Eurostat pour l'Union européenne, OCDE pour les autres. Chaque lundi.
+
 - `analyses-ia.json` : sept phrases sans chiffre par société, écrites par une IA (Claude, Anthropic). `ia/decouper.py` les range
   deux fois : `analyses-paquets/00.json` à `63.json` (23/12/2026 ; environ 90 sociétés par fichier, le numéro est un calcul
   sur le symbole), que lit l'appli depuis l'essai 144, pour ne jamais dire à GitHub quelle société est affichée ; et
