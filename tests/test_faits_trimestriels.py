@@ -91,3 +91,14 @@ def test_rien_ne_se_perd():
         ct.verifier(plein, dict(list(plein.items())[60:]))
     with pytest.raises(SystemExit):
         ct.verifier(plein, {s: t('2026-06-30') for s in plein})
+
+
+def test_paquets_et_nouveautes(tmp_path):
+    from datetime import date
+    soc = {s: {'devise': 'USD', 'trimestres': [ct.ligne(x) for x in lire(s)]} for s in ('AAPL', 'COST', 'CPRT')}
+    paquets = ct.en_paquets(soc)
+    assert len(paquets) == 64 and sum(len(p['societes']) for p in paquets.values()) == 3
+    ct.ranger(str(tmp_path), paquets)
+    assert ct.publies(str(tmp_path)) == soc
+    # au 28/12/2026 : Costco (16/12) et Copart (09/12) viennent de publier, Apple (03/11) non
+    assert ct.nouveautes(soc, date(2026, 12, 28)) == {'COST': ['2026-11-22', '2026-12-16'], 'CPRT': ['2026-10-31', '2026-12-09']}
