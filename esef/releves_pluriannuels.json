@@ -4,6 +4,7 @@
 "nom":"Siemens AG",
 "devise":"EUR",
 "cloture":"09-30",
+"loyers":"compris",
 "documents":{
 "sie26":{
 "adresse":"https://assets.new.siemens.com/siemens/assets/api/uuid:d1612b6e-ad6f-4d5c-b047-0799da13cd05/siemens-annual-report-2026.pdf",
@@ -21,6 +22,13 @@
 "sha256":"a35db4962d06e34a9c9836041f3100ae39b49f6df73a5ba8a741d5b8040e5d6f"
 }
 },
+"vides":{
+"exploitation":"Siemens ne publie pas de résultat d'exploitation (EBIT) dans ses comptes"
+},
+"retraites":{
+"2022-09-30":"ca présenté autrement dans un autre rapport"
+},
+"sauts":{},
 "exercices":{
 "2018-09-30":{
 "ca":{
@@ -339,7 +347,8 @@
 2024,
 2023,
 2022
-]
+],
+"retraite":true
 },
 "brut":{
 "doc":"sie26",
@@ -353,7 +362,8 @@
 2024,
 2023,
 2022
-]
+],
+"retraite":true
 },
 "actif_ct":{
 "doc":"sie26",
@@ -2228,6 +2238,7 @@
 "nom":"Bayerische Motoren Werke AG",
 "devise":"EUR",
 "cloture":"12-31",
+"loyers":"compris",
 "documents":{
 "bmw25":{
 "adresse":"https://www.bmwgroup.com/content/dam/grpw/websites/bmwgroup_com/ir/downloads/en/2026/bericht/BMW-Group-Report-2025-en.pdf",
@@ -2245,6 +2256,11 @@
 "sha256":"397dcf8cb8c9359fd7e809774c3b81edd1e651f6bd12f69e7866e0b390852875"
 }
 },
+"vides":{
+"net avant 2020":"le tableau sur dix ans ne donne que le résultat net total, minoritaires compris"
+},
+"retraites":{},
+"sauts":{},
 "exercices":{
 "2016-12-31":{
 "ca":{
@@ -3048,7 +3064,7 @@
 2020
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw21",
 "page":151,
 "libelle":"Intangible assets",
@@ -3369,7 +3385,7 @@
 2020
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw21",
 "page":151,
 "libelle":"Intangible assets",
@@ -3690,7 +3706,7 @@
 2022
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw23",
 "page":154,
 "libelle":"Intangible assets",
@@ -4020,7 +4036,7 @@
 2022
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw23",
 "page":154,
 "libelle":"Intangible assets",
@@ -4242,7 +4258,7 @@
 2024
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw25",
 "page":273,
 "libelle":"Intangible assets",
@@ -4508,7 +4524,7 @@
 2024
 ]
 },
-"goodwill_et_incorporels":{
+"incorporels_et_ecart":{
 "doc":"bmw25",
 "page":273,
 "libelle":"Intangible assets",
@@ -5456,6 +5472,7 @@
 "nom":"Roche Holding AG",
 "devise":"CHF",
 "cloture":"12-31",
+"loyers":"a_part",
 "documents":{
 "ro25":{
 "adresse":"https://assets.roche.com/f/176343/x/fca190f63e/fb25e.pdf",
@@ -5473,6 +5490,11 @@
 "sha256":"5435eab01dc926d51f529b04e36731f3a3eaf250a1333bd8c238f401f0cccaa7"
 }
 },
+"vides":{
+"amortissements":"non relevés"
+},
+"retraites":{},
+"sauts":{},
 "exercices":{
 "2020-12-31":{
 "ca":{
@@ -6648,6 +6670,72 @@
 }
 },
 "2024-12-31":{
+"ca":{
+"doc":"ro25",
+"page":51,
+"libelle":"Sales",
+"texte":"60,495",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
+"cout_ventes":{
+"doc":"ro25",
+"page":51,
+"libelle":"Cost of sales",
+"texte":"(16,283)",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
+"exploitation":{
+"doc":"ro25",
+"page":51,
+"libelle":"Operating profit",
+"texte":"13,417",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
+"avant_impot":{
+"doc":"ro25",
+"page":51,
+"libelle":"Profit before taxes",
+"texte":"11,793",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
+"impot":{
+"doc":"ro25",
+"page":51,
+"libelle":"Income taxes",
+"texte":"(2,606)",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
+"net":{
+"doc":"ro25",
+"page":51,
+"libelle":"– Roche shareholders",
+"texte":"8,277",
+"rang":0,
+"annees":[
+2024
+],
+"groupe":true
+},
 "immobilisations":{
 "doc":"ro25",
 "page":53,
@@ -6846,48 +6934,6 @@
 2024
 ],
 "unite":1000000
-},
-"ca":{
-"doc":"ro25",
-"page":170,
-"libelle":"Sales",
-"texte":"60,495",
-"rang":3,
-"annees":[
-2021,
-2022,
-2023,
-2024,
-2025
-]
-},
-"exploitation":{
-"doc":"ro25",
-"page":170,
-"libelle":"Operating profit",
-"texte":"13,417",
-"rang":3,
-"annees":[
-2021,
-2022,
-2023,
-2024,
-2025
-]
-},
-"net":{
-"doc":"ro25",
-"page":170,
-"libelle":"Net income attributable to Roche shareholders",
-"texte":"8,277",
-"rang":3,
-"annees":[
-2021,
-2022,
-2023,
-2024,
-2025
-]
 }
 },
 "2025-12-31":{
@@ -7163,6 +7209,22 @@
 "doc":"ro25",
 "page":170,
 "libelle":"Sales",
+"texte":"60,495",
+"rang":3,
+"annees":[
+2021,
+2022,
+2023,
+2024,
+2025
+],
+"fin":"2024-12-31",
+"cle":"ca"
+},
+{
+"doc":"ro25",
+"page":170,
+"libelle":"Sales",
 "texte":"61,516",
 "rang":4,
 "annees":[
@@ -7179,6 +7241,22 @@
 "doc":"ro25",
 "page":170,
 "libelle":"Operating profit",
+"texte":"13,417",
+"rang":3,
+"annees":[
+2021,
+2022,
+2023,
+2024,
+2025
+],
+"fin":"2024-12-31",
+"cle":"exploitation"
+},
+{
+"doc":"ro25",
+"page":170,
+"libelle":"Operating profit",
 "texte":"18,476",
 "rang":4,
 "annees":[
@@ -7190,6 +7268,22 @@
 ],
 "fin":"2025-12-31",
 "cle":"exploitation"
+},
+{
+"doc":"ro25",
+"page":170,
+"libelle":"Net income attributable to Roche shareholders",
+"texte":"8,277",
+"rang":3,
+"annees":[
+2021,
+2022,
+2023,
+2024,
+2025
+],
+"fin":"2024-12-31",
+"cle":"net"
 },
 {
 "doc":"ro25",
@@ -7700,6 +7794,7 @@
 "nom":"BASF SE",
 "devise":"EUR",
 "cloture":"12-31",
+"loyers":"a_part",
 "documents":{
 "basf25":{
 "adresse":"https://report.basf.com/2025/en/_assets/downloads/full-basf-report-2025-basf-ar25.pdf",
@@ -7722,6 +7817,20 @@
 "format":"xlsx",
 "sha256":"c69911e8f20ff2ba0123b83cd502669ccf738b991529ee9d2e97f70a222bcfcc"
 }
+},
+"vides":{
+"loyers":"dettes de loyers non relevées (elles ne sont pas dans « Financial indebtedness ») : le ratio dette reste vide"
+},
+"retraites":{
+"2017-12-31":"activités pétrole et gaz reclassées en abandonnées (note a du tableau)",
+"2018-12-31":"chimie de la construction reclassée en abandonnée (note b du tableau)",
+"2024-12-31":"peintures reclassées en activité abandonnée (note a du compte de résultat 2025)"
+},
+"sauts":{
+"2020-12-31 net":"perte 2020 publiée après un bénéfice de 8 421 (2019)",
+"2021-12-31 net":"retour au bénéfice après la perte de 2020",
+"2022-12-31 net":"perte publiée pour 2022",
+"2024-12-31 net":"bénéfice 1 298 après 225 en 2023"
 },
 "exercices":{
 "2016-12-31":{
@@ -8341,6 +8450,18 @@
 }
 },
 "2020-12-31":{
+"actions":{
+"doc":"basf21",
+"page":220,
+"libelle":"Weighted average number of shares for diluted earnings per share",
+"texte":"920,238",
+"rang":1,
+"annees":[
+2021,
+2020
+],
+"unite":1000
+},
 "ca":{
 "doc":"basf21",
 "page":194,
@@ -8593,6 +8714,18 @@
 }
 },
 "2021-12-31":{
+"actions":{
+"doc":"basf21",
+"page":220,
+"libelle":"Weighted average number of shares for diluted earnings per share",
+"texte":"920,486",
+"rang":0,
+"annees":[
+2021,
+2020
+],
+"unite":1000
+},
 "ca":{
 "doc":"basf21",
 "page":194,
@@ -8845,6 +8978,18 @@
 }
 },
 "2022-12-31":{
+"actions":{
+"doc":"basf23",
+"page":248,
+"libelle":"Weighted average number of shares for diluted earnings per share",
+"texte":"903,327",
+"rang":1,
+"annees":[
+2023,
+2022
+],
+"unite":1000
+},
 "ca":{
 "doc":"basf23",
 "page":227,
@@ -9089,6 +9234,18 @@
 }
 },
 "2023-12-31":{
+"actions":{
+"doc":"basf23",
+"page":248,
+"libelle":"Weighted average number of shares for diluted earnings per share",
+"texte":"895,077",
+"rang":0,
+"annees":[
+2023,
+2022
+],
+"unite":1000
+},
 "ca":{
 "doc":"basf23",
 "page":227,
@@ -10818,6 +10975,7 @@
 "nom":"Allianz SE",
 "devise":"EUR",
 "cloture":"12-31",
+"loyers":"a_part",
 "documents":{
 "alv25":{
 "adresse":"https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results-reports/annual-report/ar-2025/en-allianz-group-annual-report-2025.pdf",
@@ -10835,6 +10993,13 @@
 "sha256":"af01ec17e055595c9aa20433684d60210e92ed5dac963f6a4b67b7b1ac1e1e58"
 }
 },
+"vides":{
+"ca":"assureur : aucun chiffre publié sous le nom de chiffre d'affaires (« Insurance revenue » laissé de côté)",
+"dette":"assureur : pas de dette financière lue",
+"actif_ct":"bilan sans distinction courant / non courant"
+},
+"retraites":{},
+"sauts":{},
 "exercices":{
 "2020-12-31":{
 "tresorerie":{
@@ -11427,6 +11592,18 @@
 ],
 "deux_colonnes":true
 },
+"dividendes":{
+"doc":"alv25",
+"page":196,
+"libelle":"Dividends paid",
+"texte":"(5,751)",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
+},
 "actions":{
 "doc":"alv25",
 "page":275,
@@ -11534,6 +11711,18 @@
 "page":196,
 "libelle":"Net cash flow provided by operating activities",
 "texte":"33,209",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv25",
+"page":196,
+"libelle":"Dividends paid",
+"texte":"(6,387)",
 "rang":0,
 "annees":[
 2025,

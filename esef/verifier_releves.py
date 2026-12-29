@@ -42,7 +42,8 @@ def valeur(texte):
 @lru_cache(maxsize=64)
 def pages(chemin_pdf):
     r = subprocess.run(['pdftotext', '-layout', chemin_pdf, '-'], capture_output=True, check=True)
-    return r.stdout.decode('utf-8', 'replace').split('\f')
+    # certains PDF glissent des caractères de commande dans une ligne : un blanc à leur place, les colonnes ne bougent pas
+    return re.sub(r'[\x00-\x08\x0e-\x1f]', ' ', r.stdout.decode('utf-8', 'replace')).split('\f')
 
 
 def serre(x):
@@ -175,7 +176,8 @@ def preuve_3(societe):
         for k in ('ca', 'net', 'capitaux_propres', 'actif_total', 'flux_exploitation', 'tresorerie', 'actions', 'actions_ord'):
             x, y = v(a, k), v(b, k)
             if x and y and not 0.2 <= abs(y / x) <= 5:
-                alertes.append((b, f'saut de {k} : {x:g} puis {y:g}'))
+                raison = societe.get('sauts', {}).get(f'{b} {k}')
+                alertes.append((b, f'saut de {k} : {x:g} puis {y:g}' + (f' (expliqué : {raison})' if raison else '')))
     return alertes
 
 

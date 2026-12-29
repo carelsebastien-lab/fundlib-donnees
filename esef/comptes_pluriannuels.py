@@ -1,0 +1,127 @@
+"""Les comptes des sociétés relevées dans leurs tableaux pluriannuels et leurs états publiés (esef/releves_pluriannuels.json, écrit par relever.py et
+prouvé par verifier_releves.py).
+
+Les six derniers exercices vont dans comptes-europe.json (mêmes colonnes et mêmes calculs que les autres sociétés, « source » : « site ») ; les plus
+anciens (chiffre d'affaires et résultat net part du groupe) dans esef/historique_pluriannuel.json, que historique/decouper.py ajoute aux paquets.
+
+    python3 esef/comptes_pluriannuels.py
+"""
+import csv
+import json
+import os
+import sys
+from datetime import date
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+RACINE = os.path.dirname(ICI)
+sys.path[:0] = [RACINE, ICI]
+import construire_comptes_europe as europe  # noqa: E402
+from comptes_communs import GARDEES, ecarter, ecrire_manques, manques_ligne  # noqa: E402
+from verifier_releves import RELEVES, SANS_SIGNE, valeur  # noqa: E402
+
+UNITE = 1_000_000  # les montants relevés sont en millions de la devise
+ANCIENS = os.path.join(ICI, 'historique_pluriannuel.json')
+
+
+def montant(cle, case):
+    v = valeur(case['texte'])
+    if cle in SANS_SIGNE:
+        v = abs(v)
+    return v * (case.get('unite', 1) if cle.startswith('actions') else UNITE)
+
+
+def grandeurs_de(cases, loyers):
+    """{clé: case} d'un exercice -> les grandeurs sous les noms du lecteur européen."""
+    g = {k: montant(k, c) for k, c in cases.items()}
+    if 'actions_ord' in g or 'actions_pref' in g:
+        ordinaires, preference = g.pop('actions_ord', None), g.pop('actions_pref', None)
+        if ordinaires is not None and preference is not None:
+            g['actions'] = ordinaires + preference
+    lt, ct = g.pop('dette_lt', None), g.pop('dette_ct', None)
+    if lt is not None and ct is not None:
+        g['dette'] = {'totale': lt + ct, 'lt': lt, 'ct': ct, 'loyers_compris': loyers == 'compris'}
+    return g
+
+
+def exercices(societe):
+    """[(fin, {'N': …, 'N-1': …})] : les exercices qui ont un chiffre d'affaires ou un résultat net. La croissance et la dilution comparent
+    deux années d'un même document (la plus récente présentation des deux)."""
+    cases = societe['exercices']
+    autres = {(c['fin'], c['cle'], c['doc']): c for c in societe['controles']}
+    res = []
+    for fin in sorted(cases):
+        g = grandeurs_de(cases[fin], societe['loyers'])
+        if 'ca' not in g and 'net' not in g:
+            continue
+        avant_fin = f"{int(fin[:4]) - 1}{fin[4:]}"
+        avant = dict(cases.get(avant_fin, {}))
+        for cle in ('ca', 'actions', 'actions_ord', 'actions_pref'):
+            if cle in cases[fin]:
+                doc = cases[fin][cle]['doc']
+                meme = avant.get(cle) if avant.get(cle, {}).get('doc') == doc else autres.get((avant_fin, cle, doc))
+                if meme:
+                    avant[cle] = meme
+                else:
+                    avant.pop(cle, None)
+        res.append((fin, {'N': g, 'N-1': grandeurs_de(avant, societe['loyers'])}))
+    return res
+
+
+def lignes(societe, colonnes):
+    """(les six derniers exercices en colonnes publiées, les plus anciens [{fin, ca_m, net_m, devise}])."""
+    lus = exercices(societe)
+    toutes = ecarter(colonnes, europe.lignes_societe(lus))
+    par_fin = dict(lus)
+    i = {c: colonnes.index(c) for c in ('dette', 'incorporels_m')}
+    for ligne in toutes:
+        g = par_fin[ligne[0]]['N']
+        if societe['loyers'] == 'a_part' and g.get('loyers') is None:
+            ligne[i['dette']] = None  # sans les loyers, le ratio serait trop bas
+        if all(g.get(k) is None for k in ('goodwill', 'incorporels', 'incorporels_et_ecart')):
+            ligne[i['incorporels_m']] = None  # pas lus : ce n'est pas zéro
+    anciens = [{'fin': fin, 'ca_m': g['N'].get('ca', None) and g['N']['ca'] / UNITE, 'net_m': None if g['N'].get('net') is None else g['N']['net'] / UNITE,
+                'devise': societe['devise']} for fin, g in lus[:-GARDEES]]
+    return toutes[-GARDEES:], anciens
+
+
+def dernier_document(societe):
+    fin = max(societe['exercices'])
+    return societe['documents'][next(iter(societe['exercices'][fin].values()))['doc']]['adresse']
+
+
+def main():
+    publie = europe.lire_publie('comptes-europe.json')
+    colonnes, societes = publie['colonnes'], publie['societes']
+    with open(RELEVES, encoding='utf-8') as f:
+        releves = json.load(f)['societes']
+    with open(os.path.join(RACINE, 'manques-europe.json'), encoding='utf-8') as f:
+        manques = json.load(f)['societes']
+    with open(os.path.join(ICI, 'raisons-pluriannuel.tsv'), encoding='utf-8') as f:
+        for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t'):
+            if r['symbole'] in manques and r['symbole'] not in societes:
+                manques[r['symbole']] = {'nom': manques[r['symbole']]['nom'], 'raison': r['raison']}
+    vieux, n = {}, 0
+    for symbole, s in sorted(releves.items()):
+        derniers, anciens = lignes(s, colonnes)
+        if symbole in societes and societes[symbole].get('source') != 'site':
+            print(f'{symbole} : déjà lu ailleurs, laissé tel quel')
+            continue
+        societes[symbole] = {'nom': s['nom'], 'devise': s['devise'], 'exercices': derniers, 'source': 'site', 'rapport': dernier_document(s)}
+        if anciens:
+            vieux[symbole] = anciens
+        manques.pop(symbole, None)
+        if absents := manques_ligne(colonnes, derniers[-1]):
+            manques[symbole] = {'nom': s['nom'], 'raison': 'incomplet', 'manque': absents}
+        n += len(derniers)
+    ecrire_manques(os.path.join(RACINE, 'manques-europe.json'), 'Rapports ESEF (filings.xbrl.org)', manques)
+    publie['societes'] = dict(sorted(societes.items()))
+    publie['prepare_le'] = date.today().isoformat()
+    with open(os.path.join(RACINE, 'comptes-europe.json'), 'w') as f:
+        json.dump(publie, f, ensure_ascii=False, separators=(',', ':'))
+    with open(ANCIENS, 'w', encoding='utf-8') as f:
+        json.dump({'societes': vieux}, f, ensure_ascii=False, indent=0, separators=(',', ':'))
+    print(f"{len(releves)} sociétés relevées, {n} exercices dans comptes-europe.json, {sum(map(len, vieux.values()))} plus anciens pour l'historique")
+
+
+if __name__ == '__main__':
+    main()

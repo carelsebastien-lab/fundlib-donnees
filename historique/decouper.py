@@ -62,11 +62,13 @@ def choisir(fichier, source):
 def anciens(source):
     """{symbole de l'appli: (devise, {fin d'exercice: (chiffre d'affaires, résultat net)})} : les exercices d'avant les fichiers lisibles par une machine
     (29/12/2026), relevés une fois dans des documents officiels et gardés tels quels. Leurs règles et leurs preuves sont dans les fichiers qui les relèvent."""
-    chemin = os.path.join(RACINE, *{'esef': ('esef', 'historique_france.json'), 'edgar': ('edgar', 'historique_ancien.json')}[source])
-    if not os.path.exists(chemin):
-        return {}
-    with open(chemin, encoding='utf-8') as f:
-        societes = json.load(f)['societes']
+    fichiers = {'esef': [('esef', 'historique_france.json'), ('esef', 'historique_pluriannuel.json')], 'edgar': [('edgar', 'historique_ancien.json')]}[source]
+    societes = {}
+    for morceaux in fichiers:
+        chemin = os.path.join(RACINE, *morceaux)
+        if os.path.exists(chemin):
+            with open(chemin, encoding='utf-8') as f:
+                societes.update(json.load(f)['societes'])
     res = {}
     for symbole, lignes in societes.items():
         nom = symbole.replace('-', '.') if source == 'edgar' else symbole

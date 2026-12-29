@@ -3,7 +3,8 @@
     python3 esef/relever.py [dossier_des_documents]
 
 La liste :
-    =SYMBOLE|Nom|devise|mois-jour de clôture
+    =SYMBOLE|Nom|devise|mois-jour de clôture|loyers (« compris » dans la dette lue, ou « a_part »)
+    vide clé|raison     retraite fin|raison     saut fin clé|raison
     doc identifiant date_de_lecture adresse
     [identifiant page années des colonnes (« -2019 » : colonne à ne pas prendre) options]
     clé|libellé exact|options
@@ -20,7 +21,7 @@ import sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ICI)
-from verifier_releves import CACHE, NOMBRE, RELEVES, chemin_document, classeur, pages, serre  # noqa: E402
+from verifier_releves import CACHE, NOMBRE, RELEVES, chemin_document, classeur, comparable, pages, serre  # noqa: E402
 
 SPEC = os.path.join(ICI, 'releves_pluriannuels.spec')
 FIN_DE_LIGNE = re.compile(r'[\d\s,.()\[\]–−\-*¹²³⁴€/]*')
@@ -67,8 +68,13 @@ def construire(spec, cache):
         if not ligne or ligne.startswith('#'):
             continue
         if ligne.startswith('='):
-            symbole, nom, devise, cloture = ligne[1:].split('|')
-            s = societes[symbole] = {'nom': nom, 'devise': devise, 'cloture': cloture, 'documents': {}, 'exercices': {}, 'controles': []}
+            symbole, nom, devise, cloture, loyers = ligne[1:].split('|')
+            s = societes[symbole] = {'nom': nom, 'devise': devise, 'cloture': cloture, 'loyers': loyers, 'documents': {}, 'vides': {}, 'retraites': {},
+                                     'sauts': {}, 'exercices': {}, 'controles': []}
+        elif ligne.startswith(('vide ', 'retraite ', 'saut ')):
+            quoi, reste = ligne.split(' ', 1)
+            cle, raison = reste.split('|')
+            s[quoi + 's'][cle] = raison
         elif ligne.startswith('doc '):
             _, ident, lu, adresse = ligne.split(' ', 3)
             doc = {'adresse': adresse, 'lu_le': lu}
@@ -122,6 +128,12 @@ def construire(spec, cache):
                     exercice[cle] = case
     for s in societes.values():
         s['exercices'] = dict(sorted(s['exercices'].items()))
+        # une présentation différente du même exercice dans un autre document : la plus récente est gardée, et l'exercice marqué retraité
+        for c in s['controles']:
+            premiere = s['exercices'][c['fin']][c['cle']]
+            if premiere['doc'] != c['doc'] and comparable(c['cle'], premiere['texte']) != comparable(c['cle'], c['texte']):
+                premiere['retraite'] = True
+                s['retraites'].setdefault(c['fin'], f"{c['cle']} présenté autrement dans un autre rapport")
     return societes, manquants
 
 

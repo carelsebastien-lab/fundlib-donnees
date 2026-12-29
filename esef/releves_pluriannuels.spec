@@ -1,5 +1,6 @@
 # Relevés pluriannuels : quelle ligne de quelle page donne quoi (format : esef/relever.py). Exercices les plus récents d'abord.
-=SIE.DE|Siemens AG|EUR|09-30
+=SIE.DE|Siemens AG|EUR|09-30|compris
+vide exploitation|Siemens ne publie pas de résultat d'exploitation (EBIT) dans ses comptes
 doc sie26 2026-12-29 https://assets.new.siemens.com/siemens/assets/api/uuid:d1612b6e-ad6f-4d5c-b047-0799da13cd05/siemens-annual-report-2026.pdf
 doc sie24 2026-12-29 https://assets.new.siemens.com/siemens/assets/api/uuid:344347ec-a1bd-44cb-aaaa-711d1b3ec1b8/Siemens-Annual-Report-2024.pdf
 doc sie22 2026-12-29 https://assets.ctfassets.net/17si5cpawjzf/2OlK51tFTifwxVlYAh3Do2/41152408ccdf2c3efeca49f5170b31d7/Siemens-Annual-Report-2022.pdf
@@ -96,7 +97,8 @@ actions|Weighted average shares outstanding - diluted|u=1000
 [sie22 144 2022,2021,2020,2019,2018]
 ca|Revenue
 
-=BMW.DE|Bayerische Motoren Werke AG|EUR|12-31
+=BMW.DE|Bayerische Motoren Werke AG|EUR|12-31|compris
+vide net avant 2020|le tableau sur dix ans ne donne que le résultat net total, minoritaires compris
 doc bmw25 2026-12-29 https://www.bmwgroup.com/content/dam/grpw/websites/bmwgroup_com/ir/downloads/en/2026/bericht/BMW-Group-Report-2025-en.pdf
 doc bmw23 2026-12-29 https://www.bmwgroup.com/content/dam/grpw/websites/bmwgroup_com/ir/downloads/en/2024/bericht/BMW-Group-Report-2023-en.pdf
 doc bmw21 2026-12-29 https://www.bmwgroup.com/content/dam/grpw/websites/bmwgroup_com/ir/downloads/en/2022/bericht/BMW-Group-Report-2021-en.pdf
@@ -109,7 +111,7 @@ avant_impot|Profit/loss before tax
 impot|Income taxes
 net|Attributable to shareholders of BMW AG
 [bmw25 273 2025,2024 n=12]
-goodwill_et_incorporels|Intangible assets
+incorporels_et_ecart|Intangible assets
 immobilisations|Property, plant and equipment
 actif_ct|Current assets
 tresorerie|Cash and cash equivalents
@@ -149,7 +151,7 @@ avant_impot|Profit/loss before tax
 impot|Income taxes
 net|Attributable to shareholders of the BMW AG
 [bmw23 154 2023,2022 n=12]
-goodwill_et_incorporels|Intangible assets
+incorporels_et_ecart|Intangible assets
 immobilisations|Property, plant and equipment
 actif_ct|Current assets
 tresorerie|Cash and cash equivalents
@@ -179,7 +181,7 @@ avant_impot|Profit / loss before tax
 impot|Income taxes
 net|Attributable to shareholders of the BMW AG
 [bmw21 151 2021,2020 n=12]
-goodwill_et_incorporels|Intangible assets
+incorporels_et_ecart|Intangible assets
 immobilisations|Property, plant and equipment
 actif_ct|Current assets
 tresorerie|Cash and cash equivalents
@@ -200,11 +202,19 @@ dividendes|Payment of dividends for the previous year
 actions_ord|Average number of common stock shares in circulation number|h=1
 actions_pref|Average number of preferred stock shares in circulation number|h=1
 
-=RO.SW|Roche Holding AG|CHF|12-31
+=RO.SW|Roche Holding AG|CHF|12-31|a_part
+vide amortissements|non relevés
 doc ro25 2026-12-29 https://assets.roche.com/f/176343/x/fca190f63e/fb25e.pdf
 doc ro23 2026-12-29 https://assets.roche.com/f/176343/x/3b1fb647e2/fb23e.pdf
 doc ro21 2026-12-29 https://assets.roche.com/f/176343/x/0a222028d9/fb21e.pdf
 [ro25 50 2025 g=1]
+ca|Sales
+cout_ventes|Cost of sales
+exploitation|Operating profit
+avant_impot|Profit before taxes
+impot|Income taxes
+net|– Roche shareholders
+[ro25 51 2024 g=1]
 ca|Sales
 cout_ventes|Cost of sales
 exploitation|Operating profit
@@ -315,7 +325,15 @@ loyers|Total lease liabilities
 [ro21 119 2021,2020]
 actions|calculate diluted earnings per share (millions)|u=1000000
 
-=BAS.DE|BASF SE|EUR|12-31
+=BAS.DE|BASF SE|EUR|12-31|a_part
+vide loyers|dettes de loyers non relevées (elles ne sont pas dans « Financial indebtedness ») : le ratio dette reste vide
+retraite 2017-12-31|activités pétrole et gaz reclassées en abandonnées (note a du tableau)
+retraite 2018-12-31|chimie de la construction reclassée en abandonnée (note b du tableau)
+retraite 2024-12-31|peintures reclassées en activité abandonnée (note a du compte de résultat 2025)
+saut 2020-12-31 net|perte 2020 publiée après un bénéfice de 8 421 (2019)
+saut 2021-12-31 net|retour au bénéfice après la perte de 2020
+saut 2022-12-31 net|perte publiée pour 2022
+saut 2024-12-31 net|bénéfice 1 298 après 225 en 2023
 doc basf25 2026-12-29 https://report.basf.com/2025/en/_assets/downloads/full-basf-report-2025-basf-ar25.pdf
 doc basf23 2026-12-29 https://report.basf.com/2023/en/_assets/downloads/entire-basf-ar23.pdf
 doc basf21 2026-12-29 https://report.basf.com/2021/en/_assets/downloads/entire-basf-ar21.pdf
@@ -348,6 +366,8 @@ invest_corporels|Payments made for property, plant and equipment and intangible 
 dividendes|Dividends paid
 [basf25 333 2025,2024]
 actions|Weighted average number of shares for diluted earnings per share|u=1000
+[basf23 248 2023,2022]
+actions|Weighted average number of shares for diluted earnings per share|u=1000
 [basf23 227 2023,2022]
 ca|Sales revenue
 cout_ventes|Cost of sales
@@ -374,6 +394,8 @@ amortissements|Depreciation and amortization of property, plant and equipment an
 flux_exploitation|Cash flows from operating activities
 invest_corporels|Payments made for property, plant and equipment and intangible assets
 dividendes|Dividends paid
+[basf21 220 2021,2020]
+actions|Weighted average number of shares for diluted earnings per share|u=1000
 [basf21 194 2021,2020]
 ca|Sales revenue
 cout_ventes|Cost of sales
@@ -409,7 +431,10 @@ capitaux_totaux|Equity
 tresorerie|of which cash and cash equivalents
 flux_exploitation|Cash flows from operating activities
 
-=ALV.DE|Allianz SE|EUR|12-31
+=ALV.DE|Allianz SE|EUR|12-31|a_part
+vide ca|assureur : aucun chiffre publié sous le nom de chiffre d'affaires (« Insurance revenue » laissé de côté)
+vide dette|assureur : pas de dette financière lue
+vide actif_ct|bilan sans distinction courant / non courant
 doc alv25 2026-12-29 https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results-reports/annual-report/ar-2025/en-allianz-group-annual-report-2025.pdf
 doc alv23 2026-12-29 https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results-reports/annual-report/ar-2023/en-Allianz-Group-Annual-Report-2023.pdf
 doc alv21 2026-12-29 https://www.allianz.com/content/dam/onemarketing/azcom/Allianz_com/investor-relations/en/results-reports/annual-report/ar-2021/en-Allianz-Group-Annual-Report-2021.pdf
@@ -425,6 +450,8 @@ impot|Income taxes
 net|Shareholders
 [alv25 196 2025,2024]
 flux_exploitation|Net cash flow provided by operating activities|h=1
+[alv25 196 2025,2024 h=1]
+dividendes|Dividends paid
 [alv25 275 2025,2024 h=1]
 actions|outstanding – diluted
 [alv23 152 2023,2022,-2022]

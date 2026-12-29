@@ -861,8 +861,11 @@ def garder_les_sites(sortie, manques, precedent, colonnes_avant, colonnes, raiso
 
 
 def raisons_des_sites():
-    with open(os.path.join(ICI, 'raisons-allemagne.tsv'), encoding='utf-8') as f:
-        return {r['symbole']: r['raison'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
+    res = {}
+    for nom in ('raisons-allemagne.tsv', 'raisons-pluriannuel.tsv'):
+        with open(os.path.join(ICI, nom), encoding='utf-8') as f:
+            res.update({r['symbole']: r['raison'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')})
+    return res
 
 
 def lire_publie(nom):
