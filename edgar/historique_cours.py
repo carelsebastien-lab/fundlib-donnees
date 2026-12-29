@@ -155,9 +155,19 @@ def _dit_le_nom(noms, titre, symbole):
     return any(px.meme_nom(n, titre, symbole) for n in noms if n)
 
 
-def chaine(symbole, noms, titres, index, fins):
+def _mots(nom):
+    return tuple(w for w in re.findall('[A-Z0-9]+', nom.upper()) if w not in ('THE', 'INC', 'CO', 'CORP', 'COMPANY', 'COM', 'NEW', 'DE', 'STK'))
+
+
+def proche_de(t, veille, echelle):
+    """Le dernier cours du titre avant ce jour, mis à cette échelle, vaut-il 1 à 15 % près ?"""
+    return abs(log(t.cours[max(0, bisect_left(t.jours, veille) - 1)] * echelle)) < 0.15
+
+
+def chaine(symbole, noms, titres, index, fins, scissions=()):
     """Les numéros de titre de la société, du plus récent au plus ancien : [(numéro, premier jour, dernier jour)]. `noms` : son nom et ceux d'avant.
-    `fins` : {jour: [numéros dont c'est la dernière clôture]}, pour une société qui a changé de numéro et de symbole le même jour (Priceline, Booking)."""
+    `fins` : {jour: [numéros dont c'est la dernière clôture]}, pour une société qui a changé de numéro et de symbole le même jour (Priceline, Booking) ;
+    `scissions` : [(jour, facteur)], les activités données, qui font baisser le prix d'un numéro au suivant (HP, Kraft)."""
     cle = px.cle(symbole)
     candidats = index.get(cle)
     if not candidats:
@@ -172,10 +182,21 @@ def chaine(symbole, noms, titres, index, fins):
         premier, titre = t.noms[0][1], t.noms[0][2]
         avant = [c for fin, c in index.get(premier, []) if c not in vus and debut - TROU <= fin and titres[c].jours[0] < debut]
         connus, prix = [titre] + noms, median(t.cours[:3])
-        proche = lambda c, marge: abs(log(titres[c].cours[max(0, bisect_left(titres[c].jours, debut) - 1)] / prix)) < marge  # son dernier cours d'avant
+        parti, veille = 1.0, debut
+        for j, f in scissions:
+            if debut - 25 <= j <= debut + 15:
+                parti, veille = parti * f, min(veille, j)
+        proche = lambda c, marge: abs(log(titres[c].cours[max(0, bisect_left(titres[c].jours, veille) - 1)] * parti / prix)) < marge  # son dernier cours d'avant
         cusip = next((c for c in avant if any(_dit_le_nom(connus, x[2], premier) for x in titres[c].noms[-2:])), None)
         if cusip is None:  # le même symbole, sans une séance d'écart et au même prix : la même action sous un autre nom (Google, Alphabet)
             cusip = next((c for c in avant if abs(titres[c].jours[-1] - debut) <= 10 and proche(c, 0.1)), None)
+        if cusip is None and parti != 1:  # une activité donnée ces jours-là : les mêmes premiers mots, et le prix moins ce qui est parti
+            # avec, parfois, un regroupement le même jour (DowDuPont, 1 pour 3)
+            voisins = avant + [c for j in range(debut - 25, debut + 26) for c in fins.get(j, []) if c not in vus and titres[c].jours[0] < debut - 200]
+            debuts = {_mots(n)[:2] for n in connus if _mots(n)}
+            trouves = {c for c in voisins for k in (1, 2, 3) if proche_de(titres[c], veille, parti * k / prix) and
+                       any(_mots(x[2])[:len(d)] == d for x in titres[c].noms[-2:] for d in debuts)}
+            cusip = max(trouves, key=lambda c: len(titres[c].jours)) if trouves else None
         if cusip is None:
             trouves = {c for j in range(debut - 12, debut + 6) for c in fins.get(j, []) if c not in vus and proche(c, SAUT) and px.genre(titres[c].noms[-1][2]) == px.genre(titre)
                        and _dit_le_nom(noms, titres[c].noms[-1][2], '')}
@@ -299,15 +320,21 @@ def juger(s, i, prouve, numero_change, tout_recent=False):
 CONNUES = {'084670702': [('2010-01-21', 50)]}
 
 
-def ajuster(s, rapports, changements=(), connues=()):
+def ajuster(s, rapports, changements=(), connues=(), scissions=()):
     """(la série à l'échelle d'aujourd'hui, [(jour, rapport, preuve)], raison de l'arrêt ou None). `rapports` : ceux de nombre_actions.depots, triés par dépôt ;
-    `changements` : les jours où le titre a changé de numéro ; `connues` : ses divisions relevées à la main (CONNUES)."""
+    `changements` : les jours où le titre a changé de numéro ; `connues` : ses divisions relevées à la main (CONNUES) ; `scissions` : [(jour, facteur)],
+    les activités données aux actionnaires (scissions.py) : les cours d'avant sont multipliés par le facteur, et le saut jugé est ce qu'il en reste."""
     if not s:
         return s, [], None
     n, sauts = (lambda iso: (date.fromisoformat(iso) - ORIGINE).days), [0.0] + [log(b[1] / a[1]) for a, b in zip(s, s[1:])]
     intervalles = [(n(a), n(b), k) for a, b, k in divisions_prouvees(rapports)]
     divisions, plancher, raison, absentes = {}, 0, None, []
     jours = [j for j, _ in s]
+    donnees = {}
+    for quand, f in scissions:
+        if 0 < (x := bisect_left(jours, quand)) < len(jours):
+            donnees[x] = donnees.get(x, 1.0) * f
+            sauts[x] -= log(f)
     for quand, k in connues:
         if 0 < (x := bisect_left(jours, n(quand))) < len(jours):
             divisions[x] = (k, 'connue')
@@ -358,18 +385,27 @@ def ajuster(s, rapports, changements=(), connues=()):
             faites.append((jb, k, preuve_))
         elif abs(sauts[i + 1]) > SAUT:
             prouve = any(de < jb <= a and k is not None for de, a, k in intervalles)
-            verdict, r = juger(s, i, prouve, any(abs(jb - x) <= 5 for x in changements), bool(intervalles) and jb > intervalles[-1][1])
+            net = s if i + 1 not in donnees else s[:i] + [(ja, s[i][1] * donnees[i + 1])] + s[i + 1:]
+            verdict, r = juger(net, i, prouve, any(abs(jb - x) <= 5 for x in changements), bool(intervalles) and jb > intervalles[-1][1])
             if verdict == 'doute':
                 return res[::-1], faites, f'saut du {jour(jb)} que rien n’explique'
             if verdict == 'division':
                 echelle /= r
                 faites.append((jb, r, 'rapport rond'))
+        if i + 1 in donnees:
+            echelle *= donnees[i + 1]
+            faites.append((jb, donnees[i + 1], 'scission'))
         res.append((ja, s[i][1] * echelle))
     return res[::-1], faites, None
 
 
 def jour(n):
     return ORIGINE + timedelta(days=n)
+
+
+def n(iso):
+    """L'inverse de jour, depuis « AAAA-MM-JJ »."""
+    return (date.fromisoformat(iso) - ORIGINE).days
 
 
 # --- 3. Ce qui se publie ------------------------------------------------------------------------------------------------
