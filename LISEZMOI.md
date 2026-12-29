@@ -207,6 +207,45 @@ sont laissés de côté. Sert à remplir l'onglet `Appli_base` d'une feuille Goo
 Ce sont des constats chiffrés tirés des comptes publiés, pas des conseils d'investissement.
 Un chiffre absent ou hors des bornes habituelles est laissé vide plutôt que deviné.
 
+## Les budgets des pays et les prix des matières premières
+
+Écrits par `economie/construire_economie.py`, chaque mercredi (`.github/workflows/economie.yml`). Rien n'est estimé, prolongé ni prévu : une année qui ne passe pas les
+contrôles est absente, et le journal du robot dit pourquoi. Si le nouveau fichier avait moins de pays, perdait plus de 2 % des années, ou raccourcissait une série de
+prix, rien ne serait écrit.
+
+- `budgets.json` : les dépenses et les recettes de l'ensemble des administrations publiques (État, collectivités, sécurité sociale), depuis 1995, en millions de la
+  monnaie du pays. Sources : Eurostat (Union européenne, zone euro `EA`, `EU`, Islande, Norvège, Suisse ; réutilisation autorisée avec mention de la source) et, pour
+  les autres, OCDE (comptes nationaux et Perspectives économiques, CC BY 4.0). Clés ISO à deux lettres.
+  - Dépenses, d'après la nomenclature COFOG : `retraites` (vieillesse et survivants, GF1002 et GF1003), `sante` (GF07), `aides` (le reste de la protection sociale),
+    `ecole` (GF09), `economie` (GF04), `securite` (défense et ordre public, GF02 et GF03), `dette` (GF0107, les intérêts et frais de la dette), `reste` (les autres
+    services généraux, environnement, logement, culture et loisirs). Quand le pays ne publie pas le détail : `social` (toute la protection sociale) au lieu de
+    `retraites` et `aides`, et `administration` (tous les services généraux, dette comprise) au lieu de `dette`.
+  - Recettes : `cotisations` (cotisations sociales, y compris celles que l'employeur est réputé verser), `revenu` et `societes` (impôts sur le revenu des ménages et
+    sur les sociétés), ou `impots` quand la source ne les sépare pas (Espagne, zone euro, Union européenne, Japon…), `tva`, `production` (autres impôts sur la
+    production), `consommation` (autres impôts sur les produits), ou `indirects` quand la TVA n'est pas publiée à part, `patrimoine` (autres impôts courants et impôts
+    en capital), `autres` (le total moins ce qui précède : ventes, revenus de la propriété, transferts).
+  - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. La dette est celle de Maastricht ; pour l'OCDE, la clé `detteSens` du pays vaut `brute` quand
+    seuls les engagements financiers bruts sont publiés, plus larges : ils ne se comparent pas à la dette de Maastricht.
+  - `change` : combien d'unités de chaque monnaie autre que l'euro pour un euro, moyenne de l'année (Eurostat, `ert_bil_eur_a`) ; une année absente reste absente (shekel avant 2000, won avant 1998 : pas de cours, donc pas de comparaison).
+    Les pays de la zone euro d'aujourd'hui sont en euros pour toutes les années : c'est la série en monnaie nationale d'Eurostat (`MIO_NAC`), qui convertit tout le
+    passé au taux fixé à l'entrée dans l'euro, et qui ne saute donc pas à cette date (Croatie 2023, Bulgarie 2026…). Ces euros-là ne sont pas ceux de l'époque : pour
+    comparer deux pays une année d'avant l'euro, diviser le montant par `changeAvantEuro[pays][année]` (là où l'écart passe 0,5 % ; Bulgarie 1995 : de plus de vingt
+    fois). Comparaison : montant ÷ (`changeAvantEuro[pays][année]`, sinon `change[monnaie][année]`, sinon 1 pour l'euro).
+  - Contrôles : les parts font le total ; la dépense par fonction est à 1 % au plus de la dépense des comptes ; recettes moins dépenses fait le solde publié à 0,2 %
+    de la dépense près.
+  - Limites : un pays n'a qu'une liste de parts, la plus détaillée qui garde au moins 80 % de ses années ; les années sans ce détail manquent (souvent 1995 à 2000).
+    Des années peuvent manquer au milieu d'une série. Une part qui saute de plus de 8 points d'une année sur l'autre est gardée : c'est souvent un fait (sauvetage de
+    banques, réforme), parfois un changement de classement. Les derniers chiffres sont provisoires et peuvent être révisés.
+- `budgets-details/XX.json` : pour chaque part des dépenses, ses fonctions de second niveau (`GF0701`…), pour les pays qui les publient ; `null` quand une fonction
+  manque une année. Mêmes sources et mêmes licences.
+- `matieres.json` : le prix moyen du mois, en dollars courants, depuis 1960 : `BRENT`, `GAZ` (gaz naturel en Europe), `OR`, `ARGENT`, `CUIVRE`, `BLE` (blé américain HRW),
+  `CAFE` (arabica). Source : Banque mondiale, Commodity Price Data, « Pink Sheet » (CC BY 4.0). `EURUSD` : dollars pour un euro, moyenne du mois depuis 1999, Banque
+  centrale européenne (réutilisation avec mention de la source). Une valeur par mois depuis `debut` ; le mois en cours n'y est pas.
+  - Brent : le classeur publie la colonne `Crude oil, Brent` depuis janvier 1960 et la définit ainsi (feuille « Description ») : « Crude oil, UK Brent 38` API ». Avant
+    janvier 1979 elle est identique mois par mois à la moyenne des bruts et au Dubaï : le Brent ne se cotait pas encore, l'appli ne doit pas le présenter comme un cours
+    du Brent.
+  - Gaz : la définition change dans le temps (prix à l'importation, puis, depuis avril 2015, le marché néerlandais TTF).
+
 ## Tests des lecteurs
 
 `python3 -m pytest tests indice` : les règles de lecture des comptes (EDGAR, ESEF) sur de petits extraits réels des sources
