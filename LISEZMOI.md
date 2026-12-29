@@ -96,6 +96,12 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - Colonne `net_m` (11/12/2026, dans les deux fichiers) : le résultat net part du groupe, en millions de la devise des
   comptes ; avec `cp_m` et `actions_m`, l'appli trace le PER et le cours sur valeur comptable dans le temps.
 
+- Sociétés allemandes (29/12/2026) : filings.xbrl.org ne reçoit pas leurs rapports. `esef/comptes_allemagne.py` lit ceux qu'elles publient sur leur propre
+  site (`esef/rapports-allemagne.tsv` : adresse et empreinte de chaque fichier ; lecteur `esef/lire_ixbrl.py`), avec les règles de lecture européennes, et les
+  ajoute à `comptes-europe.json` (`source` : `site`, `rapport` : adresse du dernier). Le robot européen garde ces entrées (30 mois au plus après le dernier
+  exercice) : **il ne les met pas à jour**. Après la saison des rapports : ajouter les lignes au tableau, puis `python3 esef/comptes_allemagne.py`.
+  Une société dont le site ne donne pas l'exercice 2025 n'est pas publiée. Les autres raisons de manque sont dans `esef/raisons-allemagne.tsv`.
+
 - `taux-directeurs.json` : taux de la facilité de dépôt de la BCE et objectif de la Fed (haut de la fourchette),
   depuis 1999, seulement les changements. Chaque lundi, par `taux/construire_taux_directeurs.py`.
 

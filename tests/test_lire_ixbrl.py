@@ -75,3 +75,18 @@ def test_archive(tmp_path):
         z.writestr('../r.xhtml', page(''))
     with pytest.raises(L.RapportRefuse):
         L.lire(str(f))
+
+
+def test_depot_allemand_seul_le_consolide(tmp_path):
+    def paquet(contenu):
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, 'w') as z:
+            z.writestr('a/reports/r.xhtml', contenu)
+        return b.getvalue()
+
+    f = tmp_path / 'depot.zip'
+    with zipfile.ZipFile(f, 'w') as z:
+        z.writestr('Bilanzeid.xhtml', '<html/>')
+        z.writestr('JA.zip', paquet('<html xmlns="http://www.w3.org/1999/xhtml"/>'))
+        z.writestr('KA.zip', paquet(page(fait('Assets', 'fin', '1'))))
+    assert [x[0] for x in L.lire(str(f))['faits']] == ['ifrs-full:Assets']

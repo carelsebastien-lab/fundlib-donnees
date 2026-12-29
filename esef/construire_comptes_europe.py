@@ -843,6 +843,28 @@ def controle_publication(avant, apres, tolerance=TOLERANCE_PUBLICATION):
             if n and apres.get(f, 0) < n * (1 - tolerance)]
 
 
+def garder_les_sites(sortie, manques, precedent, colonnes_avant, colonnes, raisons=None, aujourd_hui=None):
+    """Les sociétés lues sur leur propre site (comptes_allemagne.py, « source » : « site ») ne sont pas chez filings.xbrl.org : le robot reprend leur entrée
+    publiée, tant que son dernier exercice est clos depuis moins de 30 mois, sauf s'il a lui-même leurs comptes. Les autres sociétés sans lien gardent la
+    raison relevée en les cherchant (raisons-allemagne.tsv). Complète sortie et manques sur place."""
+    aujourd_hui = aujourd_hui or date.today()
+    for symbole, x in precedent.items():
+        if x.get('source') != 'site' or symbole in sortie or (aujourd_hui - date.fromisoformat(x['exercices'][-1][0])).days > FRAICHEUR_JOURS:
+            continue
+        sortie[symbole] = dans_l_ordre(x, colonnes_avant, colonnes)
+        manques.pop(symbole, None)
+        if absents := manques_ligne(colonnes, sortie[symbole]['exercices'][-1]):
+            manques[symbole] = {'nom': x['nom'], 'raison': 'incomplet', 'manque': absents}
+    for symbole, raison in (raisons or {}).items():
+        if manques.get(symbole, {}).get('raison') == 'non_relie':
+            manques[symbole]['raison'] = raison
+
+
+def raisons_des_sites():
+    with open(os.path.join(ICI, 'raisons-allemagne.tsv'), encoding='utf-8') as f:
+        return {r['symbole']: r['raison'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
+
+
 def lire_publie(nom):
     """Le fichier publié ({'societes': …, 'colonnes': …}), vide s'il n'existe pas."""
     chemin = os.path.join(RACINE, nom)
@@ -928,6 +950,11 @@ def main():
     for symbole, nom, _ in base:
         if symbole not in liens:
             manques[symbole] = {'nom': nom, 'raison': 'non_relie'}  # l'identifiant (LEI) de la société n'a pas été trouvé
+    try:
+        garder_les_sites(sortie, manques, precedent, publie.get('colonnes') or colonnes, colonnes, raisons_des_sites())
+    except ColonnesIncompatibles as e:
+        print(f'::error::{e} : rien n\'est publié (fichiers précédents gardés)', flush=True)
+        sys.exit(1)
     # la base européenne agrandie : les sociétés ajoutées qui ont des comptes
     liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
     # Rien n'est publié si un fichier perd des sociétés au-delà de la tolérance : les trois fichiers publiés restent, le

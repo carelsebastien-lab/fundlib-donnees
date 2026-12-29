@@ -26,8 +26,9 @@ class RapportRefuse(Exception):
 
 
 def pages_de(z, profondeur=0):
-    """[(nom, octets)] des XHTML d'une archive ouverte : le paquet de rapport les range sous « reports/ », à défaut tous ; une archive qui ne contient
-    qu'un autre paquet (.zip ou .xbri) est ouverte une fois."""
+    """[(nom, octets)] des XHTML balisés IFRS d'une archive ouverte : le paquet de rapport les range sous « reports/ », à défaut tous. Les dépôts allemands
+    réunissent dans une archive les comptes de la société mère (non balisés en IFRS), des PDF et, dans une archive intérieure, les comptes consolidés : une
+    archive sans page balisée IFRS est donc ouverte une fois, et une seule de ses archives intérieures doit en porter."""
     infos = z.infolist()
     for i in infos:
         n = i.filename.replace('\\', '/')
@@ -36,17 +37,29 @@ def pages_de(z, profondeur=0):
     if sum(i.file_size for i in infos) > TAILLE_MAX:
         raise RapportRefuse('archive de plus de 400 Mo une fois ouverte')
     pages = [i for i in infos if i.filename.lower().endswith(('.xhtml', '.html', '.htm'))]
-    if not pages and not profondeur:
-        dedans = [i for i in infos if i.filename.lower().endswith(('.zip', '.xbri'))]
-        if len(dedans) == 1:
-            with zipfile.ZipFile(io.BytesIO(z.read(dedans[0]))) as interne:
-                return pages_de(interne, 1)
     dans_reports = [i for i in pages if 'reports' in i.filename.replace('\\', '/').split('/')[:-1]]
-    return [(i.filename, z.read(i)) for i in sorted(dans_reports or pages, key=lambda i: posixpath.normpath(i.filename))]
+    docs = [(i.filename, z.read(i)) for i in sorted(dans_reports or pages, key=lambda i: posixpath.normpath(i.filename))]
+    docs = balisees(docs)
+    if not docs and not profondeur:
+        trouves = []
+        for i in infos:
+            if i.filename.lower().endswith(('.zip', '.xbri')):
+                with zipfile.ZipFile(io.BytesIO(z.read(i))) as interne:
+                    d = pages_de(interne, 1)
+                if d:
+                    trouves.append(d)
+        if len(trouves) > 1:
+            raise RapportRefuse('plusieurs paquets consolidés dans la même archive')
+        docs = trouves[0] if trouves else []
+    return docs
+
+
+def balisees(docs):
+    return [(n, b) for n, b in docs if b'inlineXBRL' in b and b'ifrs-full' in b]
 
 
 def documents(chemin):
-    """[(nom, octets)] des fichiers XHTML balisés de l'archive (ou du seul fichier donné)."""
+    """[(nom, octets)] des fichiers XHTML balisés IFRS de l'archive (ou du seul fichier donné)."""
     with open(chemin, 'rb') as f:
         debut = f.read(4)
         f.seek(0, 2)
@@ -55,16 +68,15 @@ def documents(chemin):
         raise RapportRefuse(f'fichier de {taille} octets')
     if debut[:2] != b'PK':
         with open(chemin, 'rb') as f:
-            docs = [(chemin, f.read())]
+            docs = balisees([(chemin, f.read())])
     else:
         try:
             with zipfile.ZipFile(chemin) as z:
                 docs = pages_de(z)
         except zipfile.BadZipFile as e:
             raise RapportRefuse(f'archive illisible : {e}')
-    docs = [(n, b) for n, b in docs if b'inlineXBRL' in b]
     if not docs:
-        raise RapportRefuse('aucun document iXBRL')
+        raise RapportRefuse('aucun document iXBRL aux normes IFRS')
     return docs
 
 
