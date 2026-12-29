@@ -873,3 +873,63 @@ invest_incorporels|Additions to intangible assets
 dividendes|Dividend paid to shareholders of Daimler Truck Holding AG
 [dtg24 281 2024,2023 u=1000000]
 actions|basic and diluted
+=DTE.DE|Deutsche Telekom AG|EUR|12-31|a_part
+doc dte25 2026-12-29 https://corporate-media.telekom.com/adobe/assets/urn:aaid:aem:61d5ecdd-8be5-4026-aef7-780027d2d83f/original/as/DT%2025%20Annual%20Report.data.pdf?attachment=true
+[dte25 230 2025,2024,2023]
+ca|Net revenue 20
+exploitation|Profit (loss) from operations (EBIT) 28
+amortissements|Depreciation, amortization and impairment losses 27
+avant_impot|Profit (loss) before income taxes
+impot|Income taxes 32
+net|Owners of the parent (net profit (loss))
+actions|(basic and diluted) millions|u=1000000
+[dte25 229 2025,2024]
+actif_ct|Current assets
+tresorerie|Cash and cash equivalents 1
+incorporels_et_ecart|Intangible assets 6
+immobilisations|Property, plant and equipment 7
+actif_total|Total assets
+passif_ct|Current liabilities
+dette_ct|Financial liabilities 13
+loyers_ct|Lease liabilities 13
+dette_lt|Financial liabilities 13|o=2
+loyers_lt|Lease liabilities 13|o=2
+dettes_totales|Liabilities
+capitaux_totaux|Shareholders’ equity 19
+capitaux_propres|Issued capital and reserves attributable to owners of the parent
+[dte25 234 2025,2024,2023]
+flux_exploitation|Net cash from operating activities
+invest_incorporels|Intangible assets
+invest_corporels|Property, plant and equipment
+dividendes|Dividend payments (including to other shareholders of subsidiaries)
+=MTX.DE|MTU Aero Engines AG|EUR|12-31|compris
+vide actions|le nombre moyen d'actions n'est donné que dans une phrase, pas dans un tableau
+doc mtx25 2026-12-29 https://www.mtu.de/fileadmin/DE/5_Investoren/Financial_Report/2025_Results/MTUAeroEnginesAG_AnnualReport_2025_en_locked.pdf
+[mtx25 243 2025,2024]
+ca|Revenue (1.)
+brut|Gross profit
+cout_ventes|Cost of goods sold (2.)
+exploitation|Earnings before interest and taxes (EBIT)
+avant_impot|Earnings before income taxes
+impot|Income taxes (10.)
+net|owners of MTU Aero Engines AG
+[mtx25 245 2025,2024]
+incorporels_et_ecart|Intangible assets & Goodwill (13.)/(14.)
+immobilisations|Property, plant and equipment (13.)/(15.)
+tresorerie|Cash and cash equivalents (23.)
+actif_ct|Total current assets
+actif_total|Total assets
+[mtx25 246 2025,2024]
+reserves|Retained earnings
+capitaux_propres|Owners of MTU Aero Engines AG
+capitaux_totaux|Total equity
+dette_lt|Financial liabilities (28.)
+dette_ct|Financial liabilities1) (28.)
+passif_ct|Total current liabilities
+[mtx25 248 2025,2024]
+amortissements|Amortization, depreciation, write-ups and impairment of other non-current assets
+flux_exploitation|Cash flow from operating activities
+[mtx25 249 2025,2024]
+invest_incorporels|Intangible assets (14.)
+invest_corporels|Property, plant and equipment (15.)
+dividendes|Dividend paid to shareholders of MTU AG/ to non-controlling interests
