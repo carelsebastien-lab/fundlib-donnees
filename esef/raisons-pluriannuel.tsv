@@ -1,4 +1,6 @@
-# Pourquoi une société cherchée pour les relevés pluriannuels n'a pas de comptes. site_refuse : le site refuse un programme.
+# Pourquoi une société cherchée pour les relevés pluriannuels n'a pas de comptes (essai du 2026-12-29).
+# site_refuse : le site refuse un programme (403, vérification anti-robot, ou robots.txt qui interdit les fichiers).
+# dernier_exercice_non_trouve : le rapport n'a pas été trouvé sur le site de la société sans contourner quoi que ce soit ; ce n'est pas un refus.
 symbole	raison
 NESN.SW	site_refuse
 ABBN.SW	site_refuse
@@ -15,3 +17,14 @@ BAER.SW	site_refuse
 UHR.SW	site_refuse
 SY1.DE	site_refuse
 BARN.SW	site_refuse
+EVK.DE	site_refuse
+ZURN.SW	dernier_exercice_non_trouve
+VOW3.DE	dernier_exercice_non_trouve
+IFX.DE	dernier_exercice_non_trouve
+VNA.DE	dernier_exercice_non_trouve
+HNR1.DE	dernier_exercice_non_trouve
+TLX.DE	dernier_exercice_non_trouve
+HEI.DE	dernier_exercice_non_trouve
+SCMN.SW	dernier_exercice_non_trouve
+BNR.DE	dernier_exercice_non_trouve
+MBG.DE	dernier_exercice_non_trouve

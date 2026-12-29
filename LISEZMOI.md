@@ -107,6 +107,25 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   exercice) : **il ne les met pas à jour**. Après la saison des rapports : ajouter les lignes au tableau, puis `python3 esef/comptes_allemagne.py`.
   Une société dont le site ne donne pas l'exercice 2025 n'est pas publiée. Les autres raisons de manque sont dans `esef/raisons-allemagne.tsv`.
 
+- Grandes sociétés allemandes et suisses lues dans leurs rapports en PDF (29/12/2026) : 24 sociétés, `"source": "site"`, 94 exercices dans
+  `comptes-europe.json` et 15 plus anciens pour l'historique. Sources : les rapports annuels (et, pour certaines, les séries sur plusieurs années) publiés par
+  les sociétés elles-mêmes, lus et vérifiés page par page. Pour chaque nombre, `esef/releves_pluriannuels.spec` et `.json` gardent le document, la page, le
+  libellé et le texte écrit. Chaîne : `esef/relever.py`, `esef/verifier_releves.py`, `esef/comptes_pluriannuels.py`, avec les PDF dans un dossier hors du
+  dépôt. Le robot européen garde ces entrées mais **ne les met pas à jour** (30 mois au plus après le dernier exercice). Refus et rapports non trouvés :
+  `esef/raisons-pluriannuel.tsv`. Une société de `edgar/deux-places.tsv` n'est pas écrite ici (Fresenius Medical Care : relevée, mais ses comptes viennent
+  de la SEC, plus complets).
+  Limites :
+  - Six exercices au plus, et moins pour beaucoup de sociétés ; les plus anciens sont souvent partiels. Une grandeur douteuse ou absente reste vide
+    (raison dans la spécification) : pas de chiffre d'affaires pour les assureurs ni pour Deutsche Börse, pas de résultat d'exploitation quand seul un montant
+    ajusté est publié.
+  - La relecture du même montant à un second endroit du document n'existe pas pour toutes les sociétés.
+  - Changements de périmètre (cessions, scissions) : pas de croissance ni de cumul d'un périmètre à l'autre ; marge vide quand une activité absente des
+    ventes la déplace d'au moins 0,1 point ; ni ROE ni distribution quand l'activité abandonnée fait plus de la moitié du résultat net. Les bilans
+    antérieurs ne sont pas retraités, les séries anciennes de l'historique juxtaposent des périmètres différents, et `fcf_m` peut comprendre les flux
+    d'une activité cédée alors que la marge de flux libre est vide.
+  - Flux d'exploitation des activités poursuivies pour certaines sociétés, total publié pour d'autres. Holcim 2025 : le résultat net porte le gain de la
+    scission d'Amrize.
+
 - `taux-directeurs.json` : taux de la facilité de dépôt de la BCE et objectif de la Fed (haut de la fourchette),
   depuis 1999, seulement les changements. Chaque lundi, par `taux/construire_taux_directeurs.py`.
 

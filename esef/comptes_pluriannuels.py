@@ -149,6 +149,13 @@ def dernier_document(societe):
     return societe['documents'][next(iter(societe['exercices'][fin].values()))['doc']]['adresse']
 
 
+def cotees_a_new_york():
+    """Les symboles de edgar/deux-places.tsv : leurs comptes viennent des dépôts à la SEC, balisés par la société et plus complets qu'un relevé de page.
+    Les écrire ici les retirerait de comptes-deux-places.json, qui ne prend pas une société déjà dans comptes-europe.json."""
+    with open(os.path.join(RACINE, 'edgar', 'deux-places.tsv'), encoding='utf-8', newline='') as f:
+        return {r['symbole'] for r in csv.DictReader(f, delimiter='\t')}
+
+
 def main():
     publie = europe.lire_publie('comptes-europe.json')
     colonnes, societes = publie['colonnes'], publie['societes']
@@ -162,8 +169,12 @@ def main():
                 manques[r['symbole']] = {'nom': manques[r['symbole']]['nom'], 'raison': r['raison']}
     with open(os.path.join(ICI, 'rapports-allemagne.tsv'), encoding='utf-8') as f:
         esef = {r['symbole'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
+    ailleurs = cotees_a_new_york()
     vieux, n = {}, 0
     for symbole, s in sorted(releves.items()):
+        if symbole in ailleurs:
+            print(f'{symbole} : cotée aussi à New York, ses comptes viennent de la SEC')
+            continue
         if symbole in esef and symbole in societes:  # le rapport ESEF, balisé par la société, passe avant un relevé de page
             print(f'{symbole} : déjà lu dans son rapport ESEF, laissé tel quel')
             continue

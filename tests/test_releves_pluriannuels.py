@@ -66,6 +66,9 @@ def test_le_robot_europeen_garde_ces_societes():
         publie = json.load(f)
     with open(v.RELEVES, encoding='utf-8') as f:
         releves = json.load(f)['societes']
+    new_york = pluri.cotees_a_new_york()
+    assert not new_york & set(releves) & set(publie['societes'])  # elles restent dans comptes-deux-places.json
+    releves = {s: x for s, x in releves.items() if s not in new_york}
     for s in releves:
         x = publie['societes'][s]
         assert x['source'] == 'site' and len(x['exercices']) <= 6
@@ -236,7 +239,10 @@ def test_les_cas_publies_ou_l_abandon_domine():
     with open(os.path.join(RACINE, 'comptes-europe.json'), encoding='utf-8') as f:
         publie = json.load(f)
     domines = set()
+    new_york = pluri.cotees_a_new_york()
     for s, x in societes.items():
+        if s in new_york:
+            continue
         for an in x['melanges'].get('marge', {}):
             assert any('abandon' in e for fin, e in x['exercices'].items() if fin[:4] == an), (s, an)
         lignes = {l[0]: dict(zip(publie['colonnes'], l)) for l in publie['societes'][s]['exercices']}
