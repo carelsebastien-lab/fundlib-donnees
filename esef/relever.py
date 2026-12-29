@@ -1,0 +1,141 @@
+"""Écrit esef/releves_pluriannuels.json d'après esef/releves_pluriannuels.spec : la liste, relue à la main, des pages et des libellés.
+
+    python3 esef/relever.py [dossier_des_documents]
+
+La liste :
+    =SYMBOLE|Nom|devise|mois-jour de clôture
+    doc identifiant date_de_lecture adresse
+    [identifiant page années des colonnes (« -2019 » : colonne à ne pas prendre) options]
+    clé|libellé exact|options
+Options : o=2 (deuxième ligne de ce libellé), h=1 (les premiers nombres après le libellé, pour une page sur deux colonnes),
+n=12 (la ligne porte douze colonnes), g=1 (colonne « Group » d'un compte par division), u=1000 (unité d'un nombre d'actions).
+La première section qui donne une case l'emporte ; les suivantes servent de relecture. Le texte du nombre est pris dans le document,
+jamais écrit à la main.
+"""
+import hashlib
+import json
+import os
+import re
+import sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, ICI)
+from verifier_releves import CACHE, NOMBRE, RELEVES, chemin_document, classeur, pages, serre  # noqa: E402
+
+SPEC = os.path.join(ICI, 'releves_pluriannuels.spec')
+FIN_DE_LIGNE = re.compile(r'[\d\s,.()\[\]–−\-*¹²³⁴€/]*')
+
+
+def nombres_apres(texte_page, libelle, combien, o=1, tete=False):
+    """Les `combien` nombres de la ligne qui porte ce libellé (les derniers, ou les premiers après le libellé avec tete) ; None sinon."""
+    motif = re.compile(('' if tete else '^') + r'\s*' + r'\s+'.join(map(re.escape, libelle.split())) + r'(?![A-Za-z])')
+    vus = 0
+    for ligne in texte_page.split('\n'):
+        ligne = ligne.strip()  # les blancs du milieu restent : « –   61,516 » (colonne vide, puis nombre) n'est pas « – 61,516 » (négatif)
+        m = motif.search(ligne)
+        if not m:
+            continue
+        reste = re.sub(r'\[\d+\]', ' ', ligne[m.end():])
+        if not tete and not FIN_DE_LIGNE.fullmatch(reste):
+            continue
+        trouves = [n.group().strip() for n in NOMBRE.finditer(reste)]
+        if len(trouves) < combien:
+            continue
+        vus += 1
+        if vus == o:
+            return trouves[:combien] if tete else trouves[-combien:]
+    return None
+
+
+def lire_tableur(chemin, feuille, libelle, annees):
+    lignes = list(classeur(chemin)[feuille].iter_rows(values_only=True))
+    entete = next(r for r in lignes if [int(x) for x in r if re.fullmatch(r'20\d\d', str(x))][:len(annees)] == annees)
+    rangs = [i for i, x in enumerate(entete) if re.fullmatch(r'20\d\d', str(x))]
+    r = next((r for r in lignes if r[0] is not None and serre(str(r[0])) == libelle), None)
+    return None if r is None else [str(r[rangs[k]]) for k in range(len(annees))]
+
+
+def options(mots):
+    return {k: v for k, v in (m.split('=', 1) for m in mots if m)}
+
+
+def construire(spec, cache):
+    societes, manquants = {}, []
+    s = section = None
+    for ligne in spec.split('\n'):
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith('#'):
+            continue
+        if ligne.startswith('='):
+            symbole, nom, devise, cloture = ligne[1:].split('|')
+            s = societes[symbole] = {'nom': nom, 'devise': devise, 'cloture': cloture, 'documents': {}, 'exercices': {}, 'controles': []}
+        elif ligne.startswith('doc '):
+            _, ident, lu, adresse = ligne.split(' ', 3)
+            doc = {'adresse': adresse, 'lu_le': lu}
+            if '.xlsx' in adresse:
+                doc['format'] = 'xlsx'
+            with open(chemin_document(cache, ident, doc), 'rb') as f:
+                doc['sha256'] = hashlib.file_digest(f, 'sha256').hexdigest()
+            s['documents'][ident] = doc
+        elif ligne.startswith('['):
+            ident, page, annees, *reste = ligne[1:-1].split()
+            colonnes = annees.split(',')
+            section = (ident, page, [int(a.lstrip('-')) for a in colonnes], [a.startswith('-') for a in colonnes], options(reste))
+        else:
+            ident, page, annees, sautees, communes = section
+            cle, libelle, *reste = ligne.split('|')
+            o = {**communes, **options(reste[0].split() if reste else [])}
+            doc = s['documents'][ident]
+            chemin = chemin_document(cache, ident, doc)
+            if doc.get('format') == 'xlsx':
+                trouves = lire_tableur(chemin, page.replace('_', ' '), libelle, annees)
+            else:
+                page = int(page)
+                texte = pages(chemin)[page - 1]
+                if 'g' in o:
+                    trouves = nombres_apres(texte, libelle, 1, int(o.get('o', 1)))
+                else:
+                    total = int(o.get('n', len(annees)))
+                    trouves = nombres_apres(texte, libelle, total, int(o.get('o', 1)), 'h' in o)
+            if trouves is None:
+                manquants.append((symbole, ident, page, libelle))
+                continue
+            for rang, annee in enumerate(annees):
+                if rang >= len(trouves):
+                    break
+                texte_nombre = trouves[rang]
+                if sautees[rang] or not re.search(r'\d', texte_nombre):
+                    continue
+                fin = f"{annee}-{s['cloture']}"
+                case = {'doc': ident, 'page': page.replace('_', ' ') if isinstance(page, str) else page, 'libelle': libelle,
+                        'texte': texte_nombre, 'rang': rang, 'annees': annees}
+                if 'g' in o:
+                    case['groupe'] = True
+                if 'h' in o:
+                    case['deux_colonnes'] = True
+                if 'u' in o:
+                    case['unite'] = int(o['u'])
+                exercice = s['exercices'].setdefault(fin, {})
+                if cle in exercice:
+                    s['controles'].append(dict(case, fin=fin, cle=cle))
+                else:
+                    exercice[cle] = case
+    for s in societes.values():
+        s['exercices'] = dict(sorted(s['exercices'].items()))
+    return societes, manquants
+
+
+def main():
+    cache = sys.argv[1] if len(sys.argv) > 1 else CACHE
+    with open(SPEC, encoding='utf-8') as f:
+        societes, manquants = construire(f.read(), cache)
+    for m in manquants:
+        print('libellé non trouvé :', *m)
+    with open(RELEVES, 'w', encoding='utf-8') as f:
+        json.dump({'societes': societes}, f, ensure_ascii=False, indent=0, separators=(',', ':'))
+    for k, s in societes.items():
+        print(k, len(s['exercices']), 'exercices', sum(map(len, s['exercices'].values())), 'cases', len(s['controles']), 'relectures')
+
+
+if __name__ == '__main__':
+    main()
