@@ -693,60 +693,6 @@ passif_ct|Current liabilities
 reserves|Revenue reserves
 capitaux_propres|Equity attributable to shareholders of Fraport AG
 capitaux_totaux|Shareholders’ equity
-=BEI.DE|Beiersdorf AG|EUR|12-31|a_part
-vide actions|le nombre moyen d'actions n'est donné que dans une phrase, pas dans un tableau
-doc bei25 2026-12-29 https://www.beiersdorf.com/~/media/Beiersdorf/investors/financial-publication/2026/annual-report/Beiersdorf-2025-Annual-Report.pdf
-doc bei23 2026-12-29 https://www.beiersdorf.com/~/media/Beiersdorf/investors/financial-publication/2024/annual-report-2023/Beiersdorf-annual-report-2023-en.pdf
-[bei25 233 2024,2025]
-ca|Sales 01
-brut|Gross profit
-cout_ventes|Cost of goods sold 02
-exploitation|Operating result (EBIT)
-avant_impot|Profit before tax
-impot|Income taxes 09
-net|– Equity holders of Beiersdorf AG
-[bei25 235 2024,2025]
-incorporels_et_ecart|Intangible assets 11
-immobilisations|Property, plant, and equipment 12
-tresorerie|Cash and cash equivalents 17
-actif_ct|Current assets
-reserves|Retained earnings 23
-capitaux_propres|Equity attributable to equity holders of Beiersdorf AG
-capitaux_totaux|Equity
-passif_ct|Current liabilities
-[bei25 236 2024,2025]
-amortissements|Depreciation and amortization
-flux_exploitation|Net cash flow from operating activities
-invest_corporels|Investments in property, plant, and equipment, and intangible assets
-dividendes|Cash dividends paid (Beiersdorf AG)
-[bei23 190 2022,2023]
-ca|Sales 01
-brut|Gross profit
-cout_ventes|Cost of goods sold 02
-exploitation|Operating result (EBIT)
-avant_impot|Profit before tax
-impot|Income taxes 09
-net|– Equity holders of Beiersdorf AG
-[bei23 192 2022,2023]
-incorporels_et_ecart|Intangible assets 11
-immobilisations|Property, plant, and equipment 12
-tresorerie|Cash and cash equivalents 17
-actif_ct|Current assets
-reserves|Retained earnings 23
-capitaux_propres|Equity attributable to equity holders of Beiersdorf AG
-capitaux_totaux|Equity
-passif_ct|Current liabilities
-[bei23 193 2022,2023]
-amortissements|Depreciation and amortization
-flux_exploitation|Net cash flow from operating activities
-invest_corporels|Investments in property, plant, and equipment, and intangible assets
-dividendes|Cash dividends paid (Beiersdorf AG)
-[bei25 350 2016,2017,2018,2019,2020,2021,2022,2023,2024,2025]
-ca|Group Sales
-exploitation|Operating Result (EBIT)
-actif_ct|Current assets
-capitaux_totaux|Equity
-actif_total|Total equity and liabilities
 =RWE.DE|RWE AG|EUR|12-31|compris
 vide exploitation|le compte de résultat de RWE ne publie pas de résultat d'exploitation (l'EBIT publié est « ajusté »)
 doc rwe25 2026-12-29 https://www.rwe.com/-/media/RWE/documents/05-investor-relations/finanzkalendar-und-veroeffentlichungen/2025-GJ/RWE-Annual-Report-2025.pdf
@@ -1262,40 +1208,6 @@ flux_exploitation|Cash flows from operating activities
 invest_corporels|Capital expenditures
 [aden25 123 2025,2024]
 dividendes|Dividends paid to shareholders
-=SDF.DE|K+S Aktiengesellschaft|EUR|12-31|a_part
-saut 2025-12-31 net|perte de 1 075,8 : année d'une dépréciation d'actifs (2 033 d'amortissements et dépréciations au tableau de flux)
-vide exploitation|la société ne publie pas de ligne « résultat d'exploitation » au sens des normes (seulement un indicateur maison)
-vide dette_lt|les dettes financières courantes ne sont pas isolées au bilan
-doc sdfar25 2026-12-29 https://www.kpluss.com/.downloads/ir/2025/quartalsmitteilung-q4-2025/kpluss-annual-report-2025.pdf
-[sdfar25 240 2024,2025]
-ca|Revenues (1)
-brut|Gross profit
-cout_ventes|Cost of goods sold (2)
-avant_impot|Earnings before tax
-impot|Income tax expense (9)
-net|Earnings after tax and non-controlling interests
-[sdfar25 242 2024,2025]
-incorporels|Intangible assets (12)
-immobilisations|Property, plant, and equipment (12)
-tresorerie|Cash and cash equivalents (30)
-actif_ct|Current assets
-actif_total|ASSETS
-[sdfar25 243 2024,2025]
-capitaux_propres|Total equity attributable to shareholders of K+S Aktiengesellschaft
-capitaux_totaux|Equity
-passif_ct|Current liabilities
-[sdfar25 244 2024,2025]
-amortissements|financial assets, and investments accounted for using the equity method
-flux_exploitation|– thereof from continuing operations
-invest_corporels|Purchases of property, plant, and equipment
-invest_incorporels|Purchases of intangible assets
-dividendes|Dividends paid (including to other shareholders of subsidiaries)
-[sdfar25 325 -2016,-2017,-2018,-2019,-2020,2021,2022,2023,2024,2025 h=1]
-ca|Revenues € million
-flux_exploitation|Operating cash flow € million
-actif_total|Balance sheet total € million
-capitaux_totaux|Equity € million
-actions|Average number of shares 13 million|u=1000000
 =FRE.DE|Fresenius SE & Co. KGaA|EUR|12-31|a_part
 doc fre25 2026-12-29 https://www.fresenius.com/sites/default/files/2026-03/fresenius_annual_report_2025_0.pdf
 [fre25 329 2025,2024,-2024]

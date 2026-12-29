@@ -108,8 +108,13 @@ def main():
         for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t'):
             if r['symbole'] in manques and r['symbole'] not in societes:
                 manques[r['symbole']] = {'nom': manques[r['symbole']]['nom'], 'raison': r['raison']}
+    with open(os.path.join(ICI, 'rapports-allemagne.tsv'), encoding='utf-8') as f:
+        esef = {r['symbole'] for r in csv.DictReader((l for l in f if not l.startswith('#')), delimiter='\t')}
     vieux, n = {}, 0
     for symbole, s in sorted(releves.items()):
+        if symbole in esef and symbole in societes:  # le rapport ESEF, balisé par la société, passe avant un relevé de page
+            print(f'{symbole} : déjà lu dans son rapport ESEF, laissé tel quel')
+            continue
         derniers, anciens = lignes(s, colonnes)
         if symbole in societes and societes[symbole].get('source') != 'site':
             print(f'{symbole} : déjà lu ailleurs, laissé tel quel')
