@@ -39,3 +39,26 @@ def test_les_fichiers_publies():
     with open(os.path.join(RACINE, 'pays.json')) as f:
         p = json.load(f)['pays']
     assert {'FR', 'DE', 'US', 'EA', 'JP', 'GB', 'GR'} <= set(p) and 100 < p['FR']['annees'][-1][1] < 130 and p['FR']['annees'][-1][2] < 0
+
+
+def test_une_crise_commence_au_plus_haut_et_finit_au_plus_bas():
+    import crises as r
+    def suite(*etapes):  # (jours, cours atteint en ligne droite)
+        s, c = [(0, 100.0)], 100.0
+        for n, but in etapes:
+            s += [(s[-1][0] + 1 + i, c + (but - c) * (i + 1) / n) for i in range(n)]
+            c = but
+        return s
+    assert r.crises(suite((50, 90), (50, 105))) == []  # 10 % : pas une crise
+    s = suite((100, 120), (100, 60), (100, 80), (50, 50), (400, 130), (30, 100))
+    assert r.crises(s) == [(100, 350), (750, 780)]  # un rebond ne coupe pas la baisse en deux ; la dernière dure encore
+    long = suite((100, 60), (700, 90), (60, 70))
+    assert r.crises(long) == [(0, 100), (800, 860)]  # un an sans nouveau plus bas : c'est fini, même loin du plus haut
+    assert r.proche(s, 100) == 120 and r.proche([(1, 5.0), (20, 6.0)], 12) is None
+
+
+def test_les_crises_publiees():
+    with open(os.path.join(RACINE, 'marches.json')) as f:
+        c = json.load(f)['crises']
+    assert [x['du'][:4] for x in c][:2] == ['2007', '2010'] and 'Covid' in [x['nom'] for x in c]
+    assert all(x['SP500'][1] / x['SP500'][0] <= 0.85 for x in c)

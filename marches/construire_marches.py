@@ -3,6 +3,7 @@
 marches.json
 - hebdo : la dernière clôture de chaque semaine depuis 2007 de trois fonds cotés à New York : SPY (S&P 500), GLD (or), SLV (argent). Source : SEC,
   Fails-to-Deliver Data, comme les cours des sociétés américaines. Un fonds suit son indice sans être lui : l'appli le dit.
+- crises : les baisses d'au moins 15 % du S&P 500 (la règle est dans crises.py), avec le cours des trois fonds au premier et au dernier jour.
 - mois : le prix moyen du mois, en dollars, du pétrole (Brent) et du cuivre. Source : Banque mondiale, Commodity Price Data (CC BY 4.0).
 - change : combien de chaque monnaie pour un euro, le dernier jour de chaque semaine depuis 1999. Source : Banque centrale européenne.
 
@@ -66,7 +67,15 @@ def hebdo(titres):
     for d in series['SP500']:
         dates[d.isocalendar()[:2]] = max(d, dates.get(d.isocalendar()[:2], d), key=rang)
     jours = sorted(dates.values())
-    return {'dates': [d.isoformat() for d in jours], **{c: [cours(s[d]) if d in s else None for d in jours] for c, s in series.items()}}
+    return {'dates': [d.isoformat() for d in jours], **{c: [cours(s[d]) if d in s else None for d in jours] for c, s in series.items()}}, les_crises(series)
+
+
+def les_crises(series):
+    """[{nom, du, au, SP500: [cours au premier jour, au dernier], ...}] : la règle est dans crises.py ; null sans clôture à cinq jours près."""
+    import crises as r
+    s = {c: [(d.toordinal(), p) for d, p in sorted(x.items())] for c, x in series.items()}
+    return [{'nom': r.nom(date.fromordinal(a)), 'du': date.fromordinal(a).isoformat(), 'au': date.fromordinal(b).isoformat(),
+             **{c: [cours(p) if (p := r.proche(x, j)) else None for j in (a, b)] for c, x in s.items()}} for a, b in r.crises(s['SP500'])]
 
 
 def mois(classeur):
@@ -159,14 +168,14 @@ def main():
     if '--titres' in sys.argv:
         import historique_cours as hc
         with open(sys.argv[sys.argv.index('--titres') + 1], 'rb') as f:
-            semaine = hebdo({c: hc.titre(*x) for c, x in pickle.load(f).items()})
+            semaine, baisses = hebdo({c: hc.titre(*x) for c, x in pickle.load(f).items()})
     else:  # préparé une fois par mois, avec les cours des sociétés ; les autres jours, celui déjà publié
         with open(os.path.join(RACINE, 'marches.json')) as f:
-            semaine = json.load(f)['hebdo']
+            semaine, baisses = (lu := json.load(f))['hebdo'], lu['crises']
     lien = re.search(r'https://thedocs\.worldbank\.org/[^"\s]+/CMO-Historical-Data-Monthly\.xlsx', demander(PAGE_BM).decode('utf-8', 'replace'))
     if not lien:
         raise SystemExit('Banque mondiale : le classeur des prix n’est plus à sa place')
-    marches = {'version': 1, 'prepare_le': aujourdhui.isoformat(), 'hebdo': semaine, 'mois': mois(demander(lien.group(0))), 'change': change(demander(BCE)),
+    marches = {'version': 1, 'prepare_le': aujourdhui.isoformat(), 'hebdo': semaine, 'crises': baisses, 'mois': mois(demander(lien.group(0))), 'change': change(demander(BCE)),
                'sources': {'hebdo': 'SEC, Fails-to-Deliver Data (fonds SPY, GLD et SLV)', 'mois': 'Banque mondiale, Commodity Price Data (CC BY 4.0)', 'change': 'Banque centrale européenne'}}
     if not 0.6 < marches['change']['USD'][-1] < 2:
         raise SystemExit('BCE : un dollar hors de tout ordre de grandeur')

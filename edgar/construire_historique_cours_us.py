@@ -17,10 +17,11 @@ from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
-for d in (RACINE, ICI, os.path.join(RACINE, 'ia')):
+for d in (RACINE, ICI, os.path.join(RACINE, 'ia'), os.path.join(RACINE, 'marches')):
     sys.path.insert(0, d)
 ARGUMENTS, sys.argv = sys.argv[1:], sys.argv[:1]  # construire_cours_us lit les siens
 import construire_cours_us as cu  # noqa: E402
+import crises  # noqa: E402
 import historique_cours as hc  # noqa: E402
 import nombre_actions as na  # noqa: E402
 import prix_sec as px  # noqa: E402
@@ -28,6 +29,7 @@ from construire_societes_us import est_action  # noqa: E402
 from decouper import PAQUETS, SUR, numero_paquet, ranger  # noqa: E402
 
 DOSSIER, VERSION = os.path.join(RACINE, 'cours-paquets'), 1
+SPY = '78462F103'        # le fonds qui suit le S&P 500, d'où viennent les crises
 PREMIER = (2007, 2)      # année, trimestre : avant avril 2007, les fichiers n'ont pas de prix
 # deux fichiers republiés par la SEC sous un autre nom
 AILLEURS = {'cnsfails201910a': px.ADRESSE + 'cnsfails201910a_0.zip', 'cnsfails202308b': px.ADRESSE.replace('/data/', '/data/other/') + 'cnsfails202308b_0.zip'}
@@ -86,6 +88,8 @@ def construire(titres, base, rapports_de, journal):
     tot = min(t.jours[0] for t in titres.values())
     dernier = max(t.jours[-1] for t in titres.values())
     grille, res = hc.Grille(hc.jour(dernier)), {}
+    spy = titres.get(SPY)
+    grille.crises = crises.crises(list(zip(spy.jours, spy.cours))) if spy else []
     for symbole, v in symboles(base):
         suite = hc.chaine(symbole, [v['nom']], titres, index, fins)
         if suite and suite[-1][1] > tot + 60:  # la série commence après le début des fichiers : un ancien nom, peut-être
@@ -103,6 +107,8 @@ def construire(titres, base, rapports_de, journal):
         x = grille.ecrire(ajustee)
         journal[symbole] = {'titres': [(c, hc.jour(a).isoformat(), hc.jour(b).isoformat()) for c, a, b in suite], 'debut': hc.jour(ajustee[0][0]).isoformat(),
                             'divisions': [(hc.jour(j).isoformat(), round(k, 4), p) for j, k, p in divisions], 'arret': arret, 'points': len(x['c']) if x else 0}
+        if x and grille.crises:  # le cours au premier et au dernier jour de chaque crise : la grille n'a, avant dix ans, qu'une semaine sur quatre
+            x['k'] = [hc.arrondi(p) if (p := crises.proche(ajustee, j)) else None for crise in grille.crises for j in crise]
         dans_l_appli = symbole.replace('-', '.')
         if x and len(x['c']) >= MINIMUM and SUR.match(dans_l_appli):
             res[dans_l_appli] = x
@@ -150,7 +156,7 @@ def main():
     journal = {}
     grille, res = construire(titres, base, lambda v: rapports.get(v['cik'], []), journal)
     verifier(publies(), res)
-    paquets = {f'{n:02d}.json': {'version': VERSION, 'source': 'SEC, Fails-to-Deliver Data', **grille.entete(), 'societes': {}} for n in range(PAQUETS)}
+    paquets = {f'{n:02d}.json': {'version': VERSION, 'source': 'SEC, Fails-to-Deliver Data', **grille.entete(), 'crises': [[hc.jour(j).isoformat() for j in x] for x in grille.crises], 'societes': {}} for n in range(PAQUETS)}
     for s in sorted(res):
         paquets[f'{numero_paquet(s):02d}.json']['societes'][s] = res[s]
     ranger(DOSSIER, paquets)
