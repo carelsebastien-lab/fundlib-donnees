@@ -38,6 +38,8 @@ def nombres_apres(texte_page, libelle, combien, o=1, tete=False, espace=False):
         if not m:
             continue
         reste = re.sub(r'\[\d+\]', ' ', ligne[m.end():])
+        if tete and not re.match(r'\s*(?:[\(–−-]\s*)?(?:\d|[–−-](?!\S))', reste):
+            continue  # en milieu de ligne, les nombres suivent le libellé sans un mot entre les deux : sinon c'est une phrase
         if not tete and not FIN_DE_LIGNE.fullmatch(reste.replace('’', '').replace("'", '')):
             continue
         trouves = [n.group().strip() for n in (NOMBRE_ESPACE if espace else NOMBRE).finditer(reste)]

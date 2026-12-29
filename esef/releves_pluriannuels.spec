@@ -814,3 +814,62 @@ actions|outstanding shares
 [muv25 2 2025,2024,2023,2022,2021]
 capitaux_totaux|Equity €m
 actif_total|Balance sheet total €m
+=DTG.DE|Daimler Truck Holding AG|EUR|12-31|compris
+doc dtg25 2026-12-29 https://www.daimlertruck.com/fileadmin/user_upload/documents/investors/reports/annual-reports/2025/daimler-truck-ir-annual-report-2025-incl-combined-management-report-dth-ag.pdf
+doc dtg24 2026-12-29 https://www.daimlertruck.com/fileadmin/user_upload/documents/investors/reports/annual-reports/2024/daimler-truck-ir-annual-report-2024-incl-combined-management-report-dth-ag.pdf
+[dtg25 199 2025,2024]
+ca|Revenue 5
+brut|Gross profit
+cout_ventes|Cost of sales 6
+exploitation|Earnings before interest and taxes (EBIT) 35
+avant_impot|Profit from continuing operations, before income taxes
+impot|Income taxes 10
+net|thereof attributable to shareholders of Daimler Truck Holding AG
+[dtg25 201 2025,2024 h=1]
+incorporels_et_ecart|Intangible assets 11
+immobilisations|Property, plant and equipment 12
+reserves|Retained earnings
+tresorerie|Cash and cash equivalents
+capitaux_propres|Equity attributable to shareholders
+capitaux_totaux|Total equity 21
+actif_ct|Total current assets
+actif_total|Total assets
+dette_lt|Financing liabilities 25
+dette_ct|Financing liabilities 25|o=2
+passif_ct|Total current liabilities
+[dtg25 202 2025,2024 h=1]
+amortissements|Depreciation and amortization/impairments
+flux_exploitation|Cash flows from operating activities
+invest_corporels|Additions to property, plant and equipment
+invest_incorporels|Additions to intangible assets
+dividendes|Dividend paid to shareholders of Daimler Truck Holding AG
+[dtg25 281 2025,2024 u=1000000 h=1]
+actions|basic and diluted
+[dtg24 205 2024,2023]
+ca|Revenue 4
+brut|Gross profit
+cout_ventes|Cost of sales 5
+exploitation|Earnings before interest and taxes (EBIT) 34
+avant_impot|Profit before income taxes
+impot|Income taxes 9
+net|thereof profit attributable to shareholders
+[dtg24 207 2024,2023 h=1]
+incorporels_et_ecart|Intangible assets 10
+immobilisations|Property, plant and equipment 11
+reserves|Retained earnings
+tresorerie|Cash and cash equivalents
+capitaux_propres|Equity attributable to shareholders
+capitaux_totaux|Total equity 20
+actif_ct|Total current assets
+actif_total|Total assets
+dette_lt|Financing liabilities 24
+dette_ct|Financing liabilities 24|o=2
+passif_ct|Total current liabilities
+[dtg24 208 2024,2023 h=1]
+amortissements|Depreciation and amortization/impairments
+flux_exploitation|Cash flows from operating activities
+invest_corporels|Additions to property, plant and equipment
+invest_incorporels|Additions to intangible assets
+dividendes|Dividend paid to shareholders of Daimler Truck Holding AG
+[dtg24 281 2024,2023 u=1000000]
+actions|basic and diluted
