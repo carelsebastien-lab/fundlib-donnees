@@ -57,6 +57,8 @@ def pages(chemin_pdf):
     brut = re.sub(r'(?<=\d)\ufffd(?=\d)', '.', brut)
     # en-tête « 2025  Prev. year » : la seconde colonne est 2024 (écrit à la place, sur la même largeur)
     brut = re.sub(r'(?m)(\b(20\d\d)\b[^\n]*?)Prev\. year', lambda m: m.group(1) + f'{int(m.group(2)) - 1:>10}', brut)
+    # exercice décalé écrit « 2025/26 » : l'année de clôture à la place, alignée à droite sur la même largeur
+    brut = re.sub(r'\b20(\d\d)/(\d\d)\b', lambda m: f'{2000 + int(m.group(2)):>7}' if int(m.group(2)) == int(m.group(1)) + 1 else m.group(0), brut)
     return re.sub(r'[\x00-\x08\x0e-\x1f]', ' ', brut).split('\f')
 
 

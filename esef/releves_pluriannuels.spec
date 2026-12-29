@@ -1062,3 +1062,38 @@ cout_ventes|Cost of sales
 exploitation|Operating profit
 avant_impot|Profit before taxation
 impot|Taxation
+=SOON.SW|Sonova Holding AG|CHF|03-31|a_part
+doc soon26 2026-12-29 https://www.sonova.com/wp-content/uploads/2026/05/08_Sonova_AR_25-26_Finance_en.pdf
+[soon26 11 2026,2025]
+ca|Sales 2.2 ,2.3
+brut|Gross profit
+cout_ventes|Cost of sales
+exploitation|Operating profit (EBIT)
+avant_impot|Income before taxes from continuing operations
+impot|Income taxes 5.1
+net|Equity holders of the parent
+[soon26 13 2026,2025]
+tresorerie|Cash and cash equivalents 4.1
+actif_ct|Total current assets
+immobilisations|Property, plant and equipment 3.3
+incorporels_et_ecart|Intangible assets and goodwill 3.5
+actif_total|Total assets
+dette_ct|Current financial liabilities 4.5
+loyers_ct|Current lease liabilities 3.4
+passif_ct|Total current liabilities
+dette_lt|Non-current financial liabilities 4.5
+loyers_lt|Non-current lease liabilities 3.4
+capitaux_propres|Equity attributable to equity holders of the parent
+[soon26 14 2026,2025]
+amortissements|intangible assets and right-of-use assets 3.3 ,3.4 ,3.5
+flux_exploitation|Total cash flow from operating activities
+invest_corporels|Purchase of property, plant and equipment 3.3
+invest_incorporels|Purchase of intangible assets 3.5
+dividendes|Dividends paid to shareholders of Sonova Holding AG
+[soon26 24 2026,2025 u=1]
+actions|Weighted average number of outstanding shares
+[soon26 10 2026,2025,-2024,-2023,-2022]
+ca|Sales
+brut|Gross profit
+exploitation|Operating profit (EBIT)
+actif_total|Total assets
