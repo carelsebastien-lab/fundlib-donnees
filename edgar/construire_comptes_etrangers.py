@@ -41,7 +41,7 @@ DUREE_US = {
     'brut': ['GrossProfit'],
     'cout_ventes': ['CostOfRevenue', 'CostOfGoodsAndServicesSold', 'CostOfGoodsSold'],
     'exploitation': ['OperatingIncomeLoss'],
-    'net': ['NetIncomeLoss', 'ProfitLoss'],
+    'net': ['NetIncomeLoss', 'NetIncomeLossAvailableToCommonStockholdersBasic', 'ProfitLoss'],
     'avant_impot': ['IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest', 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments'],
     'impot': ['IncomeTaxExpenseBenefit'],
     'amortissements': ['DepreciationDepletionAndAmortization', 'DepreciationAmortizationAndAccretionNet', 'DepreciationAndAmortization'],
@@ -142,14 +142,40 @@ def proche(serie, d, ecart):
     return meilleure[1] if meilleure else None
 
 
+MINORITAIRES = {'net': ['ProfitLossAttributableToNoncontrollingInterests', 'NetIncomeLossAttributableToNoncontrollingInterest'],
+                'capitaux_propres': ['NoncontrollingInterests', 'MinorityInterest']}
+
+
+def part_du_groupe(faits, etiquettes, unite, duree, minoritaires=()):
+    """Comme `annuels`, pour une grandeur dont la dernière étiquette est le total, minoritaires compris, et les autres la part du groupe. Le total ne remplace
+    la part du groupe que là où les deux se valent. Si, à l'exercice le plus proche où les deux sont publiés, ils diffèrent de plus de 1 %, on retire du total
+    les minoritaires publiés, quand ce calcul retrouvait bien la part du groupe à cet exercice-là ; sinon la case reste vide (Deutsche Bank, 29/12/2026 :
+    depuis 2024 seul le total est balisé, et ses obligations perpétuelles y sont aussi)."""
+    serie = annuels(faits, etiquettes, unite, duree)
+    groupe, total, autres = (annuels(faits, e, unite, duree) for e in (etiquettes[:-1], etiquettes[-1:], minoritaires))
+    communs = [d for d in groupe if d in total]
+    res = {}
+    for d, v in serie.items():
+        if d in groupe or not communs:
+            res[d] = v
+            continue
+        r = min(communs, key=lambda c: abs((j(c) - j(d)).days))
+        ecart = 0.01 * abs(total[r])
+        if abs(total[r] - groupe[r]) <= ecart:
+            res[d] = v
+        elif d in autres and r in autres and abs(total[r] - autres[r] - groupe[r]) <= ecart:
+            res[d] = v - autres[d]
+    return res
+
+
 def grandeurs_societe(faits, devise, duree_map, instant_map, dette_map=None):
     """[(fin, {'N': {...}, 'N-1': {...}})] du plus ancien au plus récent, comme les rapports européens."""
     series = {}
     for g, liste in duree_map.items():
         unite = 'shares' if g == 'actions' else (f'{devise}/shares' if g == 'bpa' else devise)
-        series[g] = (annuels(faits, liste, unite, True), True)
+        series[g] = (part_du_groupe(faits, liste, unite, True, MINORITAIRES[g]) if g == 'net' else annuels(faits, liste, unite, True), True)
     for g, liste in instant_map.items():
-        series[g] = (annuels(faits, liste, devise, False), False)
+        series[g] = (part_du_groupe(faits, liste, devise, False, MINORITAIRES[g]) if g == 'capitaux_propres' else annuels(faits, liste, devise, False), False)
     dettes = {c: annuels(faits, liste, devise, False) for c, liste in (dette_map or {}).items()}
     fins = sorted(set(series['ca'][0]) | set(series['net'][0]))
     # deux clôtures à moins de 300 jours : la plus récente seulement (changement de date de clôture)

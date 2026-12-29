@@ -92,3 +92,29 @@ def test_les_comptes_annuels_deposes_en_6k():
     assert etr.annuels(etr.comme_annuels(faits), ['NetIncomeLoss'], 'CAD', True) == {'2025-12-31': 4720e6}
     assert etr.devise_des_comptes(etr.comme_annuels(faits)) == 'CAD'
     assert faits['NetIncomeLoss']['units']['CAD'][0]['form'] == '6-K'
+
+
+def test_part_du_groupe():
+    """Le total, minoritaires compris, ne passe jamais pour la part du groupe (Deutsche Bank, Fortis, 29/12/2026)."""
+    import construire_comptes_etrangers as c
+
+    def faits(**series):
+        return {e: {'units': {'EUR': [{'end': f'{a}-12-31', 'val': v, 'form': '20-F'} for a, v in s.items()]}} for e, s in series.items()}
+
+    cp = c.INSTANT_IFRS['capitaux_propres']
+    m = c.MINORITAIRES['capitaux_propres']
+
+    def lire(**series):
+        return {d[:4]: v for d, v in c.part_du_groupe(faits(**series), cp, 'EUR', False, m).items()}
+    # des obligations perpétuelles et des minoritaires dans le total : la case reste vide
+    assert lire(EquityAttributableToOwnersOfParent={2022: 62, 2023: 66}, Equity={2022: 72, 2023: 76, 2024: 82}) == {'2022': 62, '2023': 66}
+    # la même chose à 1 % près : le total convient
+    assert lire(EquityAttributableToOwnersOfParent={2023: 995}, Equity={2023: 1000, 2024: 1100}) == {'2023': 995, '2024': 1100}
+    # les minoritaires publiés expliquent tout l'écart : ils se retirent
+    assert lire(EquityAttributableToOwnersOfParent={2023: 90}, Equity={2023: 100, 2024: 120}, NoncontrollingInterests={2023: 10, 2024: 15}) == {'2023': 90, '2024': 105}
+    # ils ne l'expliquent pas : vide
+    assert lire(EquityAttributableToOwnersOfParent={2023: 70}, Equity={2023: 100, 2024: 120}, NoncontrollingInterests={2023: 10, 2024: 15}) == {'2023': 70}
+    # une société qui ne publie que le total : rien ne le contredit
+    assert lire(Equity={2023: 100, 2024: 120}) == {'2023': 100, '2024': 120}
+    # le bénéfice des actionnaires ordinaires avant le total (sociétés canadiennes aux normes américaines)
+    assert c.DUREE_US['net'] == ['NetIncomeLoss', 'NetIncomeLossAvailableToCommonStockholdersBasic', 'ProfitLoss']
