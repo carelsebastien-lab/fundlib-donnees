@@ -105,3 +105,116 @@ def test_entetes_reecrits(tmp_path):
     a, b, c = v.pages(str(pdf))[0].split('\n')[:3]
     assert a.split()[1:] == ['2025', '2024'] and b.split()[1:] == ['2026', '2025']
     assert c.split() == ['Sales', '60,412', '47.15']
+
+
+def cases(doc='d', **plus):
+    return {k: {'doc': doc, 'texte': x, 'libelle': k} for k, x in plus.items()}
+
+
+def test_dilue_avec_dilue_seulement():
+    """La dilution ne compare que deux nombres lus sur la même ligne : un dilué et un nombre de base ne se comparent pas."""
+    societe = {'loyers': 'compris', 'devise': 'EUR', 'controles': [],
+               'exercices': {'2023-12-31': cases(ca='1', actions='100'), '2024-12-31': cases(ca='1', actions='101')}}
+    assert pluri.exercices(societe)[1][1]['N-1']['actions'] == 100
+    societe['exercices']['2023-12-31']['actions']['libelle'] = 'basic'
+    assert 'actions' not in pluri.exercices(societe)[1][1]['N-1']
+
+
+def test_les_nombres_d_actions_retenus_sont_les_dilues():
+    """Règle du reste de la base : le nombre moyen dilué d'abord. Les lignes « de base » de la liste sont celles d'un document qui ne
+    donne pas de dilué distinct (dit ici, société par société)."""
+    with open(v.RELEVES, encoding='utf-8') as f:
+        societes = json.load(f)['societes']
+    sans_dilue_dans_le_libelle = {
+        'BMW.DE': 'dilué égal au de base', 'RWE.DE': 'un seul nombre, « basic and diluted »', 'MUV2.DE': 'aucun effet dilutif',
+        'G1A.DE': 'un seul nombre, bénéfice « basic and diluted »', 'FRA.DE': 'dilué égal au de base', 'CON.DE': 'aucun effet dilutif',
+        'FRE.DE': 'aucun effet dilutif', 'SOON.SW': '« Adjusted … » est le nombre du calcul dilué (p. 24)', 'FME.DE': 'aucune action potentiellement dilutive', 'MTX.DE': 'somme avec l\'effet dilutif (actions_bis)'}
+    for s, x in societes.items():
+        for fin, e in x['exercices'].items():
+            if 'actions' in e and s not in sans_dilue_dans_le_libelle:
+                assert 'dilut' in e['actions']['libelle'].lower(), (s, fin, e['actions']['libelle'])
+    assert all(('actions' in e) == ('actions_bis' in e) for e in societes['MTX.DE']['exercices'].values())
+
+
+def publiees(societe, colonnes, annees):
+    return pluri.ecarter_les_melanges(societe, colonnes, [[f'{a}-12-31'] + [1.0] * (len(colonnes) - 1) for a in annees])
+
+
+COLONNES = ['fin_exercice', 'marge', 'marge_fcf', 'croissance', 'ca_5', 'piotroski']
+
+
+def test_aucune_croissance_entre_deux_perimetres():
+    societe = {'perimetres': {'X': [2024, 2025]}, 'melanges': {}, 'exercices': {f'{a}-12-31': {} for a in (2023, 2024, 2025)}}
+    a, b = publiees(societe, COLONNES, [2024, 2025])
+    assert a[3] is None and a[5] is None and b[3] == 1.0
+    assert a[1] == 1.0 and b[4] is None  # la marge n'est pas en cause ; 2025 contre 2020 mêle deux périmètres
+    assert b[5] is None  # le score de 2025 regarde aussi 2023
+
+
+def test_marge_vide_quand_le_resultat_comprend_une_activite_absente_des_ventes():
+    societe = {'perimetres': {}, 'melanges': {'marge': {'2024': 'r'}, 'marge_fcf': {'2025': 'r'}},
+               'exercices': {'2024-12-31': {}, '2025-12-31': {}}}
+    a, b = publiees(societe, COLONNES, [2024, 2025])
+    assert a[1] is None and a[2] == 1.0 and b[1] == 1.0 and b[2] is None
+    assert a[5] == 1.0 and b[3] == 1.0  # un reliquat d'une activité ancienne : le score reste
+    societe['perimetres'] = {'X': [2024, 2025]}
+    a, b = publiees(societe, COLONNES, [2024, 2025])
+    assert a[5] is None and b[5] is None  # activité sortie des ventes, encore dans le résultat de 2024
+
+
+def test_holcim_sans_croissance_ni_marge_melee():
+    with open(os.path.join(RACINE, 'comptes-europe.json'), encoding='utf-8') as f:
+        publie = json.load(f)
+    lignes = {x[0][:4]: dict(zip(publie['colonnes'], x)) for x in publie['societes']['HOLN.SW']['exercices']}
+    assert lignes['2024']['croissance'] is None and lignes['2024']['marge'] is None and lignes['2025']['marge'] is None
+    assert lignes['2024']['marge_fcf'] is not None and lignes['2025']['croissance'] is not None
+
+
+def test_incorporels_deutsche_boerse():
+    """Tous les actifs incorporels, pas l'écart d'acquisition seul."""
+    with open(v.RELEVES, encoding='utf-8') as f:
+        e = json.load(f)['societes']['DB1.DE']['exercices']
+    assert [e[f]['incorporels_et_ecart']['texte'] for f in ('2024-12-31', '2025-12-31')] == ['12,643', '12,312']
+    assert not any('goodwill' in x for x in e.values())
+
+
+FONDS = """                     Capital   Retained   Total   Minority   Equity
+Balance as of 1 January 2025      10        50        60        5        65
+Dividends paid                     -       (59)      (59)      (4)      (63)
+Balance as of 31 December 2025    10        40        50        5        55
+"""
+
+
+def test_dividendes_de_la_societe_mere():
+    assert v.ligne_de_fonds_propres(FONDS, 'Dividends paid') == ('(59)', 2025)
+    assert v.ligne_de_fonds_propres(FONDS.replace('(63)', '(90)'), 'Dividends paid') is None  # les trois colonnes ne s'additionnent pas
+    assert v.colonne_texte(FONDS, case('Dividends paid', '(59)', 0, (2025,), fonds_propres=True), [2025])
+    assert not v.colonne_texte(FONDS, case('Dividends paid', '(63)', 0, (2025,), fonds_propres=True), [2025])
+
+
+def test_nombre_dans_une_phrase_et_total_sans_libelle():
+    texte = 'the weighted average number of outstanding shares was\n53,785,595 (previous year: 53,778,080 shares).'
+    assert v.phrase(texte, 'outstanding shares was') == ['53,785,595', '53,778,080']
+    bilan = '                  2025      2024\n                24 076    22 099\nNon-controlling interests   39     66     67\n'
+    assert relever.nombres_avant(bilan, 'Non-controlling interests', 2, espace=True) == ['24 076', '22 099']
+    assert v.colonne_texte(bilan, case('Non-controlling interests', '22 099', 1, espace=True, avant=True), [2025, 2024])
+
+
+def test_preuve_5():
+    e = cases(net='1,000', actions='100', bpa='10.00')
+    e['actions']['unite'] = 1_000_000
+    societe = {'exercices': {'2025-12-31': e}}
+    assert v.preuve_5(societe) == (1, [], [])
+    e['bpa']['texte'] = '10.20'
+    assert v.preuve_5(societe)[2]
+    societe['bpa'] = {'2025-12-31': 'numérateur différent'}
+    assert not v.preuve_5(societe)[2] and v.preuve_5(societe)[1]
+    del societe['bpa'], e['bpa']
+    assert v.preuve_5(societe)[2]  # un résultat et des actions sans bénéfice par action : il faut dire pourquoi
+
+
+def test_preuve_5_sur_les_releves():
+    with open(v.RELEVES, encoding='utf-8') as f:
+        societes = json.load(f)['societes']
+    for s, x in societes.items():
+        assert not v.preuve_5(x)[2], (s, v.preuve_5(x)[2])

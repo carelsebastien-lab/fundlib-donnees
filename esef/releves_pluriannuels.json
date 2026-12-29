@@ -44,6 +44,20 @@
 2019,
 2018
 ]
+},
+"bpa":{
+"doc":"sie22",
+"page":144,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"7.01",
+"rang":4,
+"annees":[
+2022,
+2021,
+2020,
+2019,
+2018
+]
 }
 },
 "2019-09-30":{
@@ -60,6 +74,20 @@
 2019,
 2018
 ]
+},
+"bpa":{
+"doc":"sie22",
+"page":144,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"6.32",
+"rang":3,
+"annees":[
+2022,
+2021,
+2020,
+2019,
+2018
+]
 }
 },
 "2020-09-30":{
@@ -68,6 +96,20 @@
 "page":144,
 "libelle":"Revenue",
 "texte":"55,254",
+"rang":2,
+"annees":[
+2022,
+2021,
+2020,
+2019,
+2018
+]
+},
+"bpa":{
+"doc":"sie22",
+"page":144,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"4.93",
 "rang":2,
 "annees":[
 2022,
@@ -332,6 +374,20 @@
 2021
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie22",
+"page":144,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"7.59",
+"rang":1,
+"annees":[
+2022,
+2021,
+2020,
+2019,
+2018
+]
 }
 },
 "2022-09-30":{
@@ -611,6 +667,20 @@
 2021
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie26",
+"page":141,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"4.59",
+"rang":4,
+"annees":[
+2026,
+2025,
+2024,
+2023,
+2022
+]
 }
 },
 "2023-09-30":{
@@ -888,6 +958,20 @@
 2023
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie26",
+"page":141,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"9.91",
+"rang":3,
+"annees":[
+2026,
+2025,
+2024,
+2023,
+2022
+]
 }
 },
 "2024-09-30":{
@@ -1165,6 +1249,20 @@
 2023
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie26",
+"page":141,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"10.38",
+"rang":2,
+"annees":[
+2026,
+2025,
+2024,
+2023,
+2022
+]
 }
 },
 "2025-09-30":{
@@ -1432,6 +1530,20 @@
 2025
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie26",
+"page":141,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"12.11",
+"rang":1,
+"annees":[
+2026,
+2025,
+2024,
+2023,
+2022
+]
 }
 },
 "2026-09-30":{
@@ -1699,6 +1811,20 @@
 2025
 ],
 "unite":1000
+},
+"bpa":{
+"doc":"sie26",
+"page":141,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"10.82",
+"rang":0,
+"annees":[
+2026,
+2025,
+2024,
+2023,
+2022
+]
 }
 }
 },
@@ -2231,8 +2357,47 @@
 ],
 "fin":"2021-09-30",
 "cle":"ca"
+},
+{
+"doc":"sie22",
+"page":144,
+"libelle":"Diluted earnings per share - continuing and discontinued operations",
+"texte":"4.59",
+"rang":0,
+"annees":[
+2022,
+2021,
+2020,
+2019,
+2018
+],
+"fin":"2022-09-30",
+"cle":"bpa"
 }
+],
+"perimetres":{
+"Innomotics":[
+2022,
+2023,
+2024,
+2025,
+2026
 ]
+},
+"melanges":{
+"marge":{
+"2021":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 1 062 (2021), 85 (2024), 2 059 (2025)",
+"2024":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 1 062 (2021), 85 (2024), 2 059 (2025)",
+"2025":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 1 062 (2021), 85 (2024), 2 059 (2025)"
+},
+"marge_fcf":{
+"2021":"flux d'exploitation total, activités abandonnées comprises : -113 (2021), -81 (2022), -149 (2024), -192 (2025)",
+"2022":"flux d'exploitation total, activités abandonnées comprises : -113 (2021), -81 (2022), -149 (2024), -192 (2025)",
+"2024":"flux d'exploitation total, activités abandonnées comprises : -113 (2021), -81 (2022), -149 (2024), -192 (2025)",
+"2025":"flux d'exploitation total, activités abandonnées comprises : -113 (2021), -81 (2022), -149 (2024), -192 (2025)"
+}
+},
+"bpa":{}
 },
 "BMW.DE":{
 "nom":"Bayerische Motoren Werke AG",
@@ -3163,17 +3328,6 @@
 2020
 ]
 },
-"dividendes":{
-"doc":"bmw21",
-"page":154,
-"libelle":"Payment of dividends for the previous year",
-"texte":"– 1,671",
-"rang":1,
-"annees":[
-2021,
-2020
-]
-},
 "actions_ord":{
 "doc":"bmw21",
 "page":174,
@@ -3197,6 +3351,28 @@
 2020
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"bmw21",
+"page":156,
+"libelle":"Dividend payments",
+"texte":"– 1,646",
+"rang":0,
+"annees":[
+2020
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"bmw21",
+"page":149,
+"libelle":"Diluted earnings per share of common stock in €",
+"texte":"5.73",
+"rang":1,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2021-12-31":{
@@ -3484,17 +3660,6 @@
 2020
 ]
 },
-"dividendes":{
-"doc":"bmw21",
-"page":154,
-"libelle":"Payment of dividends for the previous year",
-"texte":"– 1,277",
-"rang":0,
-"annees":[
-2021,
-2020
-]
-},
 "actions_ord":{
 "doc":"bmw21",
 "page":174,
@@ -3518,6 +3683,28 @@
 2020
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"bmw21",
+"page":155,
+"libelle":"Dividend payments",
+"texte":"– 1,253",
+"rang":0,
+"annees":[
+2021
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"bmw21",
+"page":149,
+"libelle":"Diluted earnings per share of common stock in €",
+"texte":"18.77",
+"rang":0,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2022-12-31":{
@@ -3843,6 +4030,17 @@
 "page":178,
 "libelle":"Average number of preferred stock shares in circulation number",
 "texte":"59,035,325",
+"rang":1,
+"annees":[
+2023,
+2022
+]
+},
+"bpa":{
+"doc":"bmw23",
+"page":178,
+"libelle":"Basic/diluted earnings per share of common stock",
+"texte":"27.31",
 "rang":1,
 "annees":[
 2023,
@@ -4178,6 +4376,17 @@
 2023,
 2022
 ]
+},
+"bpa":{
+"doc":"bmw23",
+"page":178,
+"libelle":"Basic/diluted earnings per share of common stock",
+"texte":"17.67",
+"rang":0,
+"annees":[
+2023,
+2022
+]
 }
 },
 "2024-12-31":{
@@ -4444,6 +4653,17 @@
 2025,
 2024
 ]
+},
+"bpa":{
+"doc":"bmw25",
+"page":296,
+"libelle":"Basic/diluted earnings per ordinary share",
+"texte":"11.62",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -4705,6 +4925,17 @@
 "page":296,
 "libelle":"Average number of preferred shares in circulation number",
 "texte":"54,225,635",
+"rang":0,
+"annees":[
+2025,
+2024
+]
+},
+"bpa":{
+"doc":"bmw25",
+"page":296,
+"libelle":"Basic/diluted earnings per ordinary share",
+"texte":"11.89",
 "rang":0,
 "annees":[
 2025,
@@ -5466,7 +5697,10 @@
 "fin":"2020-12-31",
 "cle":"capitaux_totaux"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "RO.SW":{
 "nom":"Roche Holding AG",
@@ -5740,17 +5974,6 @@
 2020
 ]
 },
-"dividendes":{
-"doc":"ro21",
-"page":50,
-"libelle":"Dividends paid",
-"texte":"(7,964)",
-"rang":1,
-"annees":[
-2021,
-2020
-]
-},
 "loyers":{
 "doc":"ro21",
 "page":116,
@@ -5773,6 +5996,28 @@
 2020
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro21",
+"page":51,
+"libelle":"Dividends",
+"texte":"(7,700)",
+"rang":0,
+"annees":[
+2020
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro21",
+"page":119,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"16.52",
+"rang":1,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2021-12-31":{
@@ -6038,17 +6283,6 @@
 2020
 ]
 },
-"dividendes":{
-"doc":"ro21",
-"page":50,
-"libelle":"Dividends paid",
-"texte":"(8,132)",
-"rang":0,
-"annees":[
-2021,
-2020
-]
-},
 "loyers":{
 "doc":"ro21",
 "page":116,
@@ -6071,6 +6305,28 @@
 2020
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro21",
+"page":51,
+"libelle":"Dividends",
+"texte":"(7,773)",
+"rang":0,
+"annees":[
+2021
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro21",
+"page":119,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"16.20",
+"rang":0,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2022-12-31":{
@@ -6336,17 +6592,6 @@
 2022
 ]
 },
-"dividendes":{
-"doc":"ro23",
-"page":52,
-"libelle":"Dividends paid",
-"texte":"(7,832)",
-"rang":1,
-"annees":[
-2023,
-2022
-]
-},
 "loyers":{
 "doc":"ro23",
 "page":121,
@@ -6369,6 +6614,28 @@
 2022
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro23",
+"page":53,
+"libelle":"Dividends",
+"texte":"(7,446)",
+"rang":0,
+"annees":[
+2022
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro23",
+"page":125,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"15.37",
+"rang":1,
+"annees":[
+2023,
+2022
+]
 }
 },
 "2023-12-31":{
@@ -6634,17 +6901,6 @@
 2022
 ]
 },
-"dividendes":{
-"doc":"ro23",
-"page":52,
-"libelle":"Dividends paid",
-"texte":"(7,926)",
-"rang":0,
-"annees":[
-2023,
-2022
-]
-},
 "loyers":{
 "doc":"ro23",
 "page":121,
@@ -6667,6 +6923,28 @@
 2022
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro23",
+"page":53,
+"libelle":"Dividends",
+"texte":"(7,590)",
+"rang":0,
+"annees":[
+2023
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro23",
+"page":125,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"14.31",
+"rang":0,
+"annees":[
+2023,
+2022
+]
 }
 },
 "2024-12-31":{
@@ -6901,17 +7179,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"ro25",
-"page":54,
-"libelle":"Dividends paid",
-"texte":"(8,043)",
-"rang":1,
-"annees":[
-2025,
-2024
-]
-},
 "loyers":{
 "doc":"ro25",
 "page":125,
@@ -6934,6 +7201,28 @@
 2024
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro25",
+"page":55,
+"libelle":"Dividends",
+"texte":"(7,650)",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro25",
+"page":128,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"10.31",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -7168,17 +7457,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"ro25",
-"page":54,
-"libelle":"Dividends paid",
-"texte":"(8,385)",
-"rang":0,
-"annees":[
-2025,
-2024
-]
-},
 "loyers":{
 "doc":"ro25",
 "page":125,
@@ -7201,6 +7479,28 @@
 2024
 ],
 "unite":1000000
+},
+"dividendes":{
+"doc":"ro25",
+"page":55,
+"libelle":"Dividends",
+"texte":"(7,731)",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"ro25",
+"page":128,
+"libelle":"Diluted earnings per share and non-voting equity security (CHF)",
+"texte":"16.04",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
@@ -7788,7 +8088,10 @@
 "fin":"2021-12-31",
 "cle":"capitaux_propres"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "BAS.DE":{
 "nom":"BASF SE",
@@ -8711,6 +9014,17 @@
 2024,
 2025
 ]
+},
+"bpa":{
+"doc":"basf21",
+"page":194,
+"libelle":"Diluted earnings per share (€)",
+"texte":"–1.15",
+"rang":1,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2021-12-31":{
@@ -8975,6 +9289,17 @@
 2024,
 2025
 ]
+},
+"bpa":{
+"doc":"basf21",
+"page":194,
+"libelle":"Diluted earnings per share (€)",
+"texte":"6.00",
+"rang":0,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2022-12-31":{
@@ -9223,9 +9548,20 @@
 },
 "dividendes":{
 "doc":"basf23",
-"page":231,
+"page":233,
 "libelle":"Dividends paid",
-"texte":"-3,248",
+"texte":"-3,072",
+"rang":0,
+"annees":[
+2022
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"basf23",
+"page":227,
+"libelle":"Diluted earnings per share (€)",
+"texte":"-0.70",
 "rang":1,
 "annees":[
 2023,
@@ -9479,9 +9815,20 @@
 },
 "dividendes":{
 "doc":"basf23",
-"page":231,
+"page":232,
 "libelle":"Dividends paid",
-"texte":"-3,094",
+"texte":"-3,035",
+"rang":0,
+"annees":[
+2023
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"basf23",
+"page":227,
+"libelle":"Diluted earnings per share (€)",
+"texte":"0.25",
 "rang":0,
 "annees":[
 2023,
@@ -9721,17 +10068,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"basf25",
-"page":306,
-"libelle":"Dividends paid",
-"texte":"-3,284",
-"rang":1,
-"annees":[
-2025,
-2024
-]
-},
 "actions":{
 "doc":"basf25",
 "page":333,
@@ -9743,6 +10079,28 @@
 2024
 ],
 "unite":1000
+},
+"dividendes":{
+"doc":"basf25",
+"page":308,
+"libelle":"Dividends",
+"texte":"-3,035",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"basf25",
+"page":302,
+"libelle":"Diluted earnings per share (€)",
+"texte":"1.45",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -9977,17 +10335,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"basf25",
-"page":306,
-"libelle":"Dividends paid",
-"texte":"-2,086",
-"rang":0,
-"annees":[
-2025,
-2024
-]
-},
 "actions":{
 "doc":"basf25",
 "page":333,
@@ -9999,6 +10346,28 @@
 2024
 ],
 "unite":1000
+},
+"dividendes":{
+"doc":"basf25",
+"page":307,
+"libelle":"Dividends",
+"texte":"-2,008",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"basf25",
+"page":302,
+"libelle":"Diluted earnings per share (€)",
+"texte":"1.81",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
@@ -10969,7 +11338,47 @@
 "fin":"2025-12-31",
 "cle":"flux_exploitation"
 }
+],
+"perimetres":{
+"pétrole et gaz":[
+2017,
+2018,
+2019,
+2020,
+2021,
+2022,
+2023,
+2024,
+2025
+],
+"chimie de la construction":[
+2018,
+2019,
+2020,
+2021,
+2022,
+2023,
+2024,
+2025
+],
+"peintures":[
+2024,
+2025
 ]
+},
+"melanges":{
+"marge":{
+"2020":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)",
+"2024":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)",
+"2025":"résultat des activités abandonnées compris dans le résultat net et pas dans les ventes : 396 (2020), 165 (2024), 185 (2025)"
+},
+"marge_fcf":{
+"2020":"flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée",
+"2024":"flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée",
+"2025":"flux d'exploitation total : peintures comprises (399 en 2024, 356 en 2025) ; en 2020 la chimie de la construction jusqu'à sa vente, part non publiée"
+}
+},
+"bpa":{}
 },
 "ALV.DE":{
 "nom":"Allianz SE",
@@ -11091,17 +11500,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv21",
-"page":125,
-"libelle":"Dividends paid to shareholders",
-"texte":"(4,146)",
-"rang":1,
-"annees":[
-2021,
-2020
-]
-},
 "actions":{
 "doc":"alv21",
 "page":183,
@@ -11113,6 +11511,28 @@
 2020
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv21",
+"page":123,
+"libelle":"Dividends paid2",
+"texte":"(3,952)",
+"rang":0,
+"annees":[
+2020
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv21",
+"page":121,
+"libelle":"Diluted earnings per share (€)",
+"texte":"16.32",
+"rang":1,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2021-12-31":{
@@ -11205,17 +11625,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv21",
-"page":125,
-"libelle":"Dividends paid to shareholders",
-"texte":"(4,270)",
-"rang":0,
-"annees":[
-2021,
-2020
-]
-},
 "actions":{
 "doc":"alv21",
 "page":183,
@@ -11227,6 +11636,28 @@
 2020
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv21",
+"page":123,
+"libelle":"Dividends paid2",
+"texte":"(3,956)",
+"rang":0,
+"annees":[
+2021
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv21",
+"page":121,
+"libelle":"Diluted earnings per share (€)",
+"texte":"15.83",
+"rang":0,
+"annees":[
+2021,
+2020
+]
 }
 },
 "2022-12-31":{
@@ -11335,18 +11766,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv23",
-"page":156,
-"libelle":"Dividends paid to shareholders",
-"texte":"(4,870)",
-"rang":1,
-"annees":[
-2023,
-2022
-],
-"deux_colonnes":true
-},
 "actions":{
 "doc":"alv23",
 "page":229,
@@ -11358,6 +11777,28 @@
 2022
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv23",
+"page":155,
+"libelle":"Dividends paid",
+"texte":"(4,383)",
+"rang":0,
+"annees":[
+2022
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv23",
+"page":153,
+"libelle":"Diluted earnings per share (€)",
+"texte":"15.48",
+"rang":1,
+"annees":[
+2023,
+2022
+]
 }
 },
 "2023-12-31":{
@@ -11466,18 +11907,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv23",
-"page":156,
-"libelle":"Dividends paid to shareholders",
-"texte":"(4,931)",
-"rang":0,
-"annees":[
-2023,
-2022
-],
-"deux_colonnes":true
-},
 "actions":{
 "doc":"alv23",
 "page":229,
@@ -11489,6 +11918,28 @@
 2022
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv23",
+"page":155,
+"libelle":"Dividends paid",
+"texte":"(4,541)",
+"rang":0,
+"annees":[
+2023
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv23",
+"page":153,
+"libelle":"Diluted earnings per share (€)",
+"texte":"21.18",
+"rang":0,
+"annees":[
+2023,
+2022
+]
 }
 },
 "2024-12-31":{
@@ -11592,18 +12043,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv25",
-"page":196,
-"libelle":"Dividends paid",
-"texte":"(5,751)",
-"rang":1,
-"annees":[
-2025,
-2024
-],
-"deux_colonnes":true
-},
 "actions":{
 "doc":"alv25",
 "page":275,
@@ -11615,6 +12054,28 @@
 2024
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv25",
+"page":195,
+"libelle":"Dividends paid",
+"texte":"(5,376)",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv25",
+"page":193,
+"libelle":"Diluted earnings per share (€)",
+"texte":"25.18",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -11718,18 +12179,6 @@
 ],
 "deux_colonnes":true
 },
-"dividendes":{
-"doc":"alv25",
-"page":196,
-"libelle":"Dividends paid",
-"texte":"(6,387)",
-"rang":0,
-"annees":[
-2025,
-2024
-],
-"deux_colonnes":true
-},
 "actions":{
 "doc":"alv25",
 "page":275,
@@ -11741,10 +12190,42 @@
 2024
 ],
 "deux_colonnes":true
+},
+"dividendes":{
+"doc":"alv25",
+"page":195,
+"libelle":"Dividends paid",
+"texte":"(5,924)",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"alv25",
+"page":193,
+"libelle":"Diluted earnings per share (€)",
+"texte":"27.67",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{},
+"bpa":{
+"2020-12-31":"le bénéfice dilué par action part de 6 762 (intérêts des obligations subordonnées perpétuelles déduits), pas de 6 807 : 6 762 ÷ actions diluées le redonne",
+"2021-12-31":"le bénéfice dilué par action part de 6 518 (intérêts des obligations subordonnées perpétuelles déduits), pas de 6 610 : 6 518 ÷ actions diluées le redonne",
+"2022-12-31":"le bénéfice dilué par action part de 6 289 (intérêts des obligations subordonnées perpétuelles déduits), pas de 6 421 : 6 289 ÷ actions diluées le redonne",
+"2023-12-31":"le bénéfice dilué par action part de 8 393 (intérêts des obligations subordonnées perpétuelles déduits), pas de 8 541 : 8 393 ÷ actions diluées le redonne",
+"2024-12-31":"le bénéfice dilué par action part de 9 783 (intérêts des obligations subordonnées perpétuelles déduits), pas de 9 931 : 9 783 ÷ actions diluées le redonne",
+"2025-12-31":"le bénéfice dilué par action part de 10 598 (intérêts des obligations subordonnées perpétuelles déduits), pas de 10 775 : 10 598 ÷ actions diluées le redonne"
+}
 },
 "GIVN.SW":{
 "nom":"Givaudan SA",
@@ -11763,7 +12244,9 @@
 "sha256":"b7207468e06d96b8c2769450cc10b6368a441549b709a831c7ae6263e944feb0"
 }
 },
-"vides":{},
+"vides":{
+"actions":"les rapports lus ne donnent que le nombre d'actions émises (9 233 586), pas le nombre moyen"
+},
 "retraites":{},
 "sauts":{},
 "exercices":{
@@ -12925,7 +13408,10 @@
 "fin":"2024-12-31",
 "cle":"dividendes"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "SIKA.SW":{
 "nom":"Sika AG",
@@ -13819,6 +14305,18 @@
 2024,
 2025
 ]
+},
+"bpa":{
+"doc":"sik25",
+"page":235,
+"libelle":"Diluted earnings per share (CHF)",
+"texte":"7.76",
+"rang":0,
+"annees":[
+2024,
+2025
+],
+"deux_colonnes":true
 }
 },
 "2025-12-31":{
@@ -14103,6 +14601,18 @@
 2024,
 2025
 ]
+},
+"bpa":{
+"doc":"sik25",
+"page":235,
+"libelle":"Diluted earnings per share (CHF)",
+"texte":"6.50",
+"rang":1,
+"annees":[
+2024,
+2025
+],
+"deux_colonnes":true
 }
 }
 },
@@ -14267,7 +14777,10 @@
 "fin":"2025-12-31",
 "cle":"capitaux_totaux"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "SCHN.SW":{
 "nom":"Schindler Holding AG",
@@ -14776,6 +15289,18 @@
 2024
 ],
 "espace":true
+},
+"bpa":{
+"doc":"sch25",
+"page":48,
+"libelle":"Diluted earnings per share in CHF",
+"texte":"8.82",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"espace":true
 }
 },
 "2025-12-31":{
@@ -15078,6 +15603,18 @@
 2024
 ],
 "espace":true
+},
+"bpa":{
+"doc":"sch25",
+"page":48,
+"libelle":"Diluted earnings per share in CHF",
+"texte":"9.46",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"espace":true
 }
 }
 },
@@ -15218,7 +15755,10 @@
 "fin":"2024-12-31",
 "cle":"flux_exploitation"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "HOLN.SW":{
 "nom":"Holcim Ltd",
@@ -15937,6 +16477,18 @@
 2024
 ],
 "espace":true
+},
+"bpa":{
+"doc":"hol25",
+"page":40,
+"libelle":"Diluted earnings per share in CHF",
+"texte":"5.22",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"espace":true
 }
 },
 "2025-12-31":{
@@ -16227,10 +16779,35 @@
 2024
 ],
 "espace":true
+},
+"bpa":{
+"doc":"hol25",
+"page":40,
+"libelle":"Diluted earnings per share in CHF",
+"texte":"23.79",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"espace":true
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{
+"Amrize":[
+2024,
+2025
+]
+},
+"melanges":{
+"marge":{
+"2024":"le résultat net comprend Amrize (1 469 en 2024 ; 12 790 en 2025, gain de scission compris), les ventes non",
+"2025":"le résultat net comprend Amrize (1 469 en 2024 ; 12 790 en 2025, gain de scission compris), les ventes non"
+}
+},
+"bpa":{}
 },
 "FRA.DE":{
 "nom":"Fraport AG",
@@ -16484,6 +17061,25 @@
 "page":297,
 "libelle":"Shareholders’ equity",
 "texte":"3,841.4",
+"rang":9,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"4.06",
 "rang":9,
 "annees":[
 2025,
@@ -16765,6 +17361,25 @@
 2017,
 2016
 ]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"3.56",
+"rang":8,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
 }
 },
 "2018-12-31":{
@@ -17020,6 +17635,25 @@
 "page":297,
 "libelle":"Shareholders’ equity",
 "texte":"4,368.0",
+"rang":7,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"5.11",
 "rang":7,
 "annees":[
 2025,
@@ -17301,6 +17935,25 @@
 2017,
 2016
 ]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"4.54",
+"rang":6,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
 }
 },
 "2020-12-31":{
@@ -17556,6 +18209,25 @@
 "page":297,
 "libelle":"Shareholders’ equity",
 "texte":"3,758.7",
+"rang":5,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"–7.09",
 "rang":5,
 "annees":[
 2025,
@@ -17837,6 +18509,25 @@
 2017,
 2016
 ]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"0.89",
+"rang":4,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
 }
 },
 "2022-12-31":{
@@ -18092,6 +18783,25 @@
 "page":297,
 "libelle":"Shareholders’ equity",
 "texte":"4,131.9",
+"rang":3,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"1.43",
 "rang":3,
 "annees":[
 2025,
@@ -18373,6 +19083,25 @@
 2017,
 2016
 ]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"4.26",
+"rang":2,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
 }
 },
 "2024-12-31":{
@@ -18617,6 +19346,25 @@
 2017,
 2016
 ]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"4.88",
+"rang":1,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
 }
 },
 "2025-12-31":{
@@ -18848,6 +19596,25 @@
 "page":297,
 "libelle":"Shareholders’ equity",
 "texte":"5,518.0",
+"rang":0,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021,
+2020,
+2019,
+2018,
+2017,
+2016
+]
+},
+"bpa":{
+"doc":"fra25",
+"page":296,
+"libelle":"Earnings per €10 share in € (diluted)",
+"texte":"4.67",
 "rang":0,
 "annees":[
 2025,
@@ -19264,7 +20031,10 @@
 "fin":"2024-12-31",
 "cle":"capitaux_propres"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "RWE.DE":{
 "nom":"RWE AG",
@@ -19396,6 +20166,20 @@
 2022,
 2021
 ]
+},
+"bpa":{
+"doc":"rwe25",
+"page":343,
+"libelle":"Earnings per share €",
+"texte":"1.07",
+"rang":4,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
 }
 },
 "2022-12-31":{
@@ -19510,6 +20294,20 @@
 2022,
 2021
 ]
+},
+"bpa":{
+"doc":"rwe25",
+"page":343,
+"libelle":"Earnings per share €",
+"texte":"3.93",
+"rang":3,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
 }
 },
 "2023-12-31":{
@@ -19616,6 +20414,20 @@
 "page":343,
 "libelle":"Balance sheet total € million",
 "texte":"106,512",
+"rang":2,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
+},
+"bpa":{
+"doc":"rwe25",
+"page":343,
+"libelle":"Earnings per share €",
+"texte":"2.04",
 "rang":2,
 "annees":[
 2025,
@@ -19770,17 +20582,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"rwe25",
-"page":171,
-"libelle":"Dividends paid to RWE AG shareholders and non-controlling interests",
-"texte":"– 1,006",
-"rang":1,
-"annees":[
-2025,
-2024
-]
-},
 "actions":{
 "doc":"rwe25",
 "page":230,
@@ -19848,6 +20649,28 @@
 2023,
 2022,
 2021
+]
+},
+"dividendes":{
+"doc":"rwe25",
+"page":172,
+"libelle":"Dividends paid",
+"texte":"– 744",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"rwe25",
+"page":166,
+"libelle":"Basic and diluted earnings per share in €",
+"texte":"6.91",
+"rang":1,
+"annees":[
+2025,
+2024
 ]
 }
 },
@@ -19995,17 +20818,6 @@
 2024
 ]
 },
-"dividendes":{
-"doc":"rwe25",
-"page":171,
-"libelle":"Dividends paid to RWE AG shareholders and non-controlling interests",
-"texte":"– 1,032",
-"rang":0,
-"annees":[
-2025,
-2024
-]
-},
 "actions":{
 "doc":"rwe25",
 "page":230,
@@ -20073,6 +20885,28 @@
 2023,
 2022,
 2021
+]
+},
+"dividendes":{
+"doc":"rwe25",
+"page":173,
+"libelle":"Dividends paid",
+"texte":"– 809",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"rwe25",
+"page":166,
+"libelle":"Basic and diluted earnings per share in €",
+"texte":"4.30",
+"rang":0,
+"annees":[
+2025,
+2024
 ]
 }
 }
@@ -20205,8 +21039,43 @@
 ],
 "fin":"2024-12-31",
 "cle":"flux_exploitation"
+},
+{
+"doc":"rwe25",
+"page":343,
+"libelle":"Earnings per share €",
+"texte":"4.30",
+"rang":0,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+],
+"fin":"2025-12-31",
+"cle":"bpa"
+},
+{
+"doc":"rwe25",
+"page":343,
+"libelle":"Earnings per share €",
+"texte":"6.91",
+"rang":1,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+],
+"fin":"2024-12-31",
+"cle":"bpa"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "MUV2.DE":{
 "nom":"Munich Re",
@@ -20252,6 +21121,20 @@
 "page":2,
 "libelle":"Balance sheet total €m",
 "texte":"312,405",
+"rang":4,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
+},
+"bpa":{
+"doc":"muv25",
+"page":2,
+"libelle":"Earnings per share2 €",
+"texte":"20.93",
 "rang":4,
 "annees":[
 2025,
@@ -20384,6 +21267,20 @@
 2022,
 2021
 ]
+},
+"bpa":{
+"doc":"muv25",
+"page":2,
+"libelle":"Earnings per share2 €",
+"texte":"38.12",
+"rang":3,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
 }
 },
 "2023-12-31":{
@@ -20500,6 +21397,20 @@
 "page":2,
 "libelle":"Equity €m",
 "texte":"29,772",
+"rang":2,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
+},
+"bpa":{
+"doc":"muv25",
+"page":2,
+"libelle":"Earnings per share2 €",
+"texte":"33.88",
 "rang":2,
 "annees":[
 2025,
@@ -20632,6 +21543,20 @@
 2022,
 2021
 ]
+},
+"bpa":{
+"doc":"muv25",
+"page":2,
+"libelle":"Earnings per share2 €",
+"texte":"42.93",
+"rang":1,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
 }
 },
 "2025-12-31":{
@@ -20756,6 +21681,20 @@
 2022,
 2021
 ]
+},
+"bpa":{
+"doc":"muv25",
+"page":2,
+"libelle":"Earnings per share2 €",
+"texte":"47.15",
+"rang":0,
+"annees":[
+2025,
+2024,
+2023,
+2022,
+2021
+]
 }
 }
 },
@@ -20824,7 +21763,10 @@
 "fin":"2022-12-31",
 "cle":"actif_total"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "DTG.DE":{
 "nom":"Daimler Truck Holding AG",
@@ -21130,6 +22072,17 @@
 2023
 ],
 "unite":1000000
+},
+"bpa":{
+"doc":"dtg24",
+"page":205,
+"libelle":"Basic and diluted",
+"texte":"4.62",
+"rang":1,
+"annees":[
+2024,
+2023
+]
 }
 },
 "2024-12-31":{
@@ -21420,6 +22373,17 @@
 ],
 "deux_colonnes":true,
 "unite":1000000
+},
+"bpa":{
+"doc":"dtg25",
+"page":199,
+"libelle":"Basic and diluted",
+"texte":"3.64",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -21704,6 +22668,17 @@
 ],
 "deux_colonnes":true,
 "unite":1000000
+},
+"bpa":{
+"doc":"dtg25",
+"page":199,
+"libelle":"Basic and diluted",
+"texte":"2.56",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
@@ -22036,8 +23011,38 @@
 "unite":1000000,
 "fin":"2024-12-31",
 "cle":"actions"
+},
+{
+"doc":"dtg24",
+"page":205,
+"libelle":"Basic and diluted",
+"texte":"3.64",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"fin":"2024-12-31",
+"cle":"bpa"
 }
+],
+"perimetres":{
+"Mitsubishi Fuso":[
+2024,
+2025
 ]
+},
+"melanges":{
+"marge":{
+"2024":"résultat de Fuso compris dans le résultat part du groupe (141 en 2024, 178 en 2025), pas dans les ventes",
+"2025":"résultat de Fuso compris dans le résultat part du groupe (141 en 2024, 178 en 2025), pas dans les ventes"
+},
+"marge_fcf":{
+"2024":"flux d'exploitation total, Fuso comprise : 334 (2024), 162 (2025)",
+"2025":"flux d'exploitation total, Fuso comprise : 334 (2024), 162 (2025)"
+}
+},
+"bpa":{}
 },
 "DTE.DE":{
 "nom":"Deutsche Telekom AG",
@@ -22179,9 +23184,20 @@
 },
 "dividendes":{
 "doc":"dte25",
-"page":234,
-"libelle":"Dividend payments (including to other shareholders of subsidiaries)",
-"texte":"(4,027)",
+"page":232,
+"libelle":"Dividends",
+"texte":"(3,483)",
+"rang":0,
+"annees":[
+2023
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"dte25",
+"page":230,
+"libelle":"Earnings per share (basic and diluted) €",
+"texte":"3.57",
 "rang":2,
 "annees":[
 2025,
@@ -22457,9 +23473,20 @@
 },
 "dividendes":{
 "doc":"dte25",
-"page":234,
-"libelle":"Dividend payments (including to other shareholders of subsidiaries)",
-"texte":"(5,592)",
+"page":232,
+"libelle":"Dividends",
+"texte":"(3,817)",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"dte25",
+"page":230,
+"libelle":"Earnings per share (basic and diluted) €",
+"texte":"2.27",
 "rang":1,
 "annees":[
 2025,
@@ -22735,9 +23762,20 @@
 },
 "dividendes":{
 "doc":"dte25",
-"page":234,
-"libelle":"Dividend payments (including to other shareholders of subsidiaries)",
-"texte":"(6,438)",
+"page":233,
+"libelle":"Dividends",
+"texte":"(4,398)",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"dte25",
+"page":230,
+"libelle":"Earnings per share (basic and diluted) €",
+"texte":"1.97",
 "rang":0,
 "annees":[
 2025,
@@ -22747,7 +23785,14 @@
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{
+"marge":{
+"2023":"le résultat part du groupe de 2023 comprend 13 696 de l'activité abandonnée (tours GD), pas les ventes"
+}
+},
+"bpa":{}
 },
 "MTX.DE":{
 "nom":"MTU Aero Engines AG",
@@ -22761,9 +23806,7 @@
 "sha256":"52edb9448b6bfa5afc67c915f5504ae68e5c80cc5cffa42fe202cb10c6a1ea83"
 }
 },
-"vides":{
-"actions":"le nombre moyen d'actions n'est donné que dans une phrase, pas dans un tableau"
-},
+"vides":{},
 "retraites":{},
 "sauts":{},
 "exercices":{
@@ -23010,11 +24053,46 @@
 2024
 ]
 },
+"actions":{
+"doc":"mtx25",
+"page":279,
+"libelle":"weighted average number of outstanding shares was",
+"texte":"53,778,080",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"phrase":true
+},
+"actions_bis":{
+"doc":"mtx25",
+"page":279,
+"libelle":"Dilutive effects arose from",
+"texte":"1,321,265",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"phrase":true
+},
 "dividendes":{
 "doc":"mtx25",
-"page":249,
-"libelle":"Dividend paid to shareholders of MTU AG/ to non-controlling interests",
-"texte":"–117",
+"page":247,
+"libelle":"Dividend payment",
+"texte":"–108",
+"rang":0,
+"annees":[
+2024
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"mtx25",
+"page":243,
+"libelle":"Diluted (DEPS)",
+"texte":"11.53",
 "rang":1,
 "annees":[
 2025,
@@ -23265,11 +24343,46 @@
 2024
 ]
 },
+"actions":{
+"doc":"mtx25",
+"page":279,
+"libelle":"weighted average number of outstanding shares was",
+"texte":"53,785,595",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"phrase":true
+},
+"actions_bis":{
+"doc":"mtx25",
+"page":279,
+"libelle":"Dilutive effects arose from",
+"texte":"1,321,265",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"phrase":true
+},
 "dividendes":{
 "doc":"mtx25",
-"page":249,
-"libelle":"Dividend paid to shareholders of MTU AG/ to non-controlling interests",
-"texte":"–131",
+"page":247,
+"libelle":"Dividend payment",
+"texte":"–118",
+"rang":0,
+"annees":[
+2025
+],
+"fonds_propres":true
+},
+"bpa":{
+"doc":"mtx25",
+"page":243,
+"libelle":"Diluted (DEPS)",
+"texte":"18.49",
 "rang":0,
 "annees":[
 2025,
@@ -23278,7 +24391,10 @@
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "G1A.DE":{
 "nom":"GEA Group AG",
@@ -23556,6 +24672,18 @@
 ],
 "deux_colonnes":true,
 "unite":1000
+},
+"bpa":{
+"doc":"g1a25",
+"page":313,
+"libelle":"Basic and diluted earnings per share 7.9",
+"texte":"2.30",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 },
 "2025-12-31":{
@@ -23818,10 +24946,29 @@
 ],
 "deux_colonnes":true,
 "unite":1000
+},
+"bpa":{
+"doc":"g1a25",
+"page":313,
+"libelle":"Basic and diluted earnings per share 7.9",
+"texte":"2.54",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{
+"marge":{
+"2024":"le résultat net comprend -13 119 milliers d'une activité abandonnée, pas les ventes"
+}
+},
+"bpa":{}
 },
 "CON.DE":{
 "nom":"Continental AG",
@@ -23835,9 +24982,7 @@
 "sha256":"62072f217d8a7a77f744a16ec6db313ce1c611b67b291719d82bc42d74a81923"
 }
 },
-"vides":{
-"actions":"nombre moyen d'actions non relevé (pas dans un tableau)"
-},
+"vides":{},
 "retraites":{},
 "sauts":{
 "2025-12-31 net":"perte de 165 après un bénéfice de 1 168 : année de la scission des activités automobiles (activités abandonnées, IFRS 5)"
@@ -24102,6 +25247,30 @@
 "page":227,
 "libelle":"Dividends paid",
 "texte":"–440",
+"rang":1,
+"annees":[
+2025,
+2024
+]
+},
+"actions":{
+"doc":"con25",
+"page":313,
+"libelle":"Weighted average number of shares issued",
+"texte":"200",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true,
+"unite":1000000
+},
+"bpa":{
+"doc":"con25",
+"page":222,
+"libelle":"Consolidated diluted earnings per share",
+"texte":"5.84",
 "rang":1,
 "annees":[
 2025,
@@ -24373,10 +25542,47 @@
 2025,
 2024
 ]
+},
+"actions":{
+"doc":"con25",
+"page":313,
+"libelle":"Weighted average number of shares issued",
+"texte":"200",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true,
+"unite":1000000
+},
+"bpa":{
+"doc":"con25",
+"page":222,
+"libelle":"Consolidated diluted earnings per share",
+"texte":"–0.83",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{
+"Automotive":[
+2024,
+2025
+]
+},
+"melanges":{
+"marge":{
+"2024":"le résultat net comprend les activités abandonnées (-159 en 2024, 280 en 2025), pas les ventes",
+"2025":"le résultat net comprend les activités abandonnées (-159 en 2024, 280 en 2025), pas les ventes"
+}
+},
+"bpa":{}
 },
 "CFR.SW":{
 "nom":"Compagnie Financière Richemont SA",
@@ -24396,7 +25602,6 @@
 }
 },
 "vides":{
-"capitaux_propres":"le total « part du groupe » du bilan est écrit sans libellé ; seul le total avec les minoritaires est nommé",
 "actif_ct":"le total de l'actif courant est écrit sans libellé",
 "passif_ct":"le total du passif courant est écrit sans libellé"
 },
@@ -24685,14 +25890,38 @@
 "actions":{
 "doc":"cfr24",
 "page":121,
-"libelle":"Weighted average number of shares in issue (millions)",
-"texte":"569.0",
+"libelle":"Weighted average number of shares for diluted earnings per share (millions)",
+"texte":"576.7",
 "rang":1,
 "annees":[
 2024,
 2023
 ],
 "unite":1000000
+},
+"capitaux_propres":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Non-controlling interests",
+"texte":"18 959",
+"rang":1,
+"annees":[
+2024,
+2023
+],
+"avant":true,
+"espace":true
+},
+"bpa":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Diluted",
+"texte":"0.543",
+"rang":1,
+"annees":[
+2024,
+2023
+]
 }
 },
 "2024-03-31":{
@@ -24975,14 +26204,38 @@
 "actions":{
 "doc":"cfr24",
 "page":121,
-"libelle":"Weighted average number of shares in issue (millions)",
-"texte":"576.4",
+"libelle":"Weighted average number of shares for diluted earnings per share (millions)",
+"texte":"579.4",
 "rang":0,
 "annees":[
 2024,
 2023
 ],
 "unite":1000000
+},
+"capitaux_propres":{
+"doc":"cfr24",
+"page":86,
+"libelle":"Non-controlling interests",
+"texte":"20 521",
+"rang":0,
+"annees":[
+2024,
+2023
+],
+"avant":true,
+"espace":true
+},
+"bpa":{
+"doc":"cfr24",
+"page":87,
+"libelle":"Diluted",
+"texte":"4.077",
+"rang":0,
+"annees":[
+2024,
+2023
+]
 }
 },
 "2025-03-31":{
@@ -25264,15 +26517,39 @@
 },
 "actions":{
 "doc":"cfr26",
-"page":121,
-"libelle":"Weighted average number of shares in issue (millions)",
-"texte":"586.7",
+"page":122,
+"libelle":"Weighted average number of shares for diluted earnings per share (millions)",
+"texte":"588.9",
 "rang":1,
 "annees":[
 2026,
 2025
 ],
 "unite":1000000
+},
+"capitaux_propres":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Non-controlling interests",
+"texte":"22 099",
+"rang":1,
+"annees":[
+2026,
+2025
+],
+"avant":true,
+"espace":true
+},
+"bpa":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Diluted",
+"texte":"4.671",
+"rang":1,
+"annees":[
+2026,
+2025
+]
 }
 },
 "2026-03-31":{
@@ -25554,15 +26831,39 @@
 },
 "actions":{
 "doc":"cfr26",
-"page":121,
-"libelle":"Weighted average number of shares in issue (millions)",
-"texte":"587.9",
+"page":122,
+"libelle":"Weighted average number of shares for diluted earnings per share (millions)",
+"texte":"589.6",
 "rang":0,
 "annees":[
 2026,
 2025
 ],
 "unite":1000000
+},
+"capitaux_propres":{
+"doc":"cfr26",
+"page":84,
+"libelle":"Non-controlling interests",
+"texte":"24 076",
+"rang":0,
+"annees":[
+2026,
+2025
+],
+"avant":true,
+"espace":true
+},
+"bpa":{
+"doc":"cfr26",
+"page":85,
+"libelle":"Diluted",
+"texte":"5.909",
+"rang":0,
+"annees":[
+2026,
+2025
+]
 }
 }
 },
@@ -25873,7 +27174,28 @@
 "fin":"2026-03-31",
 "cle":"impot"
 }
+],
+"perimetres":{
+"YNAP":[
+2023,
+2024,
+2025,
+2026
 ]
+},
+"melanges":{
+"marge":{
+"2023":"le résultat comprend YNAP, abandonnée (-3 596, -1 455, -1 011), pas les ventes",
+"2024":"le résultat comprend YNAP, abandonnée (-3 596, -1 455, -1 011), pas les ventes",
+"2025":"le résultat comprend YNAP, abandonnée (-3 596, -1 455, -1 011), pas les ventes"
+},
+"marge_fcf":{
+"2023":"flux d'exploitation total, YNAP comprise : -227 (2023), -152 (2024), -326 (2025)",
+"2024":"flux d'exploitation total, YNAP comprise : -227 (2023), -152 (2024), -326 (2025)",
+"2025":"flux d'exploitation total, YNAP comprise : -227 (2023), -152 (2024), -326 (2025)"
+}
+},
+"bpa":{}
 },
 "SOON.SW":{
 "nom":"Sonova Holding AG",
@@ -25963,6 +27285,17 @@
 "page":11,
 "libelle":"Equity holders of the parent",
 "texte":"540.5",
+"rang":1,
+"annees":[
+2026,
+2025
+]
+},
+"dettes_totales":{
+"doc":"soon26",
+"page":13,
+"libelle":"Total liabilities",
+"texte":"3,239.6",
 "rang":1,
 "annees":[
 2026,
@@ -26148,14 +27481,25 @@
 "actions":{
 "doc":"soon26",
 "page":24,
-"libelle":"Weighted average number of outstanding shares",
-"texte":"59,599,343",
+"libelle":"Adjusted weighted average number of outstanding shares",
+"texte":"59,783,412",
 "rang":1,
 "annees":[
 2026,
 2025
 ],
 "unite":1
+},
+"bpa":{
+"doc":"soon26",
+"page":24,
+"libelle":"Diluted earnings per share (CHF)",
+"texte":"9.04",
+"rang":1,
+"annees":[
+2026,
+2025
+]
 }
 },
 "2026-03-31":{
@@ -26230,6 +27574,17 @@
 "page":11,
 "libelle":"Equity holders of the parent",
 "texte":"430.6",
+"rang":0,
+"annees":[
+2026,
+2025
+]
+},
+"dettes_totales":{
+"doc":"soon26",
+"page":13,
+"libelle":"Total liabilities",
+"texte":"2,992.9",
 "rang":0,
 "annees":[
 2026,
@@ -26415,14 +27770,25 @@
 "actions":{
 "doc":"soon26",
 "page":24,
-"libelle":"Weighted average number of outstanding shares",
-"texte":"59,573,473",
+"libelle":"Adjusted weighted average number of outstanding shares",
+"texte":"59,625,787",
 "rang":0,
 "annees":[
 2026,
 2025
 ],
 "unite":1
+},
+"bpa":{
+"doc":"soon26",
+"page":24,
+"libelle":"Diluted earnings per share (CHF)",
+"texte":"7.22",
+"rang":0,
+"annees":[
+2026,
+2025
+]
 }
 }
 },
@@ -26555,7 +27921,23 @@
 "fin":"2025-03-31",
 "cle":"actif_total"
 }
+],
+"perimetres":{
+"Consumer Hearing":[
+2025,
+2026
 ]
+},
+"melanges":{
+"marge":{
+"2025":"le résultat comprend l'activité abandonnée (Consumer Hearing : -17,9 puis -106,5), pas les ventes",
+"2026":"le résultat comprend l'activité abandonnée (Consumer Hearing : -17,9 puis -106,5), pas les ventes"
+},
+"marge_fcf":{
+"2026":"flux d'exploitation total, activité abandonnée comprise : -27,0"
+}
+},
+"bpa":{}
 },
 "SDZ.SW":{
 "nom":"Sandoz Group AG",
@@ -26846,8 +28228,8 @@
 "actions":{
 "doc":"sdz25",
 "page":24,
-"libelle":"per share",
-"texte":"430.2",
+"libelle":"number of shares in diluted earnings per share",
+"texte":"434.0",
 "rang":1,
 "annees":[
 2025,
@@ -26855,6 +28237,18 @@
 ],
 "deux_colonnes":true,
 "unite":1000000
+},
+"bpa":{
+"doc":"sdz25",
+"page":24,
+"libelle":"Diluted earnings per share (USD)",
+"texte":"0.00",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 },
 "2025-12-31":{
@@ -27125,8 +28519,8 @@
 "actions":{
 "doc":"sdz25",
 "page":24,
-"libelle":"per share",
-"texte":"432.0",
+"libelle":"number of shares in diluted earnings per share",
+"texte":"436.8",
 "rang":0,
 "annees":[
 2025,
@@ -27134,10 +28528,25 @@
 ],
 "deux_colonnes":true,
 "unite":1000000
+},
+"bpa":{
+"doc":"sdz25",
+"page":24,
+"libelle":"Diluted earnings per share (USD)",
+"texte":"2.09",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "DB1.DE":{
 "nom":"Deutsche Börse AG",
@@ -27406,11 +28815,11 @@
 ],
 "deux_colonnes":true
 },
-"goodwill":{
+"incorporels_et_ecart":{
 "doc":"db125",
 "page":163,
-"libelle":"Goodwill",
-"texte":"8,354",
+"libelle":"Intangible assets 10",
+"texte":"12,643",
 "rang":1,
 "annees":[
 2025,
@@ -27529,8 +28938,8 @@
 "actions":{
 "doc":"db125",
 "page":248,
-"libelle":"Weighted average number of ordinary shares outstanding",
-"texte":"183,819,548",
+"libelle":"diluted earnings per share",
+"texte":"184,226,044",
 "rang":1,
 "annees":[
 2025,
@@ -27538,6 +28947,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"db125",
+"page":248,
+"libelle":"Earnings per share (diluted) (€)",
+"texte":"10.58",
+"rang":1,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 },
 "2025-12-31":{
@@ -27601,11 +29022,11 @@
 ],
 "deux_colonnes":true
 },
-"goodwill":{
+"incorporels_et_ecart":{
 "doc":"db125",
 "page":163,
-"libelle":"Goodwill",
-"texte":"8,137",
+"libelle":"Intangible assets 10",
+"texte":"12,312",
 "rang":0,
 "annees":[
 2025,
@@ -27724,8 +29145,8 @@
 "actions":{
 "doc":"db125",
 "page":248,
-"libelle":"Weighted average number of ordinary shares outstanding",
-"texte":"183,120,235",
+"libelle":"diluted earnings per share",
+"texte":"183,451,120",
 "rang":0,
 "annees":[
 2025,
@@ -27733,6 +29154,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"db125",
+"page":248,
+"libelle":"Earnings per share (diluted) (€)",
+"texte":"10.87",
+"rang":0,
+"annees":[
+2025,
+2024
+],
+"deux_colonnes":true
 }
 }
 },
@@ -27873,7 +29306,10 @@
 "fin":"2025-12-31",
 "cle":"capitaux_totaux"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "FME.DE":{
 "nom":"Fresenius Medical Care AG",
@@ -28280,6 +29716,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"fme25",
+"page":242,
+"libelle":"DILUTED EARNINGS PER SHARE",
+"texte":"1.70",
+"rang":2,
+"annees":[
+2025,
+2024,
+2023
+]
 }
 },
 "2024-12-31":{
@@ -28646,6 +30094,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"fme25",
+"page":242,
+"libelle":"DILUTED EARNINGS PER SHARE",
+"texte":"1.83",
+"rang":1,
+"annees":[
+2025,
+2024,
+2023
+]
 }
 },
 "2025-12-31":{
@@ -29012,6 +30472,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"fme25",
+"page":242,
+"libelle":"DILUTED EARNINGS PER SHARE",
+"texte":"3.36",
+"rang":0,
+"annees":[
+2025,
+2024,
+2023
+]
 }
 }
 },
@@ -29237,7 +30709,13 @@
 "fin":"2023-12-31",
 "cle":"flux_exploitation"
 }
-]
+],
+"perimetres":{},
+"melanges":{},
+"bpa":{
+"2021-12-31":"bénéfice dilué par action non publié dans les rapports lus",
+"2022-12-31":"bénéfice dilué par action non publié dans les rapports lus"
+}
 },
 "PUM.DE":{
 "nom":"PUMA SE",
@@ -29338,8 +30816,8 @@
 "actions":{
 "doc":"pum25",
 "page":233,
-"libelle":"Weighted average number of outstanding shares (million shares) 23",
-"texte":"149.32",
+"libelle":"Weighted average number of outstanding shares, diluted (million shares) 23",
+"texte":"149.38",
 "rang":1,
 "annees":[
 2025,
@@ -29479,6 +30957,17 @@
 2024
 ]
 },
+"invest_corporels":{
+"doc":"pum25",
+"page":235,
+"libelle":"Purchase of fixed assets 9, 11",
+"texte":"-263.0",
+"rang":1,
+"annees":[
+2025,
+2024
+]
+},
 "amortissements":{
 "doc":"pum25",
 "page":235,
@@ -29506,6 +30995,17 @@
 "page":236,
 "libelle":"Dividend distribution to shareholders of PUMA SE 17",
 "texte":"-122.8",
+"rang":1,
+"annees":[
+2025,
+2024
+]
+},
+"bpa":{
+"doc":"pum25",
+"page":233,
+"libelle":"Earnings per share (€) - diluted",
+"texte":"1.89",
 "rang":1,
 "annees":[
 2025,
@@ -29594,8 +31094,8 @@
 "actions":{
 "doc":"pum25",
 "page":233,
-"libelle":"Weighted average number of outstanding shares (million shares) 23",
-"texte":"147.41",
+"libelle":"Weighted average number of outstanding shares, diluted (million shares) 23",
+"texte":"147.53",
 "rang":0,
 "annees":[
 2025,
@@ -29735,6 +31235,17 @@
 2024
 ]
 },
+"invest_corporels":{
+"doc":"pum25",
+"page":235,
+"libelle":"Purchase of fixed assets 9, 11",
+"texte":"-206.3",
+"rang":0,
+"annees":[
+2025,
+2024
+]
+},
 "amortissements":{
 "doc":"pum25",
 "page":235,
@@ -29767,10 +31278,34 @@
 2025,
 2024
 ]
+},
+"bpa":{
+"doc":"pum25",
+"page":233,
+"libelle":"Earnings per share (€) - diluted",
+"texte":"-4.38",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{
+"PUMA United":[
+2024,
+2025
+]
+},
+"melanges":{
+"marge_fcf":{
+"2024":"flux d'exploitation total, PUMA United comprise : 80,3 (2024), -11,9 (2025)",
+"2025":"flux d'exploitation total, PUMA United comprise : 80,3 (2024), -11,9 (2025)"
+}
+},
+"bpa":{}
 },
 "ADEN.SW":{
 "nom":"Adecco Group AG",
@@ -29869,8 +31404,8 @@
 "actions":{
 "doc":"aden25",
 "page":120,
-"libelle":"Basic weighted-average shares 20",
-"texte":"167,707,420",
+"libelle":"Diluted weighted-average shares 20",
+"texte":"168,337,869",
 "rang":1,
 "annees":[
 2025,
@@ -30092,6 +31627,17 @@
 2025,
 2024
 ]
+},
+"bpa":{
+"doc":"aden25",
+"page":120,
+"libelle":"Diluted earnings per share",
+"texte":"1.80",
+"rang":1,
+"annees":[
+2025,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -30175,8 +31721,8 @@
 "actions":{
 "doc":"aden25",
 "page":120,
-"libelle":"Basic weighted-average shares 20",
-"texte":"167,896,691",
+"libelle":"Diluted weighted-average shares 20",
+"texte":"168,562,291",
 "rang":0,
 "annees":[
 2025,
@@ -30398,10 +31944,24 @@
 2025,
 2024
 ]
+},
+"bpa":{
+"doc":"aden25",
+"page":120,
+"libelle":"Diluted earnings per share",
+"texte":"1.75",
+"rang":0,
+"annees":[
+2025,
+2024
+]
 }
 }
 },
-"controles":[]
+"controles":[],
+"perimetres":{},
+"melanges":{},
+"bpa":{}
 },
 "FRE.DE":{
 "nom":"Fresenius SE & Co. KGaA",
@@ -30828,6 +32388,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"fre25",
+"page":329,
+"libelle":"Earnings per share in € (basic and diluted)",
+"texte":"0.84",
+"rang":1,
+"annees":[
+2025,
+2024,
+2024
+]
 }
 },
 "2025-12-31":{
@@ -31133,14 +32705,14 @@
 },
 "dividendes":{
 "doc":"fre25",
-"page":333,
+"page":335,
 "libelle":"Dividends paid",
-"texte":"-684",
+"texte":"-563",
 "rang":0,
 "annees":[
 2025
 ],
-"deux_colonnes":true
+"fonds_propres":true
 },
 "actions":{
 "doc":"fre25",
@@ -31154,6 +32726,18 @@
 ],
 "deux_colonnes":true,
 "unite":1
+},
+"bpa":{
+"doc":"fre25",
+"page":329,
+"libelle":"Earnings per share in € (basic and diluted)",
+"texte":"2.24",
+"rang":0,
+"annees":[
+2025,
+2024,
+2024
+]
 }
 }
 },
@@ -31226,7 +32810,24 @@
 "fin":"2024-12-31",
 "cle":"capitaux_totaux"
 }
+],
+"perimetres":{
+"Vamed":[
+2024,
+2025
 ]
+},
+"melanges":{
+"marge":{
+"2024":"le résultat part du groupe comprend l'activité abandonnée (-657 en 2024, -272 en 2025), pas les ventes",
+"2025":"le résultat part du groupe comprend l'activité abandonnée (-657 en 2024, -272 en 2025), pas les ventes"
+},
+"marge_fcf":{
+"2024":"flux d'exploitation total, activités abandonnées comprises : -27 (2024), -32 (2025)",
+"2025":"flux d'exploitation total, activités abandonnées comprises : -27 (2024), -32 (2025)"
+}
+},
+"bpa":{}
 }
 }
 }

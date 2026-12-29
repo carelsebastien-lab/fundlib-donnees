@@ -62,11 +62,12 @@ def exercices(societe):
             continue
         avant_fin = f"{int(fin[:4]) - 1}{fin[4:]}"
         avant = dict(cases.get(avant_fin, {}))
-        for cle in ('ca', 'actions', 'actions_ord', 'actions_pref'):
+        for cle in ('ca', 'actions', 'actions_bis', 'actions_ord', 'actions_pref'):
             if cle in cases[fin]:
                 doc = cases[fin][cle]['doc']
                 meme = avant.get(cle) if avant.get(cle, {}).get('doc') == doc else autres.get((avant_fin, cle, doc))
-                if meme:
+                # la dilution ne compare que deux nombres de même nature (même ligne : dilué avec dilué)
+                if meme and (cle == 'ca' or meme['libelle'] == cases[fin][cle]['libelle']):
                     avant[cle] = meme
                 else:
                     avant.pop(cle, None)
@@ -74,10 +75,41 @@ def exercices(societe):
     return res
 
 
+def perimetre(societe, an):
+    """Les activités que le chiffre d'affaires de cet exercice exclut (lignes « perimetre » de la liste)."""
+    return frozenset(a for a, annees in societe.get('perimetres', {}).items() if an in annees)
+
+
+def ecarter_les_melanges(societe, colonnes, lignes_publiees):
+    """Vide ce qui mêlerait deux périmètres : une croissance entre deux exercices dont l'un exclut une activité que l'autre comprend, une marge
+    dont le résultat ou le flux comprend une activité absente des ventes, et le score de Piotroski (il compare résultats et bilans de trois
+    exercices) dès que le périmètre diffère, ou quand une activité sortie des ventes est encore dans le résultat de l'année ou de la précédente."""
+    rang = {c: i for i, c in enumerate(colonnes)}
+    lus = {europe.annee(fin) for fin in societe['exercices']}
+    melees = {int(a) for a in societe.get('melanges', {}).get('marge', {})}
+    for ligne in lignes_publiees:
+        an = europe.annee(ligne[0])
+        def vider(*noms):
+            for c in noms:
+                if c in rang:
+                    ligne[rang[c]] = None
+        def differe(n):
+            return perimetre(societe, an) != perimetre(societe, an - n)
+        for c, n in (('croissance', 1), ('ca_5', 5), ('ca_10', 10), ('fcf_5', 5), ('fcf_10', 10)):
+            if differe(n):
+                vider(c)
+        if differe(1) or (an - 2 in lus and differe(2)) or (perimetre(societe, an) and melees & {an, an - 1}):
+            vider(*[c for c in colonnes if c.startswith('piotroski')])
+        for colonne, annees in societe.get('melanges', {}).items():
+            if ligne[0][:4] in annees:
+                vider(colonne)
+    return lignes_publiees
+
+
 def lignes(societe, colonnes):
     """(les six derniers exercices en colonnes publiées, les plus anciens [{fin, ca_m, net_m, devise}])."""
     lus = exercices(societe)
-    toutes = ecarter(colonnes, europe.lignes_societe(lus))
+    toutes = ecarter_les_melanges(societe, colonnes, ecarter(colonnes, europe.lignes_societe(lus)))
     par_fin = dict(lus)
     i = {c: colonnes.index(c) for c in ('dette', 'incorporels_m')}
     for ligne in toutes:

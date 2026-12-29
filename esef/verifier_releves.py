@@ -6,6 +6,8 @@
 3. Cohérences : marge, sauts, bilan possible.
 4. « tirage » : 30 chiffres au hasard avec leur page rendue en image, à relire à l'œil.
 
+5. Le résultat net ÷ les actions relevées retrouve le bénéfice dilué par action publié, à 0,5 % près, ou la raison est écrite.
+
     python3 esef/verifier_releves.py [dossier_des_documents]            (défaut : ../pluri-cache)
     python3 esef/verifier_releves.py tirage [dossier] [graine]
 """
@@ -78,15 +80,63 @@ def entetes_de(lignes, i, annees):
     return res
 
 
+CLOTURE = re.compile(r'(?:Dec\.?|December) 31,? (20\d\d)|31 Dec(?:ember|\.)? (20\d\d)')
+
+
+def ligne_de_fonds_propres(texte_page, libelle, o=1):
+    """Une ligne du tableau de variation des capitaux propres, qui finit par « part de la société mère, minoritaires, total » : (le montant
+    de la société mère tel qu'écrit, l'année du premier solde de clôture qui suit) ; None si la ligne manque ou si les trois derniers
+    nombres ne s'additionnent pas (à l'arrondi près)."""
+    lignes = texte_page.split('\n')
+    motif = re.compile(r'\s*' + r'\s+'.join(map(re.escape, libelle.split())) + r'(?![A-Za-z])')
+    vues = [i for i, x in enumerate(lignes) if motif.match(x)]
+    if len(vues) < o:
+        return None
+    i = vues[o - 1]
+    nombres = [n.group().strip() for n in NOMBRE.finditer(lignes[i][motif.match(lignes[i]).end():])]
+    if len(nombres) < 3:
+        return None
+    part, autres, total = (abs(valeur(x) or 0) for x in nombres[-3:])
+    if not part or abs(part + autres - total) > 1:
+        return None
+    for suite in lignes[i + 1:]:
+        if (m := CLOTURE.search(suite)) and len(NOMBRE.findall(suite)) >= 5:
+            return nombres[-3], int(m.group(1) or m.group(2))
+    return None
+
+
+def phrase(texte_page, libelle):
+    """Un nombre donné dans une phrase : « <libellé> N … (previous year: M » ; [N, M] tels qu'écrits, ou None."""
+    motif = r'\s+'.join(map(re.escape, libelle.split())) + r'\s+(\d{1,3}(?:,\d{3})+)[^()]{0,40}\(previous\s+year:\s+(\d{1,3}(?:,\d{3})+)'
+    m = re.search(motif, texte_page)
+    return None if m is None else [m.group(1), m.group(2)]
+
+
+def ligne_avant(lignes, i):
+    """Le rang de la dernière ligne non vide avant la ligne i."""
+    return next((j for j in range(i - 1, -1, -1) if lignes[j].strip()), None)
+
+
 def colonne_texte(texte_page, c, annees):
     """True si le nombre c['texte'] est sur la ligne du libellé, sous l'année de rang c['rang'] parmi `annees` (colonnes de l'en-tête)."""
+    if c.get('fonds_propres'):
+        return any(ligne_de_fonds_propres(texte_page, c['libelle'], o) == (c['texte'], annees[0]) for o in range(1, 10))
+    if c.get('phrase'):
+        trouves = phrase(texte_page, c['libelle'])
+        return trouves is not None and trouves[c['rang']] == c['texte']
     lignes = texte_page.split('\n')
     motif = re.compile(r'\s+'.join(map(re.escape, c['libelle'].split())))
     for i, ligne in enumerate(lignes):
         m = motif.search(ligne)
         if not m:
             continue
-        nombres = [n for n in (NOMBRE_ESPACE if c.get('espace') else NOMBRE).finditer(ligne, m.end()) if n.group().strip() == c['texte']]
+        debut = m.end()
+        if c.get('avant'):  # un total sans libellé : la ligne qui précède celle du libellé
+            i = ligne_avant(lignes, i)
+            if i is None:
+                continue
+            ligne, debut = lignes[i], 0
+        nombres = [n for n in (NOMBRE_ESPACE if c.get('espace') else NOMBRE).finditer(ligne, debut) if n.group().strip() == c['texte']]
         if not nombres:
             continue
         if c.get('groupe'):  # comptes par division : la dernière colonne est « Group », l'année est dans le titre
@@ -209,6 +259,49 @@ def preuve_3(societe):
     return alertes
 
 
+def nombre_d_actions(cases):
+    """Le nombre d'actions retenu pour un exercice, en millions (actions ordinaires et de préférence, ou nombre et complément) ; None sinon."""
+    def v(k):
+        return valeur(cases[k]['texte']) * cases[k].get('unite', 1) / 1e6 if k in cases else None
+    if 'actions_ord' in cases or 'actions_pref' in cases:
+        a, b = v('actions_ord'), v('actions_pref')
+    elif 'actions_bis' in cases:
+        a, b = v('actions'), v('actions_bis')
+    else:
+        a, b = v('actions'), 0
+    return None if a is None or b is None else a + b
+
+
+def demi_unite(texte):
+    """La moitié du dernier chiffre écrit : ce que l'arrondi de publication peut cacher."""
+    decimales = re.search(r'\.(\d+)', texte)
+    return 0.5 * 10 ** -len(decimales.group(1)) if decimales else 0.5
+
+
+def preuve_5(societe):
+    """(retrouvés, expliqués [(fin, raison)], fautes [(fin, texte)]) : quand un bénéfice net dilué par action est relevé (clé « bpa »),
+    résultat net part du groupe ÷ actions relevées doit le retrouver à 0,5 % près (plus l'arrondi d'écriture des deux nombres), sinon la
+    raison est dans la liste (« bpa fin|raison »). Un exercice qui a un résultat et des actions sans « bpa » doit dire pourquoi aussi."""
+    bons, expliques, fautes = 0, [], []
+    for fin, cases in sorted(societe['exercices'].items()):
+        actions = nombre_d_actions(cases)
+        if actions is None or 'net' not in cases:
+            continue
+        raison = societe.get('bpa', {}).get(fin)
+        if 'bpa' not in cases:
+            (expliques if raison else fautes).append((fin, raison or 'bénéfice dilué par action non relevé'))
+            continue
+        echelle = 1000 if cases['net'].get('milliers') else 1
+        net, publie = valeur(cases['net']['texte']) / echelle, valeur(cases['bpa']['texte'])
+        calcule = net / actions
+        marge = 0.005 * abs(publie) + demi_unite(cases['bpa']['texte']) + demi_unite(cases['net']['texte']) / echelle / actions
+        if abs(calcule - publie) <= marge:
+            bons += 1
+        else:
+            (expliques if raison else fautes).append((fin, f"{raison or 'écart non expliqué'} (calculé {calcule:.3f}, publié {publie:g})"))
+    return bons, expliques, fautes
+
+
 def lire(cache):
     with open(RELEVES, encoding='utf-8') as f:
         return json.load(f)['societes']
@@ -232,10 +325,13 @@ def main(argv):
         return tirage(lire(cache), cache, *(int(x) for x in argv[2:3]))
     cache = argv[0] if argv else CACHE
     total, faux, concord, mauvais = 0, 0, 0, 0
+    bpa_bons, bpa_expliques, bpa_fautes = 0, 0, 0
     for s, x in sorted(lire(cache).items()):
         n, fautes = preuve_1(x, cache)
         c, ecarts, retraites = preuve_2(x)
         alertes = preuve_3(x)
+        bons, expliques, manques = preuve_5(x)
+        bpa_bons, bpa_expliques, bpa_fautes = bpa_bons + bons, bpa_expliques + len(expliques), bpa_fautes + len(manques)
         total, faux, concord, mauvais = total + n, faux + len(fautes), concord + c, mauvais + len(ecarts)
         print(f'{s} : {n - len(fautes)}/{n} retrouvés ; {c} relectures concordantes, {len(ecarts)} écarts, {len(retraites)} retraitements ; {len(alertes)} alertes')
         for f in fautes:
@@ -246,8 +342,13 @@ def main(argv):
             print('   retraité', *e)
         for a in alertes:
             print('   alerte', *a)
+        for a in expliques:
+            print('   bpa expliqué', *a)
+        for a in manques:
+            print('   BPA', *a)
     print(f'total : {total - faux}/{total} retrouvés, {concord} relectures concordantes, {mauvais} écarts')
-    return 1 if faux or mauvais else 0
+    print(f'preuve 5 : {bpa_bons} bénéfices dilués par action retrouvés à 0,5 % près, {bpa_expliques} écarts ou absences expliqués, {bpa_fautes} sans explication')
+    return 1 if faux or mauvais or bpa_fautes else 0
 
 
 if __name__ == '__main__':
