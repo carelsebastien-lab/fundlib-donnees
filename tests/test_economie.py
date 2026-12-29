@@ -286,6 +286,17 @@ def test_preparer_et_details():
     assert x['depenses']['parts'] == ADMIN and c.details('US', x, brut['fonctions']) is None
 
 
+def test_la_dette_de_l_ocde_la_ou_eurostat_n_en_a_pas():
+    vide = lambda monnaie, dette=None: {'monnaie': monnaie, 'dette': dette or {}}
+    europe = {'CH': vide('CHF'), 'NO': vide('NOK', {2024: 1}), 'IS': vide('ISK'), 'DK': vide('DKK')}
+    ailleurs = {'CH': vide('CHF', {2024: 5}), 'NO': vide('NOK', {2024: 9}), 'IS': vide('EUR', {2024: 7}), 'DK': vide('DKK', {2024: 3})}
+    c.completer_la_dette(europe, ailleurs)
+    assert europe['CH'] == {'monnaie': 'CHF', 'dette': {2024: 5}, 'dette_de': 'ocde'}
+    assert europe['NO']['dette'] == {2024: 1} and europe['IS']['dette'] == {} and europe['DK']['dette'] == {}      # monnaie différente : rien
+    brut = {**un_pays(), 'dette': {2024: 1000}, 'dette_de': 'ocde'}
+    assert c.preparer(brut, 'eurostat', journal(), 'CH')['detteSource'] == 'ocde'
+
+
 def test_la_lecture_des_prix():
     openpyxl = pytest.importorskip('openpyxl')
     classeur = openpyxl.Workbook()
@@ -352,6 +363,12 @@ def test_budgets_publie():
         for t in p['totaux'].values():
             if 'habitants' in t:
                 assert 2e5 < t['habitants'] < 5e8, code
+
+
+def test_la_dette_publiee_de_la_suisse_de_la_norvege_et_de_l_islande():
+    pays = lire('budgets.json')['pays']
+    for code in ('CH', 'IS', 'NO'):
+        assert pays[code]['detteSource'] == 'ocde' and 'dette' in pays[code]['totaux']['2023'], code
 
 
 def test_la_france_2024():

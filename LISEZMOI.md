@@ -228,8 +228,9 @@ avait pour un pays, ou si une série de prix raccourcit. À la main, après lect
     en capital), `autres` (le total moins ce qui précède : ventes, revenus de la propriété, transferts).
   - `totaux` : dépenses, recettes, habitants, PIB, dette au 31 décembre. `totaux.depenses` vient des comptes ; la somme des parts, lues par fonction, peut s'en écarter
     de 1,5 % au plus. La dette est la dette publique observée au sens de Maastricht (Eurostat `gov_10dd_edpt1` ; pour l'OCDE, statistiques de la dette du secteur
-    public, `DF_PSD_D1D4`, mesure `GD`, quatrième trimestre). Elle manque quand la source ne la publie pas (Suisse, Norvège, Islande, Israël, Chili, Colombie,
-    Costa Rica) : aucune estimation ne la remplace.
+    public, `DF_PSD_D1D4`, mesure `GD`, quatrième trimestre). La Suisse, la Norvège et l'Islande ne sont pas dans la dette d'Eurostat : la leur vient de
+    ce même jeu de l'OCDE, même mesure (clé `detteSource` du pays). Elle manque quand la source ne la publie pas (Israël, Chili, Colombie, Costa Rica) : aucune
+    estimation ne la remplace.
   - `change` : combien d'unités de chaque monnaie autre que l'euro pour un euro, moyenne de l'année (Eurostat, `ert_bil_eur_a`) ; une année absente reste absente (shekel avant 2000, won avant 1998 : pas de cours, donc pas de comparaison).
     Les pays de la zone euro d'aujourd'hui sont en euros pour toutes les années : c'est la série en monnaie nationale d'Eurostat (`MIO_NAC`), qui convertit tout le
     passé au taux fixé à l'entrée dans l'euro, et qui ne saute donc pas à cette date (Croatie 2023, Bulgarie 2026…). Ces euros-là ne sont pas ceux de l'époque : pour

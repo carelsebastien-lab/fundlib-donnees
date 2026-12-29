@@ -31,11 +31,12 @@ MONNAIES = {'BG': 'BGN', 'CH': 'CHF', 'CZ': 'CZK', 'DK': 'DKK', 'HU': 'HUF', 'IS
 ISO = dict(x.split(':') for x in ('AUS:AU AUT:AT BEL:BE BGR:BG CAN:CA CHE:CH CHL:CL COL:CO CRI:CR CZE:CZ DEU:DE DNK:DK ESP:ES EST:EE FIN:FI FRA:FR '
                                   'GBR:GB GRC:GR HRV:HR HUN:HU IRL:IE ISL:IS ISR:IL ITA:IT JPN:JP KOR:KR LTU:LT LUX:LU LVA:LV MEX:MX NLD:NL NOR:NO '
                                   'NZL:NZ POL:PL PRT:PT ROU:RO SVK:SK SVN:SI SWE:SE TUR:TR USA:US CYP:CY MLT:MT').split())
+SANS_DETTE_EUROSTAT = ['CH', 'IS', 'NO']     # leur dette vient de l'OCDE, même mesure (Maastricht, observée)
 TEMOINS = ['FR', 'DE', 'IT', 'ES', 'NL']          # la contre-épreuve : les mêmes pays lus chez Eurostat et à l'OCDE
 MATIERES = {'BRENT': 'Crude oil, Brent', 'GAZ': 'Natural gas, Europe', 'OR': 'Gold', 'ARGENT': 'Silver', 'CUIVRE': 'Copper', 'BLE': 'Wheat, US HRW',
             'CAFE': 'Coffee, Arabica'}
-NOMS_SOURCES = {'eurostat': {'nom': 'Eurostat', 'detail': 'Dépenses des administrations publiques par fonction'},
-                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux et dette du secteur public, administrations publiques (CC BY 4.0)'}}
+NOMS_SOURCES = {'eurostat': {'nom': 'Eurostat', 'detail': 'Dépenses des administrations publiques par fonction, comptes et dette'},
+                'ocde': {'nom': 'OCDE', 'detail': 'Comptes nationaux et dette du secteur public, administrations publiques (CC BY 4.0) ; dette de la Suisse, de l’Islande et de la Norvège'}}
 
 
 def pays_vide():
@@ -240,6 +241,8 @@ def preparer(brut, source, journal, code):
                 t[k] = regles.montant(brut[k][a])
         totaux[str(a)] = t
     res['totaux'] = totaux
+    if brut.get('dette_de') and any('dette' in t for t in totaux.values()):
+        res['detteSource'] = brut['dette_de']
     return res
 
 
@@ -258,6 +261,14 @@ def details(code, entree, fonctions):
         if codes and annees:
             res[p] = {'parts': codes, 'annees': annees}
     return {'version': 1, 'pays': code, 'details': res} if res else None
+
+
+def completer_la_dette(europe, ailleurs):
+    """La Suisse, l'Islande et la Norvège ne sont pas dans la dette d'Eurostat : celle de l'OCDE, dans la même monnaie, ou rien."""
+    for c in SANS_DETTE_EUROSTAT:
+        e, o = europe.get(c), ailleurs.get(c)
+        if e and o and not e['dette'] and o['dette'] and e['monnaie'] == o['monnaie']:
+            e['dette'], e['dette_de'] = o['dette'], 'ocde'
 
 
 def contre_epreuve(europe, budgets, ocde_brut):
@@ -286,6 +297,7 @@ def construire(aujourdhui, journal):
     """(budgets, {code: détails})."""
     europe, publie_eu = lire_eurostat(aujourdhui.year)
     ailleurs, publie_oc = lire_ocde(aujourdhui.year)
+    completer_la_dette(europe, ailleurs)
     budgets = {'version': 1, 'preparLe': aujourdhui.isoformat(),
                'sources': {'eurostat': {**NOMS_SOURCES['eurostat'], 'publieLe': publie_eu},
                            'ocde': {**NOMS_SOURCES['ocde'], **({'publieLe': publie_oc} if publie_oc else {})}},
