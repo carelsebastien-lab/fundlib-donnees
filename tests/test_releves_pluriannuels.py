@@ -83,3 +83,25 @@ def test_les_anciens_vont_a_l_historique():
     with open(pluri.ANCIENS, encoding='utf-8') as f:
         nouveaux = json.load(f)['societes']
     assert set(nouveaux) <= set(vieux)
+
+
+def test_milliers_et_millions_le_meme_montant():
+    k = {'texte': '1,827,036', 'milliers': True}
+    assert v.memes('exploitation', k, {'texte': '1,827'}) and v.memes('exploitation', {'texte': '1,827'}, k)
+    assert not v.memes('exploitation', k, {'texte': '1,826'})
+    assert not v.memes('exploitation', k, {'texte': '1,827,000', 'milliers': True})
+
+
+def test_alertes_en_millions():
+    x = {'exercices': {'2025-12-31': {'ca': {'texte': '19,628'}, 'net': {'texte': '978,367', 'milliers': True}}}}
+    assert not v.preuve_3(x)
+
+
+def test_entetes_reecrits(tmp_path):
+    """« Prev. year », exercice « 2025/26 » et séparateurs perdus par la police : réécrits sur la même largeur."""
+    pdf = tmp_path / 'a.pdf'
+    pdf.write_bytes(b'')
+    (tmp_path / 'a.pdf.layout').write_text('Notes   2025  Prev. year\nNotes  2025/26  2024/25\nSales  60\ufffd412  47\ufffd15\n', encoding='utf-8')
+    a, b, c = v.pages(str(pdf))[0].split('\n')[:3]
+    assert a.split()[1:] == ['2025', '2024'] and b.split()[1:] == ['2026', '2025']
+    assert c.split() == ['Sales', '60,412', '47.15']
