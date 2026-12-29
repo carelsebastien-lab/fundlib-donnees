@@ -58,6 +58,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   suivante, faute de ligne tirée de leur propre rapport (premier rapport publié, année sautée). Ce sont les chiffres tels que redonnés un an plus tard,
   retraités le cas échéant (une activité vendue depuis en est sortie) : sur la même base que l'année suivante, pas toujours ceux publiés à l'époque.
   La clé est absente quand il n'y en a pas.
+- Cases complétées sur preuve (29/12/2026) : le résultat d'exploitation non publié vaut ventes - charges quand le même compte de résultat le prouve
+  (ventes - charges + résultat hors exploitation = résultat avant impôt), jamais si une autre année de la société le dément ; les capitaux propres des
+  sociétés de personnes sont la part des associés quand elle boucle le bilan. Aucun chiffre déjà lu n'est remplacé.
+- `raisons-us.json` : pour chaque société américaine, pourquoi chaque case vide du dernier exercice l'est (`edgar/raisons.py`).
+
 - `comptes-europe.json` : sociétés européennes de la base de l'appli (`esef/societes-europe.csv`), derniers
   exercices annuels publiés au format ESEF (IFRS), recueillis par filings.xbrl.org (XBRL International) ; mêmes
   colonnes. Pays présents : France, Pays-Bas, Belgique, Italie, Espagne, Portugal, pays nordiques, Autriche,

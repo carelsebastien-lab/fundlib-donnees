@@ -52,14 +52,14 @@ jobs:
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"
           # les fichiers tout juste préparés remplacent ceux du dépôt, même si une autre préparation a publié entre-temps
-          mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv /tmp/sortie/
+          mkdir -p /tmp/sortie && cp comptes-us.json societes-us.json fiches-us.json manques-us.json raisons-us.json codes-google-us.tsv /tmp/sortie/
           for essai in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main
             cp /tmp/sortie/*.json /tmp/sortie/*.tsv .
             # l'historique : les paquets portent aussi les sociétés européennes, donc rangés sur la dernière version du dépôt.
             # S'il se vidait, les paquets publiés restent ; les comptes, eux, sont publiés
             python3 historique/decouper.py us || echo "::warning::l'historique américain n'a pas été rangé"
-            git add comptes-us.json societes-us.json fiches-us.json manques-us.json codes-google-us.tsv historique-paquets
+            git add comptes-us.json societes-us.json fiches-us.json manques-us.json raisons-us.json codes-google-us.tsv historique-paquets
             git diff --cached --quiet && exit 0
             git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
             git push origin HEAD:main && exit 0

@@ -153,9 +153,13 @@ GROUPES_BILAN = [
 ]
 TOTAUX_BILAN = {'actif_ct', 'passif_ct', 'capitaux_propres', 'capitaux_totaux', 'actif_total', 'dettes_totales', 'passif_total'}
 
+# Les sociétés de personnes n'ont pas de « StockholdersEquity » : la part des associés, avec ou sans les minoritaires.
+ASSOCIES = [('PartnersCapital', 'PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest'), ('MembersEquity', None)]
+
 _TOUTES_VENTES = set(VENTES) | set(VENTES_D_UN_METIER)
 _ETIQUETTES_DUREE = _TOUTES_VENTES | {e for l in DUREE.values() for e in l}
 _ETIQUETTES_INSTANT = {e for l in INSTANT.values() for e in l}
+_ETIQUETTES_INSTANT |= {e for c in ASSOCIES for e in c if e}
 # une étiquette de vente que le robot ne connaît pas peut encore servir de second témoin à un total du compte de résultat ; ni un coût, ni
 # une activité vendue, ni un flux de trésorerie, même quand leur nom contient « Revenue »
 _AUTRE_VENTE = re.compile(r'^(?!.*(Cost|ProForma|Deferred|DisposalGroup|Discontinued|IncreaseDecrease|Payments|Proceeds|Expense))(.*(Revenue|Sales|Taxes$)|.*Income$)')
@@ -786,7 +790,7 @@ def lire_exercices(raps, *anciens, dire=None):
     choix = []  # par rapport, du plus récent au plus ancien : {fin: (ventes, étiquette, preuve)}
     for r in recents:
         choix.append({f: ventes(p, usages) for f in fins if (p := _periode(r, f))})
-    res = []
+    res, lus = [], []
     for k, fin in enumerate(fins):
         avec = [(i, c[fin]) for i, c in enumerate(choix) if c.get(fin)]
         base = next((i for i, x in avec if x[2] >= 2), avec[0][0] if avec else None)
@@ -834,7 +838,77 @@ def lire_exercices(raps, *anciens, dire=None):
                     ex['actions_avant'] = x[0] / y[0] * v['actions']
         if 'net' in v or 'ca' in v:
             res.append(ex)
+            lus.append((ex, [p for i in ordre if (p := _periode(recents[i], fin))]))
+            completer(ex, recents, fin)
+    completer_exploitation(lus)
     return res
+
+
+# --- Compléter les cases vides, sur preuve --------------------------------------------------------------------------------
+# Rien ici ne remplace un montant déjà lu : seules des grandeurs absentes sont ajoutées, avec la preuve dans le nom de leur étiquette.
+
+def _poser(ex, grandeur, valeur, etiquette):
+    ex['v'][grandeur], ex['etiquettes'][grandeur] = valeur, etiquette
+
+
+def exploitation_recomposee(ca, postes):
+    """Ventes - charges, quand le même compte de résultat prouve que ces charges sont celles de l'exploitation : ventes - charges + résultat hors
+    exploitation = résultat avant impôt. (valeur, étiquette des charges) ; None sinon."""
+    avant, hors = premier(postes, DUREE['avant_impot']), postes.get('NonoperatingIncomeExpense')
+    if not ca or ca <= 0 or not avant or not hors:
+        return None  # sans résultat hors exploitation publié, les intérêts peuvent être dans les charges
+    interets = premier(postes, DUREE['interets_payes'])
+    if interets and interets[0] > 0 and hors > -0.8 * interets[0]:
+        return None  # des intérêts que le résultat hors exploitation ne contient pas : ils sont peut-être dans les charges
+    for e in ('CostsAndExpenses', 'OperatingExpenses'):
+        if postes.get(e) and abs(ca - postes[e] + hors - avant[0]) <= 0.0005 * ca:
+            return ca - postes[e], e
+    return None
+
+
+def part_des_associes(recents, fin):
+    """Les capitaux des associés, quand ils bouclent le bilan : total du passif - dettes = leur montant (minoritaires compris)."""
+    for r in recents:
+        for d in sorted((d for d in r['dates'] if abs((jour(d) - jour(fin)).days) <= 10), key=lambda d: (abs((jour(d) - jour(fin)).days), d)):
+            p = r['dates'][d]
+            total, dues = p.get('LiabilitiesAndStockholdersEquity'), p.get('Liabilities')
+            if not total or dues is None or 'StockholdersEquity' in p:
+                continue
+            for part, avec in ASSOCIES:
+                if part in p and abs(total - dues - p.get(avec, p[part])) <= 0.001 * total:
+                    return p[part], part
+    return None
+
+
+def exploitation_dementie(exos_lus):
+    """Vrai si, un exercice où la société publie son résultat d'exploitation, la recomposition aurait donné autre chose."""
+    for ex, periodes in exos_lus:
+        ref = ex['v'].get('exploitation')
+        if ref is None or ex['etiquettes']['exploitation'].startswith('ventes - ') or 'ca' not in ex['v']:
+            continue
+        x = next((x for p in periodes if (x := exploitation_recomposee(ex['v']['ca'], p))), None)
+        if x and abs(x[0] - ref) > max(0.01 * abs(ref), 1000):
+            return True
+    return False
+
+
+def completer(ex, recents, fin):
+    if 'capitaux_propres' not in ex['v'] and (x := part_des_associes(recents, fin)):
+        _poser(ex, 'capitaux_propres', *x)
+
+
+def completer_exploitation(exos_lus):
+    """exos_lus : [(exercice, ses périodes dans chaque rapport, le préféré d'abord)]."""
+    if exploitation_dementie(exos_lus):
+        return
+    for ex, periodes in exos_lus:
+        v = ex['v']
+        if 'exploitation' in v or 'ca' not in v or 'interets_nets' in v and 'hors_interets' in v:
+            continue
+        for p in periodes:
+            if x := exploitation_recomposee(v['ca'], p):
+                _poser(ex, 'exploitation', x[0], 'ventes - ' + x[1])
+                break
 
 
 # --- La même société sous un autre numéro -------------------------------------------------------------------------------
