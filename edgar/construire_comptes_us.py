@@ -30,6 +30,7 @@ sys.path.insert(0, ICI)
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, dans_ses_bornes, ecarter,  # noqa: E402
                              ecrire_historique, ecrire_manques, historique, manques_ligne, methodes, resultats)
 import faits_annuels as fa  # noqa: E402
+from raisons import RAISONS, raisons_des_vides  # noqa: E402
 from dettes import dette_financiere, etiquettes_dementies  # noqa: E402
 
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
@@ -313,7 +314,7 @@ def main():
             nom_c, raps = archive.societe(anciens[0])
             lus[cik] = (nom_c, fa.lire_exercices(raps))
 
-    sortie, manques, tout, repris = {}, {}, {}, 0
+    sortie, manques, tout, repris, vides = {}, {}, {}, 0, {}
     for cik_cote, (symbole, nom) in societes.items():
         cik = remplacement.get(cik_cote, cik_cote)
         nom_lu, exos = lus.get(cik_cote, (nom, []))
@@ -336,6 +337,8 @@ def main():
         if manques_ligne(COLONNES, publiees[-1]):
             manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(COLONNES, publiees[-1])}
         sortie[symbole] = {'nom': nom, 'cik': cik_cote, 'devise': 'USD', 'exercices': publiees}
+        dernier = [x for x in exos if x['rang'] >= AN - 7][-1]
+        vides[symbole] = raisons_des_vides(COLONNES, publiees[-1], dernier['v'])
         if cik_cote in autres:
             sortie[symbole]['autres'] = autres[cik_cote]
         if cik != cik_cote:
@@ -348,6 +351,8 @@ def main():
         json.dump({'source': 'SEC EDGAR, comptes annuels publics (10-K), companyfacts XBRL', 'prepare_le': date.today().isoformat(),
                    'colonnes': COLONNES, 'societes': dict(sorted(sortie.items()))}, f, ensure_ascii=False, separators=(',', ':'))
     ecrire_historique(RACINE, COLONNES, tout)
+    with open(os.path.join(RACINE, 'raisons-us.json'), 'w') as f:  # pourquoi chaque case du dernier exercice est vide (raisons.py)
+        json.dump({'prepare_le': date.today().isoformat(), 'raisons': RAISONS, 'societes': dict(sorted(vides.items()))}, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {sum(len(t["exercices"]) for t in tout.values())} exercices dans '
           f'l\'historique, {len(remplacement)} numéros remplacés, {repris} anciens numéros repris')
     ecrire_manques(os.path.join(RACINE, 'manques-us.json'), 'SEC EDGAR (companyfacts XBRL)', manques)

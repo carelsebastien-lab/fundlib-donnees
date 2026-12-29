@@ -440,3 +440,53 @@ def test_des_biens_a_part_sans_immobilisations_ne_les_remplacent_pas():
     bilan = {'LiabilitiesAndStockholdersEquity': 1500, 'Assets': 1500, 'AssetsCurrent': 500, 'MineralPropertiesNet': 300}
     raps = {'a': rapport('2026-02-01', {'2025-12-31': {'NetIncomeLoss': 6, 'Revenues': 55}}, {'2025-12-31': bilan})}
     assert 'immobilisations' not in fa.lire_exercices(raps)[-1]['v']
+
+
+# --- Les cases complétées sur preuve (29/12/2026) -------------------------------------------------------------------------
+
+AI = 'IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest'
+HORS, INTERETS = 'NonoperatingIncomeExpense', 'InterestExpense'
+
+
+def resultat(**postes):
+    base = {'Revenues': 1000, 'NetIncomeLoss': 80, 'CostsAndExpenses': 850, HORS: -50, AI: 100}
+    base.update(postes)
+    return {k: v for k, v in base.items() if v is not None}
+
+
+def exploitation(*exercices):
+    raps = {f'r{i}': rapport(f'{int(fin[:4]) + 1}-02-01', {fin: p}) for i, (fin, p) in enumerate(exercices)}
+    return {x['fin'][:4]: x['v'].get('exploitation', 0) / M if 'exploitation' in x['v'] else None for x in fa.lire_exercices(raps)}
+
+
+def test_le_resultat_d_exploitation_se_recompose_quand_le_compte_de_resultat_le_prouve():
+    assert exploitation(('2024-12-31', resultat())) == {'2024': 150}
+    assert exploitation(('2024-12-31', resultat(CostsAndExpenses=None, OperatingExpenses=850))) == {'2024': 150}
+
+
+def test_pas_de_recomposition_sans_preuve():
+    assert exploitation(('2024-12-31', resultat(**{HORS: None}))) == {'2024': None}  # les intérêts peuvent être dans les charges
+    assert exploitation(('2024-12-31', resultat(**{AI: 120}))) == {'2024': None}  # le compte ne tombe pas juste
+    assert exploitation(('2024-12-31', resultat(**{INTERETS: 70}))) == {'2024': None}  # des intérêts plus grands que le hors exploitation
+
+
+def test_pas_de_recomposition_quand_une_autre_annee_la_dement():
+    dementie = resultat(OperatingIncomeLoss=190)
+    assert exploitation(('2023-12-31', dementie), ('2024-12-31', resultat())) == {'2023': 190, '2024': None}
+    confirmee = resultat(OperatingIncomeLoss=150)
+    assert exploitation(('2023-12-31', confirmee), ('2024-12-31', resultat())) == {'2023': 150, '2024': 150}
+
+
+def capitaux(dates):
+    x = fa.lire_exercices({'r': rapport('2025-02-01', {'2024-12-31': {'Revenues': 100, 'NetIncomeLoss': 5}}, {'2024-12-31': dates})})[0]
+    return x['v'].get('capitaux_propres', 0) / M if 'capitaux_propres' in x['v'] else None
+
+
+def test_les_capitaux_des_associes_quand_ils_bouclent_le_bilan():
+    bilan = {'LiabilitiesAndStockholdersEquity': 500, 'Liabilities': 300}
+    assert capitaux({**bilan, 'PartnersCapital': 200}) == 200
+    assert capitaux({**bilan, 'MembersEquity': 200}) == 200
+    # la part du groupe, les minoritaires bouclant le bilan
+    assert capitaux({**bilan, 'PartnersCapital': 150, 'PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest': 200}) == 150
+    assert capitaux({**bilan, 'PartnersCapital': 90}) is None  # une partie seulement
+    assert capitaux({'PartnersCapital': 200}) is None  # sans bilan, pas de preuve
