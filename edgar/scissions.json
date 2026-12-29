@@ -1287,6 +1287,32 @@
   ],
   "GE": [
    {
+    "date": "2019-02-28",
+    "nouvelle": "WAB",
+    "nom": "Westinghouse Air Brake Technologies Corp (Wabtec)",
+    "actions": 0.005371,
+    "facteur": 0.964,
+    "preuve": {
+     "document": "https://www.sec.gov/Archives/edgar/data/40545/0001206774-19-000569.txt",
+     "phrase": "will receive 0.005371 shares of Wabtec common stock for each outstanding share of GE",
+     "seance_du_facteur": "2019-02-28",
+     "cours_mere": 10.39,
+     "cours_nouvelle": 73.26,
+     "mere_avant": [
+      "2019-02-26",
+      10.66
+     ],
+     "mere_apres": [
+      "2019-02-28",
+      10.39
+     ],
+     "observe_sans_marche": 0.977,
+     "regroupement_le_meme_jour": null,
+     "confirmation_faible": true,
+     "hors_tolerance": null
+    }
+   },
+   {
     "date": "2023-01-04",
     "nouvelle": "GEHC",
     "nom": "GE Healthcare Holding LLC",
@@ -4168,10 +4194,10 @@
    "nom": "Meredith Holdings Corp",
    "meres": [
     "GTN",
-    "PPLI",
-    "MTCH"
+    "MTCH",
+    "PPLI"
    ],
-   "raison": "le cours de la mère ne confirme pas : au mieux 0.938 observé pour 0.773 attendu le 2022-04-11",
+   "raison": "pas de cours de la mère et de la nouvelle à la même séance",
    "document": "https://www.sec.gov/Archives/edgar/data/1880863/0001628280-21-020765.txt",
    "naissance": "2022-03-31"
   },
@@ -4810,8 +4836,8 @@
   {
    "nom": "Vistana Signature Experiences, Inc.",
    "meres": [
-    "STWD",
-    "SAFE"
+    "SAFE",
+    "STWD"
    ],
    "raison": "aucun titre né sous ce symbole ou ce nom",
    "document": "https://www.sec.gov/Archives/edgar/data/1644949/0001193125-15-325636.txt"

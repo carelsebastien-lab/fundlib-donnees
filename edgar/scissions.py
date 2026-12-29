@@ -43,6 +43,9 @@ COMPLEMENTS = [
     {'mere': 'EXPE', 'nouvelle': 'TRIP', 'nom': 'TripAdvisor, Inc.', 'de': '2011-12-20', 'a': '2011-12-21', 'distribution': '2011-12-20',  # échange déclaré par S-4, pas de 10-12B
      'document': 'edgar/data/1526520/0001193125-11-290531.txt',
      'motif': r'For every (?P<n>NUM) shares of Expedia common stock that you own prior to[^.]{0,200}?(?P<m>NUM) share of TripAdvisor'},
+    {'mere': 'GE', 'nouvelle': 'WAB', 'avant': 'WAB', 'nom': 'Westinghouse Air Brake Technologies Corp (Wabtec)', 'de': '2019-02-20', 'a': '2019-03-08',
+     'distribution': '2019-02-25',  # GE Transportation donnée puis fondue dans Wabtec, déjà cotée : les actionnaires de GE ont reçu des actions Wabtec
+     'motif': r'will receive (?P<m>NUM) shares of Wabtec common stock for (?:each|every) (?P<n>NUM)?\s*(?:outstanding )?shares? of GE'},
 ]
 
 MOTS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12, 'fifteen': 15,
