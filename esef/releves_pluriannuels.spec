@@ -747,3 +747,70 @@ exploitation|Operating Result (EBIT)
 actif_ct|Current assets
 capitaux_totaux|Equity
 actif_total|Total equity and liabilities
+=RWE.DE|RWE AG|EUR|12-31|compris
+vide exploitation|le compte de résultat de RWE ne publie pas de résultat d'exploitation (l'EBIT publié est « ajusté »)
+doc rwe25 2026-12-29 https://www.rwe.com/-/media/RWE/documents/05-investor-relations/finanzkalendar-und-veroeffentlichungen/2025-GJ/RWE-Annual-Report-2025.pdf
+[rwe25 166 2025,2024]
+ca|Revenue (1)
+avant_impot|Income before tax
+impot|Taxes on income (9)
+net|of which: net income/income attributable to RWE AG shareholders
+[rwe25 168 2025,2024]
+incorporels_et_ecart|Intangible assets (10)
+immobilisations|Property, plant and equipment (11)
+tresorerie|Cash and cash equivalents (19)
+[rwe25 169 2025,2024]
+capitaux_propres|RWE AG shareholders’ interest
+dette_lt|Financial debt (23)
+dette_ct|Financial debt (23)|o=2
+[rwe25 170 2025,2024]
+amortissements|Depreciation, amortisation, impairment losses/write-backs
+flux_exploitation|Cash flows from operating activities
+invest_corporels|Capital expenditure
+[rwe25 171 2025,2024]
+dividendes|Dividends paid to RWE AG shareholders and non-controlling interests
+[rwe25 230 2025,2024 h=1 u=1000]
+actions|Number of shares outstanding (weighted average) in '000
+[rwe25 343 2025,2024,2023,2022,2021]
+ca|External revenue (excluding natural gas/electricity tax) € million
+avant_impot|Income before tax € million
+net|Net income/RWE AG shareholders’ share in income € million
+flux_exploitation|Cash flows from operating activities € million
+actif_ct|Current assets € million
+capitaux_totaux|Balance sheet equity € million
+passif_ct|Current liabilities € million
+actif_total|Balance sheet total € million
+=MUV2.DE|Munich Re|EUR|12-31|a_part
+vide ca|assureur : pas de chiffre d'affaires au sens des autres sociétés, rien n'est inventé
+vide capitaux_propres|le bilan ne donne en une ligne que les capitaux propres totaux (participations minoritaires comprises)
+doc muv25 2026-12-29 https://www.munichre.com/content/dam/munichre/mrwebsiteslaunches/2025-annual-report/MunichRe-Group-Annual-Report-2025-en.pdf/_jcr_content/renditions/original./MunichRe-Group-Annual-Report-2025-en.pdf
+doc muv23 2026-12-29 https://www.munichre.com/content/dam/munichre/mrwebsiteslaunches/2023-annual-report/MunichRe-Group-Annual-Report-2023-en.pdf/_jcr_content/renditions/original./MunichRe-Group-Annual-Report-2023-en.pdf
+[muv25 226 2025,2024 h=1]
+goodwill|I. Goodwill (8)
+incorporels|II. Other intangible assets (9)
+tresorerie|H. Cash and cash equivalents (21)
+actif_total|Total assets
+[muv25 228 2025,2024 h=1]
+impot|21. Taxes on income (40)
+net|Attributable to Munich Reinsurance Company equity holders
+[muv25 232 2025,2024 h=1]
+flux_exploitation|I. Cash flows from operating activities
+dividendes|Dividend payments
+[muv25 376 2025,2024 h=1]
+actions|outstanding shares
+[muv23 150 2023,2022 h=1]
+goodwill|I. Goodwill (8)
+incorporels|II. Other intangible assets (9)
+tresorerie|H. Cash and cash equivalents (21)
+actif_total|Total assets
+[muv23 152 2023,2022 h=1]
+impot|21. Taxes on income (40)
+net|Attributable to Munich Reinsurance Company equity holders
+[muv23 156 2023,2022 h=1]
+flux_exploitation|I. Cash flows from operating activities
+dividendes|Dividend payments
+[muv23 307 2023,2022 h=1]
+actions|outstanding shares
+[muv25 2 2025,2024,2023,2022,2021]
+capitaux_totaux|Equity €m
+actif_total|Balance sheet total €m

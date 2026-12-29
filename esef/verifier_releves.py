@@ -51,6 +51,12 @@ def pages(chemin_pdf):
     with open(texte, 'rb') as f:
         brut = f.read().decode('utf-8', 'replace')
     # certains PDF glissent des caractères de commande dans une ligne : un blanc à leur place, les colonnes ne bougent pas
+    # police sans correspondance pour la virgule et le point (« 60\ufffd412 », « 47\ufffd15 ») : suivi de trois chiffres, c'est le séparateur
+    # des milliers ; sinon la décimale. Un seul caractère pour un seul : les colonnes ne bougent pas.
+    brut = re.sub(r'(?<=\d)\ufffd(?=\d{3}(?!\d))', ',', brut)
+    brut = re.sub(r'(?<=\d)\ufffd(?=\d)', '.', brut)
+    # en-tête « 2025  Prev. year » : la seconde colonne est 2024 (écrit à la place, sur la même largeur)
+    brut = re.sub(r'(?m)(\b(20\d\d)\b[^\n]*?)Prev\. year', lambda m: m.group(1) + f'{int(m.group(2)) - 1:>10}', brut)
     return re.sub(r'[\x00-\x08\x0e-\x1f]', ' ', brut).split('\f')
 
 
