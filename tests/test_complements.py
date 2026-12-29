@@ -1,4 +1,5 @@
 """Les compléments de lecture et les exercices d'avant (29/12/2026) : un essai par règle."""
+import importlib.util
 import os
 import sys
 from datetime import date
@@ -73,6 +74,27 @@ def test_le_premier_rapport_donne_aussi_l_annee_d_avant():
 def test_une_annee_sautee_vient_du_rapport_suivant():
     lignes = assembler({'2021-12-31': rapport(2021, 2e8, 1e8), '2023-12-31': rapport(2023, 4e8, 3e8)})
     assert [f[:4] for f, _ in lignes] == ['2020', '2021', '2022', '2023']
+
+
+def test_les_annees_redonnees_sont_marquees():
+    def sortie(rapports):
+        return eu.assembler([('X.PA', 'L', 'X', False)], lambda _: [(f, f) for f in sorted(rapports)], rapports.get, {}, COLONNES)[0]['X.PA']
+    assert sortie({'2021-12-31': rapport(2021, 2e8, 1e8)})['redonnes'] == ['2020-12-31']
+    sans = rapport(2021, 2e8, 1e8)
+    for c in (I + 'Revenue', I + 'ProfitLoss'):
+        sans[c].pop('2020-01-01T00:00:00/2021-01-01T00:00:00')
+    assert 'redonnes' not in sortie({'2021-12-31': sans})
+
+
+def test_l_historique_garde_la_marque():
+    spec = importlib.util.spec_from_file_location('decouper_historique', os.path.join(RACINE, 'historique', 'decouper.py'))
+    h = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(h)
+    fichier = {'colonnes': ['fin_exercice', 'ca_m'], 'societes': {
+        'A.PA': {'exercices': [['2020-12-31', 1.0], ['2021-12-31', 2.0]], 'redonnes': ['2020-12-31']},
+        'B.PA': {'exercices': [['2021-12-31', 2.0]]}}}
+    res = h.choisir(fichier, 'esef')
+    assert res['A.PA']['redonnes'] == ['2020-12-31'] and 'redonnes' not in res['B.PA']
 
 
 def test_pas_d_annee_d_avant_quand_les_echelles_different():

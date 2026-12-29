@@ -50,6 +50,9 @@ def choisir(fichier, source):
             dans_l_appli = nom.replace('-', '.') if source == 'edgar' else nom
             if lignes and SUR.match(dans_l_appli) and (nom == symbole or nom not in fichier['societes']):
                 res[dans_l_appli] = {'source': source, 'devise': s.get('devise'), 'exercices': lignes}
+                # les exercices pris dans le rapport de l'année suivante (retraités) : l'appli peut le dire
+                if redonnes := [f for f in s.get('redonnes', []) if f in {l[0] for l in lignes}]:
+                    res[dans_l_appli]['redonnes'] = redonnes
     return res
 
 

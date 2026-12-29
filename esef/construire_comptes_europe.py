@@ -813,9 +813,13 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
             continue
         if lignes:
+            deja = {l[0] for l in lignes}
             lignes = exercices_d_avant(colonnes, lignes, avec, precedentes, [f for f, _ in liste] + non_lus)
+            redonnes = [l[0] for l in lignes if l[0] not in deja]  # dits comme tels : des chiffres retraités un an plus tard
             lignes = ecarter_actions_douteuses(colonnes, lignes, anciennes)
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
+            if redonnes:
+                sortie[symbole]['redonnes'] = redonnes
             if not ajoutee and not marques and manques_ligne(colonnes, lignes[-1]):
                 manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
         elif not ajoutee and not marques:
