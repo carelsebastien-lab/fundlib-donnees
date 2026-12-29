@@ -1199,3 +1199,34 @@ actif_total|Total assets
 capitaux_totaux|Equity
 flux_exploitation|Net cash provided by (used in) operating activities
 actions|Weighted average number of shares|u=1
+=PUM.DE|PUMA SE|EUR|12-31|a_part
+saut 2025-12-31 net|perte de 645,5 après un bénéfice de 281,6 : année déficitaire, restructuration annoncée par la société
+doc pum25 2026-12-29 https://about.puma.com/sites/default/files/financial-report/2025/puma-annual-report-2025-en_1.pdf
+[pum25 233 2025,2024]
+ca|Sales 19, 25
+brut|Gross profit 25
+cout_ventes|Cost of sales 25
+exploitation|Operating result (EBIT)
+avant_impot|Loss/Earnings before taxes (EBT)
+impot|Income taxes 22
+net|Consolidated net income attributable to the shareholders of PUMA SE
+actions|Weighted average number of outstanding shares (million shares) 23|u=1000000
+[pum25 231 2025,2024]
+tresorerie|Cash and cash equivalents 3
+actif_ct|Current assets
+immobilisations|Property, plant and equipment 9
+incorporels_et_ecart|Intangible assets 11
+actif_total|Total assets
+[pum25 232 2025,2024]
+dette_ct|Current borrowings 13
+loyers_ct|Current lease liabilities 10
+passif_ct|Current liabilities
+dette_lt|Non-current borrowings 13
+loyers_lt|Non-current lease liabilities 10
+capitaux_propres|Equity attributable to the shareholders of PUMA SE
+capitaux_totaux|Total equity
+[pum25 235 2025,2024]
+amortissements|Depreciation, amortisation and impairment losses 9, 10, 11
+flux_exploitation|Cash flows from operating activities
+[pum25 236 2025,2024]
+dividendes|Dividend distribution to shareholders of PUMA SE 17
