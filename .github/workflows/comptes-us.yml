@@ -2,8 +2,8 @@ name: Comptes des sociétés américaines (EDGAR)
 
 on:
   schedule:
-    # le 20 de février, mai, août et novembre, 4 h 17 (UTC) : après la saison des rapports
-    - cron: '17 4 20 2,5,8,11 *'
+    # chaque dimanche, 3 h 17 (UTC) : une société qui publie son année est lue dans la semaine (avant le 29/12/2026 : quatre fois par an)
+    - cron: '17 3 * * 0'
   workflow_dispatch:
     inputs:
       forcer:

@@ -1,0 +1,50 @@
+name: Trimestres des sociétés américaines (EDGAR)
+
+on:
+  schedule:
+    # du mardi au samedi, 8 h 41 (UTC) : la SEC refait son archive dans la nuit ; les rapports déposés la veille y sont
+    - cron: '41 8 * * 2-6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['edgar/construire_trimestres_us.py', 'edgar/faits_trimestriels.py']
+
+concurrency:
+  group: trimestres-us
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Tester les règles avant de s'en servir
+        run: |
+          pip install -q pytest
+          python3 -m pytest -q tests/test_faits_trimestriels.py
+      - name: Préparer les paquets
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}
+        run: python3 edgar/construire_trimestres_us.py
+      - name: Publier si quelque chose a changé
+        run: |
+          git config user.name "fundlib-donnees"
+          git config user.email "actions@users.noreply.github.com"
+          mkdir -p /tmp/sortie && cp -r trimestres-paquets nouveautes.json /tmp/sortie/
+          for essai in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p trimestres-paquets && cp /tmp/sortie/trimestres-paquets/*.json trimestres-paquets/ && cp /tmp/sortie/nouveautes.json .
+            git add trimestres-paquets nouveautes.json
+            git diff --cached --quiet && exit 0
+            git commit -m "Trimestres des sociétés américaines au $(date -u +%F)"
+            git push origin HEAD:main && exit 0
+            sleep 20
+          done
+          exit 1
