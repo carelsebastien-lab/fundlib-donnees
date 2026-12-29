@@ -616,6 +616,16 @@ def par_societe(chemin=FICHIER):
     return {s: sorted({x['date']: ((date.fromisoformat(x['date']) - hc.ORIGINE).days, x.get('facteur_du_jour', x['facteur'])) for x in l}.values()) for s, l in d.items()}
 
 
+def garder(anciennes, nouvelles):
+    """Une scission déjà prouvée ne disparaît pas parce que la SEC n'a pas répondu ce jour-là : elle reste telle qu'elle était. Le robot n'en retire
+    jamais ; une ligne fausse se retire à la main."""
+    res = {s: list(l) for s, l in nouvelles.items()}
+    for s, l in anciennes.items():
+        connues = {x['nouvelle'] for x in res.get(s, [])}
+        res.setdefault(s, []).extend(x for x in l if x['nouvelle'] not in connues)
+    return {s: sorted(l, key=lambda x: (x['date'], x['nouvelle'])) for s, l in sorted(res.items())}
+
+
 def main():
     if sys.argv[1] == '--relecture':
         return relecture(sys.argv[2], sys.argv[3])
@@ -628,6 +638,9 @@ def main():
     noms = Noms(base, cours.anciens)
     propositions, rates = chercher(cours, noms, src.declarations())
     societes, ecartees = prouver(cours, propositions, noms)
+    if os.path.exists(FICHIER):
+        with open(FICHIER, encoding='utf-8') as f:
+            societes = garder(json.load(f)['societes'], societes)
     with open(FICHIER + '.tmp', 'w', encoding='utf-8') as f:
         json.dump({'version': 1, 'prepare_le': date.today().isoformat(), 'societes': societes, 'ecartees': ecartees + rates}, f, ensure_ascii=False, indent=1)
     os.replace(FICHIER + '.tmp', FICHIER)

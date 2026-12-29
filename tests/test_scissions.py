@@ -66,6 +66,16 @@ class Chaine(unittest.TestCase):
         self.assertEqual(['B', 'A'], [c for c, _, _ in hc.chaine('MDLZ', noms, titres, index, fins, [(J, 0.66)])])
 
 
+class Garder(unittest.TestCase):
+    def test_une_scission_prouvee_ne_disparait_pas(self):
+        a, b = {'date': '2013-01-02', 'nouvelle': 'ABBV', 'facteur': .477}, {'date': '2024-04-03', 'nouvelle': 'GEV', 'facteur': .809}
+        self.assertEqual({'ABT': [a], 'GE': [b]}, sc.garder({'ABT': [a]}, {'GE': [b]}))
+
+    def test_la_nouvelle_lecture_remplace_l_ancienne(self):
+        a, b = {'date': '2013-01-02', 'nouvelle': 'ABBV', 'facteur': .477}, {'date': '2013-01-02', 'nouvelle': 'ABBV', 'facteur': .478}
+        self.assertEqual({'ABT': [b]}, sc.garder({'ABT': [a]}, {'ABT': [b]}))
+
+
 class Fichier(unittest.TestCase):
     """Les cas connus, dans le fichier livré."""
 
