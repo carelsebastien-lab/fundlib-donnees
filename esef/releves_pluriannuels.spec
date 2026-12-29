@@ -1262,3 +1262,37 @@ flux_exploitation|Cash flows from operating activities
 invest_corporels|Capital expenditures
 [aden25 123 2025,2024]
 dividendes|Dividends paid to shareholders
+=SDF.DE|K+S Aktiengesellschaft|EUR|12-31|a_part
+saut 2025-12-31 net|perte de 1 075,8 : année d'une dépréciation d'actifs (2 033 d'amortissements et dépréciations au tableau de flux)
+vide exploitation|la société ne publie pas de ligne « résultat d'exploitation » au sens des normes (seulement un indicateur maison)
+vide dette_lt|les dettes financières courantes ne sont pas isolées au bilan
+doc sdfar25 2026-12-29 https://www.kpluss.com/.downloads/ir/2025/quartalsmitteilung-q4-2025/kpluss-annual-report-2025.pdf
+[sdfar25 240 2024,2025]
+ca|Revenues (1)
+brut|Gross profit
+cout_ventes|Cost of goods sold (2)
+avant_impot|Earnings before tax
+impot|Income tax expense (9)
+net|Earnings after tax and non-controlling interests
+[sdfar25 242 2024,2025]
+incorporels|Intangible assets (12)
+immobilisations|Property, plant, and equipment (12)
+tresorerie|Cash and cash equivalents (30)
+actif_ct|Current assets
+actif_total|ASSETS
+[sdfar25 243 2024,2025]
+capitaux_propres|Total equity attributable to shareholders of K+S Aktiengesellschaft
+capitaux_totaux|Equity
+passif_ct|Current liabilities
+[sdfar25 244 2024,2025]
+amortissements|financial assets, and investments accounted for using the equity method
+flux_exploitation|– thereof from continuing operations
+invest_corporels|Purchases of property, plant, and equipment
+invest_incorporels|Purchases of intangible assets
+dividendes|Dividends paid (including to other shareholders of subsidiaries)
+[sdfar25 325 -2016,-2017,-2018,-2019,-2020,2021,2022,2023,2024,2025 h=1]
+ca|Revenues € million
+flux_exploitation|Operating cash flow € million
+actif_total|Balance sheet total € million
+capitaux_totaux|Equity € million
+actions|Average number of shares 13 million|u=1000000
