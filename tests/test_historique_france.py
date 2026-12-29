@@ -36,6 +36,13 @@ class Lecture(unittest.TestCase):
                                       ('dont part du groupe', '    295         195')])
         self.assertNotIn(('net', 2012), lectures(t))
 
+    def test_sous_colonnes_on_lit_le_total(self):
+        t = page('2012                          2011', [('Chiffre d’affaires', ' 700    16    716        600    47    647')])
+        self.assertEqual(lectures(t), {('ca', 2012): 716, ('ca', 2011): 647})
+
+    def test_colonne_pro_forma(self):
+        self.assertEqual(lectures(page('2012        2011', [('Chiffre d’affaires', '    900         800')], 'Pro-forma (M€)')), {})
+
     def test_tables_a_ecarter(self):
         for entete, unite in (('2012        2011', 'Compte de résultat ajusté (M€)'), ('2012        2011', 'Premier semestre, M€'),
                               ('2012        2012', 'M€'), ('2011        2010', 'M€')):
@@ -71,6 +78,40 @@ class Confirmation(unittest.TestCase):
         l = {'devise': 'EUR', 'v': 4, 'vrai_ca': True, 'pao': False}
         autre = {'devise': 'EUR', 'v': 8, 'vrai_ca': False, 'pao': True}
         self.assertIsNone(h.valeur_du_document([l, l, autre]))
+
+
+class SecondePreuve(unittest.TestCase):
+    def test_le_meme_document_depose_deux_fois_ne_compte_pas(self):
+        a, b = doc(2012, {2012: 100}), doc(2012, {2012: 100})
+        a['url'], b['url'] = 'a', 'b'
+        a['empreinte'] = b['empreinte'] = [1, 2, 3]
+        self.assertEqual(h.confirmer_serie([a, b], 'ca')[0], {})
+        b['empreinte'] = [4, 5, 6]
+        self.assertEqual(h.confirmer_serie([a, b], 'ca')[0][2012]['preuve'], 'deux documents')
+
+    def test_compte_de_resultat_qui_se_recoupe(self):
+        lignes = [('Chiffre d’affaires', '  1 000         900'), ('Charges', '   (700)       (650)'),
+                  ('Résultat opérationnel', '    300         250'), ('Résultat financier', '    (20)        (10)'),
+                  ('Impôts sur les résultats', '    (80)        (60)'), ('Résultat net', '    200         180'),
+                  ('Part du groupe', '    190         172'), ('Intérêts minoritaires', '     10           8')]
+        r = h.comptes_recoupes(page('2012        2011', lignes), 12, 2012)
+        self.assertEqual([(x['annee'], x['ca'], x['net']) for x in r], [(2012, 1000, 190), (2011, 900, 172)])
+        lignes[1] = ('Charges', '   (705)       (655)')
+        self.assertEqual(h.comptes_recoupes(page('2012        2011', lignes), 12, 2012), [])
+
+    def test_compte_d_une_filiale_ecarte(self):
+        d = doc(2012, {2012: 1000})
+        d['recoupes'] = [{'annee': 2012, 'ca': 100, 'net': 9}]
+        self.assertEqual(h.filtrer_recoupes([d])[0]['recoupes'], [])
+
+    def test_de_proche_en_proche(self):
+        def tableau(url, valeurs):
+            return {'ex': 2013, 'date': '2014-03-01', 'url': url, 'empreinte': [hash(url)], 'lectures': [
+                {'annee': a, 'quoi': q, 'v': v, 'devise': 'EUR', 'entete': 1} for (a, q), v in valeurs.items()]}
+        d = tableau('c', {(2013, 'ca'): 100, (2013, 'net'): 10, (2012, 'ca'): 90, (2012, 'net'): 9})
+        prouve = lambda v: {2013: {'v': v, 'devise': 'EUR', 'docs': ['a']}}
+        self.assertEqual(h.ancrage([d], {'ca': (prouve(100), {}), 'net': (prouve(10), {})})[('ca', 2012)]['v'], 90)
+        self.assertEqual(h.ancrage([d], {'ca': (prouve(100), {}), 'net': (prouve(12), {})}), {})
 
 
 class Calendrier(unittest.TestCase):
