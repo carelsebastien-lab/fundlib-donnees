@@ -959,6 +959,8 @@ A_ECARTER = {
     ('SAF.PA', 'ca'): (2007, 'communiqués en données ajustées'),
     ('SAF.PA', 'net'): (2007, 'communiqués en données ajustées'),
     ('DEC.PA', 'ca'): (2013, 'chiffre d\'affaires ajusté (coentreprises en proportion)'),
+    ('ACA.PA', 'ca'): (2007, 'produit net bancaire du groupe Crédit Agricole entier (caisses régionales), pas de la société cotée'),
+    ('SAN.PA', 'net'): (2007, 'résultat net des activités hors éléments particuliers, pas le résultat net'),
     ('NXI.PA', 'ca'): (2013, 'reporting opérationnel (coentreprises en proportion)'),
 }
 

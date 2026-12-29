@@ -133,3 +133,16 @@ def test_societes_etrangeres_ajoutees_a_l_historique(tmp_path, monkeypatch):
     assert set(tout) == {'AAA', 'BBB', 'DDD', 'EEE'} and len(tout['BBB']['exercices']) == 10 and publie['BBB']['exercices'] == tout['BBB']['exercices'][-6:]
     l = dict(zip(colonnes, tout['BBB']['exercices'][0]))
     assert l['fin_exercice'] == '2016-12-31' and l['ca_m'] == 100.002 and l['actions_m'] is None
+
+
+def test_les_exercices_anciens_se_posent_avant_les_connus_dans_la_meme_monnaie():
+    vide = [None] * (len(h.COLONNES) - 3)
+    societes = {'X.PA': {'source': 'esef', 'devise': 'EUR', 'exercices': [['2020-12-31', 120.0, 12.0, *vide], ['2021-12-31', 130.0, 13.0, *vide]]},
+                'Y.PA': {'source': 'esef', 'devise': 'USD', 'exercices': [['2020-12-31', 5.0, 1.0, *vide]]}}
+    vieux = {'X.PA': ('EUR', {'2018-12-31': (100.0, None), '2019-12-31': (110.0, 11.0), '2020-12-28': (999.0, 99.0), '2022-12-31': (1.0, 1.0)}),
+             'Y.PA': ('EUR', {'2018-12-31': (4.0, 1.0)}), 'INCONNUE.PA': ('EUR', {'2010-12-31': (1.0, 1.0)})}
+    assert h.completer(societes, vieux) == 2
+    assert [l[:3] for l in societes['X.PA']['exercices']] == [['2018-12-31', 100.0, None], ['2019-12-31', 110.0, 11.0], ['2020-12-31', 120.0, 12.0], ['2021-12-31', 130.0, 13.0]]
+    assert all(len(l) == len(h.COLONNES) for l in societes['X.PA']['exercices'])
+    assert len(societes['Y.PA']['exercices']) == 1  # une autre monnaie ne se mélange pas
+    assert 'INCONNUE.PA' not in societes  # des comptes de 2010 seuls ne sont pas ceux d'aujourd'hui

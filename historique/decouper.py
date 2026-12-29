@@ -16,6 +16,7 @@ import importlib.util
 import json
 import os
 import sys
+from datetime import date
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, RACINE)
@@ -56,6 +57,38 @@ def choisir(fichier, source):
     return res
 
 
+def anciens(source):
+    """{symbole de l'appli: (devise, {fin d'exercice: (chiffre d'affaires, résultat net)})} : les exercices d'avant les fichiers lisibles par une machine
+    (29/12/2026), relevés une fois dans des documents officiels et gardés tels quels. Leurs règles et leurs preuves sont dans les fichiers qui les relèvent."""
+    chemin = os.path.join(RACINE, *{'esef': ('esef', 'historique_france.json'), 'edgar': ('edgar', 'historique_ancien.json')}[source])
+    if not os.path.exists(chemin):
+        return {}
+    with open(chemin, encoding='utf-8') as f:
+        societes = json.load(f)['societes']
+    res = {}
+    for symbole, lignes in societes.items():
+        nom = symbole.replace('-', '.') if source == 'edgar' else symbole
+        res[nom] = (lignes[0]['devise'], {x['fin']: (x['ca_m'], x['net_m']) for x in lignes if x['ca_m'] is not None or x['net_m'] is not None})
+    return res
+
+
+def completer(societes, vieux):
+    """Ajoute à une société déjà dans les paquets ses exercices plus anciens, dans la même monnaie : le chiffre d'affaires et le résultat net, rien d'autre. Un
+    exercice déjà lu, à trente jours près, reste seul : le sien a toutes ses colonnes. Rend le nombre d'exercices ajoutés."""
+    ajoutes = 0
+    for nom, (devise, exercices) in vieux.items():
+        s = societes.get(nom)
+        if s is None or s['devise'] != devise:
+            continue
+        connus = [date.fromisoformat(l[0]) for l in s['exercices']]
+        premier = min(connus)
+        neufs = [[fin, ca, net] + [None] * (len(COLONNES) - 3) for fin, (ca, net) in exercices.items()
+                 if date.fromisoformat(fin) < premier and all(abs((date.fromisoformat(fin) - x).days) > 30 for x in connus)]
+        s['exercices'] = sorted(neufs + s['exercices'])
+        ajoutes += len(neufs)
+    return ajoutes
+
+
 def publies(dossier):
     res = {}
     for n in range(PAQUETS):
@@ -77,6 +110,7 @@ def main(partie):
     source, chemin = {'us': ('edgar', chemin_historique(RACINE)), 'europe': ('esef', os.path.join(RACINE, 'comptes-europe.json'))}[partie]
     with open(chemin, encoding='utf-8') as f:
         nouvelles = choisir(json.load(f), source)
+    vieux = completer(nouvelles, anciens(source))
     dossier = os.path.join(RACINE, DOSSIER)
     avant = publies(dossier)
     tout = {k: s for k, s in avant.items() if s['source'] != source}
@@ -90,7 +124,7 @@ def main(partie):
     for k in sorted(tout):  # ordre des symboles : mêmes données, mêmes octets
         paquets[f'{numero_paquet(k):02d}.json']['societes'][k] = tout[k]
     ranger(dossier, paquets)
-    print('%s : %d sociétés, %d exercices (%s) ; %d sociétés en tout' % (DOSSIER, *compte(nouvelles, source), source, len(tout)))
+    print('%s : %d sociétés, %d exercices (%s), dont %d d\'avant les fichiers lisibles ; %d sociétés en tout' % (DOSSIER, *compte(nouvelles, source), source, vieux, len(tout)))
 
 
 if __name__ == '__main__':

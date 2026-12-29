@@ -117,34 +117,6 @@
     }
    }
   ],
-  "ACA.PA": [
-   {
-    "ca_m": 32839.0,
-    "devise": "EUR",
-    "documents": [
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/305/2020/02/FC305327866_20200220.pdf",
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/02/FCCNS170512_20190214.pdf"
-    ],
-    "fin": "2018-12-31",
-    "net_m": null,
-    "preuve": {
-     "ca_m": "deux documents"
-    }
-   },
-   {
-    "ca_m": 33297.0,
-    "devise": "EUR",
-    "documents": [
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/305/2020/02/FC305327866_20200220.pdf",
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/305/8888/01/FC305376514_20210308.pdf"
-    ],
-    "fin": "2019-12-31",
-    "net_m": null,
-    "preuve": {
-     "ca_m": "deux documents"
-    }
-   }
-  ],
   "ADP.PA": [
    {
     "ca_m": null,
@@ -6159,21 +6131,6 @@
     "net_m": 204.4,
     "preuve": {
      "ca_m": "deux documents",
-     "net_m": "deux documents"
-    }
-   }
-  ],
-  "SAN.PA": [
-   {
-    "ca_m": null,
-    "devise": "EUR",
-    "documents": [
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/02/FCECO010373_20090211.pdf",
-     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014786_20100210.pdf"
-    ],
-    "fin": "2008-12-31",
-    "net_m": 7186.0,
-    "preuve": {
      "net_m": "deux documents"
     }
    }
