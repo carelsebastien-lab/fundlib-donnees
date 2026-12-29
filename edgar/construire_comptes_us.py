@@ -173,7 +173,7 @@ def lignes_societe(exos):
         if v('treso_et_placements') is not None:
             treso = v('treso_et_placements')
         else:
-            treso = v('tresorerie') + (v('placements') or 0) if v('tresorerie') is not None else None
+            treso = v('tresorerie') + (fa.placements_courants(x['v']) or 0) if v('tresorerie') is not None else None
             if treso and x['etiquettes']['tresorerie'].startswith('CashCash') and (v('actif_total') or 0) > 1e10 and treso > v('actif_total') / 2:
                 treso = None  # les dépôts de garantie des clients d'une chambre de compensation (ICE), pas sa trésorerie
         dette_lt = (v('dette_lt') or max(d['longue'] - d['part_ct'], 0)) if d else None

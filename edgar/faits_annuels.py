@@ -95,6 +95,9 @@ INSTANT = {
     'placements': ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'AvailableForSaleSecuritiesDebtSecuritiesCurrent',
                    'DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossCurrent', 'HeldToMaturitySecuritiesCurrent'],
     'treso_et_placements': ['CashCashEquivalentsAndShortTermInvestments'],
+    # des placements gardés jusqu'à l'échéance, sans dire s'ils sont à court ou à long terme (Copart) : lus sur preuve (placements_courants)
+    'placements_echeance': ['DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLoss', 'HeldToMaturitySecurities'],
+    'placements_echeance_lt': ['DebtSecuritiesHeldToMaturityAmortizedCostAfterAllowanceForCreditLossNoncurrent', 'HeldToMaturitySecuritiesNoncurrent'],
     # méthodes publiées (Piotroski, Altman, Greenblatt) : total du bilan, résultats non distribués, immobilisations corporelles
     'actif_total': ['Assets'],
     'reserves': ['RetainedEarningsAccumulatedDeficit'],
@@ -139,6 +142,8 @@ GROUPES_BILAN = [
     ('loyers', 'loyers_lt', 'loyers_ct'),
     ('credit_bail', 'credit_bail_lt', 'credit_bail_ct'),
     ('tresorerie', 'placements', 'treso_et_placements'),
+    # à part : une note sur ces placements, sans la trésorerie, ne doit pas vider la trésorerie (JPMorgan 2016)
+    ('placements_echeance', 'placements_echeance_lt'),
     ('goodwill', 'incorporels', 'incorporels_fini', 'incorporels_indefini', 'incorporels_et_ecart', 'incorporels_marques',
      'incorporels_franchises', 'incorporels_licences', 'incorporels_autres'),
     ('dettes_totales', 'passif_total', 'capitaux_totaux'),
@@ -564,6 +569,19 @@ def immobilisations(v, commun):
 
 
 NOTABLE = 0.2  # un doute sur une ligne à part se néglige jusqu'à un cinquième des immobilisations lues
+
+
+def placements_courants(v):
+    """Les placements courants d'un bilan. Ceux que la société publie sans dire leur durée ne comptent que sur preuve : tout ce qui n'est pas courant
+    est déjà nommé (immobilisations, biens loués, incorporels, écarts d'acquisition, autres), donc ces placements sont dans l'actif circulant."""
+    if v.get('placements') is not None:
+        return v['placements']
+    p, actif, courant = v.get('placements_echeance'), v.get('actif_total'), v.get('actif_ct')
+    if not p or v.get('placements_echeance_lt') or not actif or not courant or p + (v.get('tresorerie') or 0) > courant:
+        return None
+    nommes = [v[k] for k in ('immobilisations', 'biens_loues', 'incorporels', 'goodwill', 'autres_actifs_lt', 'placements_lt', 'impots_differes_actifs') if v.get(k)]
+    # l'écart permis doit rester bien plus petit que les placements : sinon il pourrait les cacher
+    return p if abs(actif - courant - sum(nommes)) <= min(0.002 * actif, 0.1 * p) else None
 
 
 def avec_les_biens_a_part(v):

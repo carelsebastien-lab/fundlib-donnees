@@ -248,6 +248,18 @@ def test_la_tresorerie_et_les_placements_publies_a_part():
     assert (v['tresorerie'] + v['placements']) / M == 5038
 
 
+def test_des_placements_sans_duree_comptent_seulement_sur_preuve():
+    # Copart, bilan du 31/07/2026 (10-K du 29/09/2026), en milliers : les placements sont dans l'actif circulant, sous une étiquette qui ne le dit pas
+    copart = {'tresorerie': 1907901, 'placements_echeance': 2581901, 'actif_ct': 5568194, 'actif_total': 10027810, 'immobilisations': 3733220,
+              'biens_loues': 83728, 'incorporels': 50477, 'goodwill': 511297, 'autres_actifs_lt': 80894}
+    assert fa.placements_courants(copart) == 2581901
+    assert fa.placements_courants(copart | {'placements': 12}) == 12  # une étiquette courante passe d'abord
+    assert fa.placements_courants(copart | {'placements_echeance_lt': 5}) is None  # une part à long terme existe : on ne sait plus laquelle
+    assert fa.placements_courants(copart | {'actif_ct': 5568194 - 2581901}) is None  # l'actif à long terme aurait un trou de leur taille
+    assert fa.placements_courants({k: x for k, x in copart.items() if k != 'goodwill'}) is None  # un poste non nommé : pas de preuve
+    assert fa.placements_courants({'tresorerie': 5}) is None
+
+
 def test_des_capitaux_propres_negatifs_sans_minoritaires():
     assert lire('QUAD')['2025-12-31']['v']['capitaux_propres'] == 128600000  # Quad : -59,5 sous l'étiquette du groupe
     assert lire('MAS')['2025-12-31']['v']['capitaux_propres'] == -185 * M    # Masco : de vrais minoritaires, donc bien négatifs
