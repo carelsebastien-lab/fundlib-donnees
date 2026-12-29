@@ -1296,3 +1296,40 @@ flux_exploitation|Operating cash flow € million
 actif_total|Balance sheet total € million
 capitaux_totaux|Equity € million
 actions|Average number of shares 13 million|u=1000000
+=FRE.DE|Fresenius SE & Co. KGaA|EUR|12-31|a_part
+doc fre25 2026-12-29 https://www.fresenius.com/sites/default/files/2026-03/fresenius_annual_report_2025_0.pdf
+[fre25 329 2025,2024,-2024]
+ca|Revenue 4
+brut|Gross profit
+cout_ventes|Costs of revenue
+exploitation|Operating income (EBIT)
+avant_impot|Income before income taxes
+impot|Income taxes 11
+net|Net income attributable to shareholders of Fresenius SE & Co. KGaA
+[fre25 331 2025,2024 h=1]
+tresorerie|Cash and cash equivalents 15
+actif_ct|I. Total current assets
+immobilisations|Property, plant and equipment 20
+goodwill|Goodwill 21
+incorporels|Other intangible assets 21
+actif_total|Total assets
+dette_ct|Debt 26
+dette_ct_bis|Bonds 27
+loyers_ct|Lease liabilities 34
+passif_ct|A. Total short-term liabilities
+dette_lt|Debt 26|o=2
+dette_lt_bis|Bonds 27, 28
+loyers_lt|Lease liabilities 34|o=2
+capitaux_propres|shareholders’ equity
+capitaux_totaux|II. Total shareholders’ equity
+[fre25 332 2025,2024,-2024]
+amortissements|Depreciation and amortization 18, 19, 20, 21, 34
+flux_exploitation|Net cash provided by operating activities
+invest_corporels|and capitalized development costs 20
+[fre25 333 2025 h=1]
+dividendes|Dividends paid
+[fre25 366 2025,2024 h=1]
+actions|ordinary shares outstanding|u=1
+[fre25 133 2025,2024,2023,2022,2021 h=1]
+actif_total|Total assets
+capitaux_totaux|Shareholders’ equity1
