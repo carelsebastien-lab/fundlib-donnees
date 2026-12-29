@@ -1,0 +1,3544 @@
+{
+ "adresse": "https://www.info-financiere.gouv.fr/",
+ "regle": "Un chiffre est gardé si le communiqué de son exercice et celui du suivant le donnent à 1 % près (ou, retraité ensuite, s'il est écrit deux fois dans chacun et le retraitement annoncé). Montants en millions.",
+ "societes": {
+  "AC.PA": [
+   {
+    "ca_m": 5948.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019575_20110223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024091_20120222.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 3600.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024091_20120222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028830_20130220.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 27.0
+   },
+   {
+    "ca_m": 5649.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028830_20130220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032570_20140220.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": -599.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032570_20140220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035926_20150218.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 126.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035926_20150218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039296_20160218.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 223.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049926_20190221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053923_20200220.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 2233.0
+   },
+   {
+    "ca_m": 4049.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053923_20200220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057900_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 464.0
+   }
+  ],
+  "ADP.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115897_20130228.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123484_20140219.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 341.243
+   }
+  ],
+  "AI.PA": [
+   {
+    "ca_m": 15358.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083310_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR090968_20160216.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 1665.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR090968_20160216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR099178_20170308.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 1756.4
+   },
+   {
+    "ca_m": 18135.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR099178_20170308.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR107900_20180308.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 1844.0
+   },
+   {
+    "ca_m": 20349.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115627_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR107900_20180308.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 2199.6
+   },
+   {
+    "ca_m": 21011.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115627_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123478_20200211.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 2113.4
+   },
+   {
+    "ca_m": 21920.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123478_20200211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131686_20210210.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 2241.5
+   }
+  ],
+  "ALDV.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS134401_20150427.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/04/FCCNS144107_20160426.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 0.568
+   }
+  ],
+  "ALO.PA": [
+   {
+    "ca_m": 6163.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/05/FCCNS134816_20150506.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/05/FCCNS144801_20160511.pdf"
+    ],
+    "fin": "2015-03-31",
+    "net_m": -719.0
+   }
+  ],
+  "ARG.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025246_20100210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS018415_20090414.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": -0.994
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025246_20100210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101139_20110202.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": -26.6
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101139_20110202.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/04/FCCNS110080_20120427.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 40.381
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/04/FCCNS110080_20120427.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/01/FCCNS115159_20130123.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 19.759
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/01/FCCNS115159_20130123.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/01/FCCNS122854_20140122.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 26.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/01/FCCNS122854_20140122.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/01/FCCNS131820_20150121.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 28.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/01/FCCNS131820_20150121.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/01/FCCNS141384_20160120.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 40.8
+   }
+  ],
+  "ATE.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/03/FCECO010734_20090311.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/05/FCECO015972_20100505.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 54.483
+   },
+   {
+    "ca_m": 916.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019680_20110302.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/01/FCECO023832_20120130.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024166_20120229.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 53.6
+   },
+   {
+    "ca_m": 1065.7,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/01/FCECO023832_20120130.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024166_20120229.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028894_20130227.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 59.5
+   },
+   {
+    "ca_m": 1198.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028894_20130227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032631_20140226.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 78.1
+   },
+   {
+    "ca_m": 1216.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032631_20140226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/01/FCECO035768_20150129.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035993_20150224.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 73.8
+   },
+   {
+    "ca_m": 1373.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/01/FCECO035768_20150129.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035993_20150224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/01/FCECO039132_20160128.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039338_20160223.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 79.5
+   },
+   {
+    "ca_m": 1540.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/01/FCECO039132_20160128.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2017/01/FCECO042260_20170125.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049895_20190219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053904_20200218.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 157.9
+   },
+   {
+    "ca_m": 2624.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/01/FCECO053707_20200129.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053904_20200218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057895_20210223.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 164.2
+   }
+  ],
+  "AUB.PA": [
+   {
+    "ca_m": 161.389,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2009/03/FCACT006802_20090324.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/03/FCACT014004_20110323.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 7.281
+   },
+   {
+    "ca_m": 164.605,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/03/FCACT014004_20110323.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/03/FCACT017951_20120321.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 6.275
+   },
+   {
+    "ca_m": 185.566,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/03/FCACT017951_20120321.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/03/FCACT022045_20130320.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 7.736
+   },
+   {
+    "ca_m": 190.396,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/03/FCACT022045_20130320.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/03/FCACT025828_20140319.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 6.678
+   },
+   {
+    "ca_m": 211.092,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/03/FCACT025828_20140319.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/03/FCACT029704_20150318.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 9.022
+   },
+   {
+    "ca_m": 243.284,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/03/FCACT029704_20150318.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2016/03/FCACT033821_20160316.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 11.645
+   },
+   {
+    "ca_m": 273.82,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2016/03/FCACT033821_20160316.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2018/04/FCACT042184_20180411.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 15.903
+   }
+  ],
+  "AXW.PA": [
+   {
+    "ca_m": 237.544,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076257_20140218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083452_20150225.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 261.59,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083452_20150225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR091084_20160224.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 283.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115763_20190220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123674_20200219.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 11.0
+   },
+   {
+    "ca_m": 300.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123674_20200219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131972_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 5.4
+   }
+  ],
+  "BIG.PA": [
+   {
+    "ca_m": 98.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/05/FCCNS019838_20090525.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/05/FCCNS027789_20100524.pdf"
+    ],
+    "fin": "2009-03-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 93.79,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/05/FCCNS027789_20100524.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/05/FCCNS103519_20110512.pdf"
+    ],
+    "fin": "2010-03-31",
+    "net_m": null
+   }
+  ],
+  "BIM.PA": [
+   {
+    "ca_m": 2421.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115875_20190227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123768_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 256.6
+   },
+   {
+    "ca_m": 2674.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123768_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131966_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 272.8
+   }
+  ],
+  "BN.PA": [
+   {
+    "ca_m": 14982.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025268_20100211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101420_20110215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS102130_20110328.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS026015_20100322.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 1361.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108575_20120215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115738_20130219.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 1671.0
+   },
+   {
+    "ca_m": 20869.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115738_20130219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/03/FCCNS116271_20130320.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123496_20140220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS124157_20140324.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 1672.0
+   },
+   {
+    "ca_m": 21298.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123496_20140220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS124157_20140324.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132533_20150220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/03/FCCNS133316_20150320.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 1422.0
+   },
+   {
+    "ca_m": 21144.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132533_20150220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/03/FCCNS133316_20150320.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142211_20160223.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 1119.0
+   },
+   {
+    "ca_m": 22412.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142211_20160223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/03/FCCNS152687_20170317.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 1282.0
+   },
+   {
+    "ca_m": 21944.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/03/FCCNS152687_20170317.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS162083_20180312.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 1720.0
+   },
+   {
+    "ca_m": 24677.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS162083_20180312.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW138767_20190219.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 24651.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW138767_20190219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130594_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 25287.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/124/2020/03/FC124328932_20200303.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/124/2021/03/FC124376215_20210304.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130594_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW137533_20210219.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 1929.0
+   }
+  ],
+  "BNP.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/303/2020/02/FC303327085_20200211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/303/8888/01/FC303375868_20210302.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 8173.0
+   }
+  ],
+  "BOL.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/04/FCCNS018338_20090409.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/03/FCCNS026120_20100326.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 50.0
+   },
+   {
+    "ca_m": 6011.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/03/FCCNS026120_20100326.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS101946_20110315.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 94.0
+   },
+   {
+    "ca_m": 7010.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS101946_20110315.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS109251_20120322.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 317.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/04/FCCNS144415_20160429.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS154026_20170428.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 564.2
+   }
+  ],
+  "BSD.PA": [
+   {
+    "ca_m": 22.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025483_20100218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101487_20110217.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 23.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101487_20110217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108619_20120216.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 29.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123372_20140214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132305_20150212.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 31.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132305_20150212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142246_20160224.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   }
+  ],
+  "BVI.PA": [
+   {
+    "ca_m": 3902.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS123776_20140306.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028898_20130227.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 297.6
+   },
+   {
+    "ca_m": 3933.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS123776_20140306.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132666_20150226.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 345.1
+   }
+  ],
+  "CAP.PA": [
+   {
+    "ca_m": 10264.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/04/FCCNS117002_20130422.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/04/FCCNS124478_20140404.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 10092.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/04/FCCNS124478_20140404.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS133639_20150402.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 442.0
+   },
+   {
+    "ca_m": 10573.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS133639_20150402.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142132_20160218.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 580.0
+   },
+   {
+    "ca_m": 11915.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142132_20160218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/03/FCCNS152682_20170317.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 1124.0
+   },
+   {
+    "ca_m": 13197.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/02/FCCNS170498_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW138449_20200213.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 730.0
+   },
+   {
+    "ca_m": 14125.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW138449_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW137074_20210217.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 856.0
+   }
+  ],
+  "CARM.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/324/2018/03/FC324228194_20180223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115617_20190213.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 313.787
+   }
+  ],
+  "COFA.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/04/FCCNS143673_20160414.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS153511_20170413.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 126.239
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/299/2019/04/FC299274036_20190403.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS153511_20170413.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 41.531
+   },
+   {
+    "ca_m": 1384.735,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/299/2019/04/FC299274036_20190403.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW137031_20200205.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 122.333
+   },
+   {
+    "ca_m": 1481.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW137031_20200205.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW135731_20210210.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 146.7
+   }
+  ],
+  "CS.PA": [
+   {
+    "ca_m": 91249.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032597_20140221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035997_20150225.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 91988.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035997_20150225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039371_20160225.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 102874.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049920_20190221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053925_20200220.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": null
+   }
+  ],
+  "DBG.PA": [
+   {
+    "ca_m": 2919.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/11/FCCNS168804_20181114.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/12/FCCNS169146_20181204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/12/FCMKW137474_20191204.pdf"
+    ],
+    "fin": "2018-09-30",
+    "net_m": 71.1
+   },
+   {
+    "ca_m": 2705.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/12/FCMKW137474_20191204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/12/FCMKW133865_20201203.pdf"
+    ],
+    "fin": "2019-09-30",
+    "net_m": 55.6
+   }
+  ],
+  "DEC.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/03/FCCNS142426_20160303.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/03/FCCNS152156_20170302.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 233.9
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/03/FCCNS152156_20170302.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS161952_20180308.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 224.7
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS161952_20180308.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/03/FCCNS170815_20190307.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 193.7
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/03/FCMKW132267_20200305.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/03/FCMKW131629_20210311.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 265.5
+   }
+  ],
+  "DG.PA": [
+   {
+    "ca_m": 40338.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR076053_20140207.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132110_20150204.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 1962.0
+   },
+   {
+    "ca_m": 38703.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132110_20150204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141832_20160208.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 2486.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141832_20160208.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151678_20170210.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 2046.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151678_20170210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/02/FCCNS161294_20180209.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 2505.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW136860_20200205.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW134585_20210205.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 3260.0
+   }
+  ],
+  "DSY.PA": [
+   {
+    "ca_m": 4018.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/8888/01/FCMKW133577_20210319.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/8888/01/FCMKW136200_20200320.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 615.3
+   }
+  ],
+  "EDEN.PA": [
+   {
+    "ca_m": 965.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/01/FCECO019163_20110118.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019593_20110224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024109_20120223.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 68.0
+   },
+   {
+    "ca_m": 1032.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024109_20120223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028744_20130213.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 194.0
+   },
+   {
+    "ca_m": 1067.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123279_20140212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028744_20130213.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 183.0
+   },
+   {
+    "ca_m": 1030.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123279_20140212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132299_20150212.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 160.0
+   },
+   {
+    "ca_m": 1034.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132299_20150212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141915_20160211.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 164.0
+   },
+   {
+    "ca_m": 1378.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049947_20190222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053959_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 254.0
+   },
+   {
+    "ca_m": 1626.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053959_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/03/FCECO057967_20210302.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 312.0
+   }
+  ],
+  "EDF.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW138663_20200214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW137138_20210218.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 5155.0
+   }
+  ],
+  "EL.PA": [
+   {
+    "ca_m": 3074.419,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/03/FCECO010661_20090305.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015054_20100304.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 382.356
+   },
+   {
+    "ca_m": 5065.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076411_20140227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083366_20150219.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 593.0
+   }
+  ],
+  "ELIOR.PA": [
+   {
+    "ca_m": 5341.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/12/FCBWR082238_20141211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/12/FCBWR089723_20151211.pdf"
+    ],
+    "fin": "2014-09-30",
+    "net_m": 48.0
+   }
+  ],
+  "ELIS.PA": [
+   {
+    "ca_m": 3281.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/03/FCMKW132015_20200304.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/03/FCMKW131044_20210309.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": null
+   }
+  ],
+  "EN.PA": [
+   {
+    "ca_m": 31225.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019669_20110301.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024157_20120228.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 1071.0
+   },
+   {
+    "ca_m": 32706.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115858_20130227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024157_20120228.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 1070.0
+   },
+   {
+    "ca_m": 35555.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW139093_20190221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW139586_20200220.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 1311.0
+   },
+   {
+    "ca_m": 37929.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW139586_20200220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW137184_20210218.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 1184.0
+   }
+  ],
+  "ENGI.PA": [
+   {
+    "ca_m": 84478.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019706_20110303.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO023950_20120209.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 4616.0
+   },
+   {
+    "ca_m": 90673.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO023950_20120209.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028927_20130228.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 4003.0
+   },
+   {
+    "ca_m": 97038.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028927_20130228.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032657_20140227.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 1550.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032657_20140227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO036014_20150226.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": -9289.0
+   },
+   {
+    "ca_m": 74686.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO036014_20150226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039367_20160225.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 2440.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039367_20160225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2017/03/FCECO042547_20170302.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": -4617.0
+   }
+  ],
+  "ERA.PA": [
+   {
+    "ca_m": 3825.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/02/FCCNS170613_20190220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW139513_20200219.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 53.0
+   }
+  ],
+  "EXA.PA": [
+   {
+    "ca_m": 197.139,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/04/FCACT014292_20110426.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/04/FCACT018277_20120419.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 2.584
+   },
+   {
+    "ca_m": 228.782,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/04/FCACT018277_20120419.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/04/FCACT022355_20130419.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 6.426
+   },
+   {
+    "ca_m": 208.627,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/04/FCACT022355_20130419.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/04/FCACT026054_20140408.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 214.517,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/04/FCACT026054_20140408.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/04/FCACT030119_20150422.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 6.583
+   },
+   {
+    "ca_m": 281.153,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2017/04/FCACT038175_20170405.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2018/04/FCACT042213_20180412.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 276.685,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2018/04/FCACT042213_20180412.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2019/04/FCACT046552_20190417.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": -16.125
+   },
+   {
+    "ca_m": 274.641,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/218/8888/01/FC218379548_20210407.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2020/04/FCACT050780_20200415.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 20.894
+   }
+  ],
+  "FDJU.PA": [
+   {
+    "ca_m": 1955.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123566_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR133012_20210409.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 133.0
+   }
+  ],
+  "FGR.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049995_20190227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053965_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 629.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053965_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057906_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 725.0
+   }
+  ],
+  "FII.PA": [
+   {
+    "ca_m": 695.071,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014873_20100217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019531_20110217.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1571.104,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2017/02/FCECO042456_20170221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2018/02/FCECO045906_20180214.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1729.527,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053916_20200219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057866_20210218.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": null
+   }
+  ],
+  "FRVIA.PA": [
+   {
+    "ca_m": 13795.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101232_20110208.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108405_20120208.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   }
+  ],
+  "GLE.PA": [
+   {
+    "ca_m": 25298.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/300/2017/02/FC300162953_20170213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/300/2018/02/FC300226945_20180212.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 3874.0
+   }
+  ],
+  "HO.PA": [
+   {
+    "ca_m": 12974.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO036017_20150226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039334_20160223.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   }
+  ],
+  "ICAD.PA": [
+   {
+    "ca_m": 1598.7,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/02/FCCNS017045_20090209.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025468_20100217.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1522.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053890_20200217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057890_20210222.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 300.2
+   }
+  ],
+  "IDL.PA": [
+   {
+    "ca_m": 735.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/01/FCBWR075701_20140123.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/03/FCBWR076924_20140325.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/01/FCBWR082930_20150128.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/03/FCBWR084044_20150324.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 12.1
+   },
+   {
+    "ca_m": 874.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/01/FCBWR082930_20150128.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/03/FCBWR084044_20150324.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/03/FCBWR091685_20160322.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 18.0
+   }
+  ],
+  "IPS.PA": [
+   {
+    "ca_m": 979.293,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/03/FCCNS017860_20090318.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025562_20100224.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 51.483
+   },
+   {
+    "ca_m": 943.679,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025562_20100224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101562_20110223.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 52.712
+   },
+   {
+    "ca_m": 1140.815,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101562_20110223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108807_20120229.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 66.234
+   },
+   {
+    "ca_m": 1362.895,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108807_20120229.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115883_20130227.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1789.521,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115883_20130227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123618_20140226.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 74.07
+   },
+   {
+    "ca_m": 1712.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123618_20140226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132603_20150224.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1669.469,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132603_20150224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142105_20160217.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1785.275,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142105_20160217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS153271_20170406.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 92.993
+   },
+   {
+    "ca_m": 1782.691,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS153271_20170406.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS162337_20180323.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 106.897
+   },
+   {
+    "ca_m": 1780.453,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/03/FCCNS162337_20180323.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW130125_20190227.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 128.507
+   },
+   {
+    "ca_m": 1749.494,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW130125_20190227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130765_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 107.52
+   },
+   {
+    "ca_m": 2003.255,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130765_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW138560_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 104.785
+   }
+  ],
+  "ITP.PA": [
+   {
+    "ca_m": 264.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/03/FCECO010726_20090310.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015133_20100310.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 21.1
+   },
+   {
+    "ca_m": 259.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015133_20100310.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019766_20110309.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 22.6
+   },
+   {
+    "ca_m": 455.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/03/FCECO050033_20190304.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/03/FCECO054039_20200303.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 47.1
+   },
+   {
+    "ca_m": 484.26,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/03/FCECO054039_20200303.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2022/03/FCECO062418_20220302.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 50.633
+   }
+  ],
+  "KER.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101486_20110217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108612_20120216.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 964.5
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108612_20120216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115665_20130215.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 986.3
+   },
+   {
+    "ca_m": 9736.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115665_20130215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123535_20140221.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 1048.2
+   },
+   {
+    "ca_m": 9748.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083316_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123535_20140221.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 49.6
+   },
+   {
+    "ca_m": 10037.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083316_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR091026_20160219.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 528.9
+   },
+   {
+    "ca_m": 13665.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115567_20190212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123516_20200212.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 3714.9
+   },
+   {
+    "ca_m": 15883.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123516_20200212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW136927_20210217.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 2308.6
+   }
+  ],
+  "LI.PA": [
+   {
+    "ca_m": 1082.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/01/FCCNS115320_20130131.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123054_20140203.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 903.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132337_20150212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141854_20160209.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   }
+  ],
+  "LNA.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/05/FCCNS103563_20110513.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS027740_20100520.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": -2.015
+   }
+  ],
+  "LR.PA": [
+   {
+    "ca_m": 4460.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076165_20140213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083244_20150212.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 530.5
+   },
+   {
+    "ca_m": 4499.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083244_20150212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR090880_20160211.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 531.7
+   },
+   {
+    "ca_m": 4809.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR090880_20160211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR098613_20170209.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 550.6
+   },
+   {
+    "ca_m": 5018.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR098613_20170209.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR107236_20180208.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 628.5
+   },
+   {
+    "ca_m": 5520.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115631_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR107236_20180208.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 711.2
+   },
+   {
+    "ca_m": 5997.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115631_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123552_20200213.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 771.7
+   },
+   {
+    "ca_m": 6622.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123552_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131712_20210211.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 834.8
+   }
+  ],
+  "MAU.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO020057_20110331.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/03/FCECO024535_20120329.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": -138.776
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/04/FCCNS125334_20140430.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS134191_20150421.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 62.768
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS134191_20150421.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/04/FCCNS144069_20160426.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 13.159
+   }
+  ],
+  "MC.PA": [
+   {
+    "ca_m": 17193.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/02/FCCNS016969_20090205.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025088_20100204.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 2026.0
+   },
+   {
+    "ca_m": 17053.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025088_20100204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101175_20110204.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 1755.0
+   },
+   {
+    "ca_m": 20320.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101175_20110204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108315_20120202.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 3032.0
+   },
+   {
+    "ca_m": 23659.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108315_20120202.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/01/FCCNS115299_20130131.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 3065.0
+   },
+   {
+    "ca_m": 28103.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/01/FCCNS115299_20130131.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/01/FCCNS122993_20140130.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 3424.0
+   },
+   {
+    "ca_m": 29149.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/01/FCCNS122993_20140130.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132570_20150223.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 3436.0
+   },
+   {
+    "ca_m": 30638.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132570_20150223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141655_20160202.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 5648.0
+   },
+   {
+    "ca_m": 35664.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141655_20160202.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151786_20170215.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 3573.0
+   },
+   {
+    "ca_m": 37600.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151786_20170215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/02/FCCNS161693_20180228.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 3981.0
+   },
+   {
+    "ca_m": 42636.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/02/FCCNS161693_20180228.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/01/FCCNS170164_20190129.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 46826.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/01/FCCNS170164_20190129.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/01/FCMKW135649_20200128.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 6354.0
+   },
+   {
+    "ca_m": 53670.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/01/FCMKW135649_20200128.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/01/FCMKW132774_20210126.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 7171.0
+   }
+  ],
+  "MERY.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115615_20190213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123530_20200212.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 80.851
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123530_20200212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131792_20210215.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 90.34
+   }
+  ],
+  "MF.PA": [
+   {
+    "ca_m": 5953.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS109228_20120321.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/03/FCCNS116422_20130328.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 525.4
+   }
+  ],
+  "MMB.PA": [
+   {
+    "ca_m": 7216.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/03/FCBWR076699_20140312.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/03/FCBWR083754_20150311.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 1307.0
+   },
+   {
+    "ca_m": 7170.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/03/FCBWR083754_20150311.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/03/FCBWR091388_20160309.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 41.0
+   }
+  ],
+  "MRN.PA": [
+   {
+    "ca_m": 587.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015237_20100323.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019852_20110316.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   }
+  ],
+  "MTU.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/04/FCECO010943_20090401.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015362_20100331.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 4.126
+   },
+   {
+    "ca_m": 684.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015361_20100331.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015362_20100331.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019700_20110302.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/04/FCECO020590_20110429.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": -131.32
+   },
+   {
+    "ca_m": 838.309,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019700_20110302.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/04/FCECO020590_20110429.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/03/FCECO024548_20120330.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": -16.681
+   },
+   {
+    "ca_m": 1131.145,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/03/FCECO024548_20120330.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/03/FCECO029001_20130306.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 36.408
+   },
+   {
+    "ca_m": 1246.456,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/03/FCECO036072_20150304.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/03/FCECO039425_20160302.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 30.331
+   },
+   {
+    "ca_m": 2093.577,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/03/FCECO054056_20200303.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/03/FCECO058015_20210304.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": null
+   }
+  ],
+  "NEX.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/02/FCCNS170497_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW139582_20200220.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 14.0
+   }
+  ],
+  "NK.PA": [
+   {
+    "ca_m": 3449.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/02/FCECO010413_20090212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014854_20100215.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 161.3
+   },
+   {
+    "ca_m": 2773.7,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014854_20100215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019487_20110215.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 41.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024025_20120215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028751_20130214.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 282.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032506_20140213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035896_20150212.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 242.0
+   },
+   {
+    "ca_m": 4590.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049818_20190213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053846_20200212.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 559.6
+   }
+  ],
+  "NRG.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/03/FCECO010891_20090325.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/03/FCECO015283_20100325.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": -4.6
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/03/FCECO019881_20110317.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/03/FCECO024367_20120315.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 32.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/03/FCECO024367_20120315.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/03/FCECO029124_20130319.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 45.6
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/03/FCECO029124_20130319.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/03/FCECO032811_20140312.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 37.1
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/03/FCECO032811_20140312.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/03/FCECO036187_20150317.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 19.8
+   }
+  ],
+  "NXI.PA": [
+   {
+    "ca_m": 2682.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/02/FCCNS016934_20090204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/02/FCCNS017407_20090224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025097_20100204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025546_20100224.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 24.787
+   },
+   {
+    "ca_m": 2837.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025097_20100204.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025546_20100224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101550_20110222.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": -49.858
+   },
+   {
+    "ca_m": 2747.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101550_20110222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108691_20120221.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 119.758
+   },
+   {
+    "ca_m": 2602.875,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108691_20120221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115759_20130219.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 2831.283,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115759_20130219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/02/FCCNS123464_20140218.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132438_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142077_20160216.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 35.7
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142077_20160216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/04/FCCNS153286_20170406.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 123.521
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130502_20200225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW138514_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 160.7
+   }
+  ],
+  "OLG.PA": [
+   {
+    "ca_m": 192.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2009/10/FCACT009011_20091027.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/07/FCACT011782_20100728.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/10/FCACT012410_20101005.pdf"
+    ],
+    "fin": "2009-06-30",
+    "net_m": 5.1
+   },
+   {
+    "ca_m": 160.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/07/FCACT011782_20100728.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/10/FCACT012410_20101005.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/07/FCACT015535_20110727.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/10/FCACT016459_20111028.pdf"
+    ],
+    "fin": "2010-06-30",
+    "net_m": -35.6
+   },
+   {
+    "ca_m": 154.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/07/FCACT015535_20110727.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/10/FCACT016459_20111028.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/10/FCACT020649_20121031.pdf"
+    ],
+    "fin": "2011-06-30",
+    "net_m": -28.03
+   },
+   {
+    "ca_m": 147.092,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/10/FCACT020649_20121031.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/10/FCACT024463_20131015.pdf"
+    ],
+    "fin": "2012-06-30",
+    "net_m": -28.02
+   },
+   {
+    "ca_m": 137.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/10/FCACT024463_20131015.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/07/FCACT027381_20140725.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/10/FCACT028164_20141014.pdf"
+    ],
+    "fin": "2013-06-30",
+    "net_m": -19.9
+   },
+   {
+    "ca_m": 120.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/07/FCACT027381_20140725.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/10/FCACT028164_20141014.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/07/FCACT031354_20150724.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/10/FCACT032183_20151013.pdf"
+    ],
+    "fin": "2014-06-30",
+    "net_m": -26.4
+   },
+   {
+    "ca_m": 103.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/07/FCACT031354_20150724.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/10/FCACT032183_20151013.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2016/07/FCACT035456_20160725.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2016/10/FCACT036528_20161028.pdf"
+    ],
+    "fin": "2015-06-30",
+    "net_m": -21.4
+   }
+  ],
+  "OPM.PA": [
+   {
+    "ca_m": 2696.5,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/01/FCCNS016791_20090129.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/03/FCCNS025961_20100318.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 2458.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/03/FCCNS025961_20100318.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS101978_20110317.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 3249.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS101978_20110317.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS108958_20120308.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 4220.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS108958_20120308.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115889_20130228.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 164.7
+   },
+   {
+    "ca_m": 4806.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076397_20140227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115889_20130228.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 173.4
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076397_20140227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083444_20150225.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 193.2
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2018/03/FCECO046191_20180313.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049823_20190214.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 425.177
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049823_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053912_20200219.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 533.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/164/8888/01/FC164376862_20210311.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053912_20200219.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 258.197
+   }
+  ],
+  "OR.PA": [
+   {
+    "ca_m": 17541.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/02/FCCNS017260_20090216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025389_20100215.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 1948.3
+   },
+   {
+    "ca_m": 17472.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025389_20100215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101337_20110210.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 1792.2
+   },
+   {
+    "ca_m": 19495.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101337_20110210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108525_20120213.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 2239.7
+   },
+   {
+    "ca_m": 20343.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108525_20120213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115546_20130211.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 2438.4
+   },
+   {
+    "ca_m": 26937.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/02/FCMKW137254_20190207.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW137380_20200206.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 3895.4
+   },
+   {
+    "ca_m": 29873.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW137380_20200206.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2021/02/FCMKW136053_20210211.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 3750.0
+   }
+  ],
+  "ORA.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/02/FCCNS025575_20100225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101578_20110224.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 2997.0
+   },
+   {
+    "ca_m": 45503.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101578_20110224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108694_20120222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115763_20130220.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 4880.0
+   },
+   {
+    "ca_m": 45277.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108694_20120222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115763_20130220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS123780_20140306.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 3895.0
+   },
+   {
+    "ca_m": 43515.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115763_20130220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS123780_20140306.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132422_20150217.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 820.0
+   },
+   {
+    "ca_m": 40981.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS123780_20140306.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132422_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142062_20160216.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 1873.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132422_20150217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS142062_20160216.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 925.0
+   },
+   {
+    "ca_m": 41381.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/177/2020/02/FC177327214_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/177/8888/01/FC177377555_20210317.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/02/FCCNS170628_20190221.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 1954.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/177/2020/02/FC177327214_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/177/8888/01/FC177377555_20210317.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 3006.0
+   }
+  ],
+  "PUB.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR090882_20160211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR100639_20170428.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 901.0
+   },
+   {
+    "ca_m": 11001.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123380_20200206.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131498_20210203.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 841.0
+   }
+  ],
+  "RBT.PA": [
+   {
+    "ca_m": 389.489,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2014/04/FCACT026229_20140424.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2015/04/FCACT030069_20150417.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   }
+  ],
+  "RI.PA": [
+   {
+    "ca_m": 8575.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2013/08/FCBWR072922_20130829.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR080845_20140925.pdf"
+    ],
+    "fin": "2013-06-30",
+    "net_m": null
+   }
+  ],
+  "RMS.PA": [
+   {
+    "ca_m": 1764.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS018361_20090410.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS026506_20100414.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 290.2
+   },
+   {
+    "ca_m": 1914.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/04/FCCNS102661_20110419.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/8888/01/FCCNS026506_20100414.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 288.8
+   },
+   {
+    "ca_m": 2400.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/04/FCCNS102661_20110419.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/04/FCCNS109685_20120412.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 421.7
+   },
+   {
+    "ca_m": 2841.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/04/FCCNS109685_20120412.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/04/FCCNS116875_20130416.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 594.3
+   },
+   {
+    "ca_m": 3484.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/04/FCCNS116875_20130416.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/04/FCCNS124746_20140411.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 739.9
+   },
+   {
+    "ca_m": 3754.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/04/FCCNS124746_20140411.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/04/FCCNS134113_20150417.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 790.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2019/03/FCCNS170995_20190320.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130511_20200226.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 1405.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW130511_20200226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2022/02/FCMKW135592_20220218.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 1528.2
+   }
+  ],
+  "RNO.PA": [
+   {
+    "ca_m": 38971.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/02/FCCNS101301_20110210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108623_20120216.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 3420.0
+   },
+   {
+    "ca_m": 42628.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/02/FCCNS108623_20120216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115628_20130214.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 2092.0
+   },
+   {
+    "ca_m": 41270.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2014/03/FC281053163_20140310.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/02/FCCNS115628_20130214.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 1772.0
+   },
+   {
+    "ca_m": 40932.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2014/03/FC281053163_20140310.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132303_20150212.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 586.0
+   },
+   {
+    "ca_m": 41055.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/02/FCCNS132303_20150212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141969_20160212.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 1890.0
+   },
+   {
+    "ca_m": 45327.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/02/FCCNS141969_20160212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151657_20170210.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 2823.0
+   },
+   {
+    "ca_m": 51243.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2018/02/FC281228167_20180223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/02/FCCNS151657_20170210.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 3419.0
+   },
+   {
+    "ca_m": 58770.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2018/02/FC281228167_20180223.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2019/02/FC281270101_20190221.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 5114.0,
+    "retraite_ensuite": {
+     "net_m": 5212.0
+    }
+   },
+   {
+    "ca_m": 57419.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2019/02/FC281270101_20190221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW138647_20200214.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 3302.0
+   },
+   {
+    "ca_m": 55537.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/281/2021/02/FC281374842_20210219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2020/02/FCMKW138647_20200214.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": -141.0
+   }
+  ],
+  "RUI.PA": [
+   {
+    "ca_m": 3932.652,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/EQS/2019/03/FCEQS000464_20190312.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/EQS/8888/01/FCEQS000086_20180426.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 265.583
+   }
+  ],
+  "SAN.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/02/FCECO010373_20090211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014786_20100210.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 7186.0
+   }
+  ],
+  "SCR.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/03/FCCNS142509_20160304.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/02/FCCNS161629_20180223.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": 642.0
+   }
+  ],
+  "SGO.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014974_20100225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019610_20110224.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 202.0
+   },
+   {
+    "ca_m": 40119.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019610_20110224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024050_20120216.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 1129.0
+   },
+   {
+    "ca_m": 42116.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024050_20120216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028839_20130220.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 1284.0
+   },
+   {
+    "ca_m": 43198.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028839_20130220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032562_20140219.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 42025.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032562_20140219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO036011_20150225.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 595.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO036011_20150225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039381_20160225.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 953.0
+   },
+   {
+    "ca_m": 41774.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049938_20190221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053989_20200227.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053989_20200227.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057929_20210225.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 1406.0
+   }
+  ],
+  "SK.PA": [
+   {
+    "ca_m": 4253.1,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083462_20150226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR091092_20160225.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 6812.2,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115909_20190228.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131994_20210224.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": null
+   }
+  ],
+  "SOP.PA": [
+   {
+    "ca_m": 4095.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR117017_20190412.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR124920_20200414.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 125.1
+   },
+   {
+    "ca_m": 4434.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR132030_20210226.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR124920_20200414.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 160.3
+   }
+  ],
+  "SU.PA": [
+   {
+    "ca_m": 18311.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/02/FCECO010514_20090219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014889_20100218.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 15793.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014889_20100218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019518_20110217.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 19580.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019518_20110217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024089_20120222.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 22387.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024089_20120222.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028848_20130221.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 23946.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028848_20130221.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032572_20140220.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 23551.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083372_20150219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032572_20140220.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 24939.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083372_20150219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR090986_20160217.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 24743.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2018/02/FCECO045917_20180215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049826_20190214.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 2150.0
+   },
+   {
+    "ca_m": 25720.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2019/02/FCECO049826_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053920_20200220.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 2334.0
+   },
+   {
+    "ca_m": 27158.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053920_20200220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057791_20210211.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 2413.0
+   }
+  ],
+  "SW.PA": [
+   {
+    "ca_m": 18397.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/11/FCCNS121610_20131114.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/11/FCCNS130398_20141113.pdf"
+    ],
+    "fin": "2013-08-31",
+    "net_m": 439.0
+   },
+   {
+    "ca_m": 18016.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/11/FCCNS130398_20141113.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/11/FCCNS140050_20151119.pdf"
+    ],
+    "fin": "2014-08-31",
+    "net_m": 490.0
+   },
+   {
+    "ca_m": 19815.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2015/11/FCCNS140050_20151119.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/11/FCCNS149785_20161122.pdf"
+    ],
+    "fin": "2015-08-31",
+    "net_m": 700.0
+   },
+   {
+    "ca_m": 20245.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2016/11/FCCNS149785_20161122.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/11/FCCNS159436_20171120.pdf"
+    ],
+    "fin": "2016-08-31",
+    "net_m": 637.0
+   },
+   {
+    "ca_m": 20698.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2017/11/FCCNS159436_20171120.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/11/FCCNS168633_20181108.pdf"
+    ],
+    "fin": "2017-08-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 20407.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2018/11/FCCNS168633_20181108.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/MKW/2019/11/FCMKW132303_20191107.pdf"
+    ],
+    "fin": "2018-08-31",
+    "net_m": null
+   }
+  ],
+  "TEP.PA": [
+   {
+    "ca_m": 2432.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2014/02/FCBWR076369_20140225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083448_20150225.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 128.8
+   },
+   {
+    "ca_m": 2758.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2015/02/FCBWR083448_20150225.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2016/02/FCBWR091088_20160224.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 150.0
+   },
+   {
+    "ca_m": 5355.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123692_20200220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR132014_20210225.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 400.0
+   }
+  ],
+  "TFI.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2009/02/FCECO010508_20090219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014891_20100218.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": 163.8
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2010/02/FCECO014891_20100218.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019524_20110217.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": 114.4
+   },
+   {
+    "ca_m": 2622.4,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2011/02/FCECO019524_20110217.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024033_20120216.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": 228.3
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2012/02/FCECO024033_20120216.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028819_20130219.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": 182.7
+   },
+   {
+    "ca_m": 2620.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2013/02/FCECO028819_20130219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032545_20140219.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": 136.0
+   },
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2014/02/FCECO032545_20140219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035940_20150219.pdf"
+    ],
+    "fin": "2013-12-31",
+    "net_m": 137.0
+   },
+   {
+    "ca_m": 2091.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2015/02/FCECO035940_20150219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2016/02/FCECO039304_20160218.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": 412.7
+   },
+   {
+    "ca_m": 2337.3,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2020/02/FCECO053877_20200214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ECO/2021/02/FCECO057795_20210211.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 154.8
+   }
+  ],
+  "TTE.PA": [
+   {
+    "ca_m": 200316.0,
+    "devise": "USD",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123382_20200206.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131640_20210209.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 11267.0
+   }
+  ],
+  "UBI.PA": [
+   {
+    "ca_m": 1057.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2009/05/FCCNS019886_20090527.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/05/FCCNS027681_20100518.pdf"
+    ],
+    "fin": "2009-03-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 871.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2010/05/FCCNS027681_20100518.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/05/FCCNS103493_20110512.pdf"
+    ],
+    "fin": "2010-03-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 1038.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/05/FCCNS103493_20110512.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/06/FCCNS104381_20110628.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/05/FCCNS110662_20120515.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/07/FCCNS111492_20120702.pdf"
+    ],
+    "fin": "2011-03-31",
+    "net_m": -52.12
+   },
+   {
+    "ca_m": 1061.296,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/05/FCCNS110662_20120515.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/07/FCCNS111492_20120702.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/06/FCCNS118556_20130626.pdf"
+    ],
+    "fin": "2012-03-31",
+    "net_m": 37.321
+   },
+   {
+    "ca_m": 1256.164,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/06/FCCNS118556_20130626.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/06/FCCNS126806_20140626.pdf"
+    ],
+    "fin": "2013-03-31",
+    "net_m": 64.831
+   }
+  ],
+  "VCT.PA": [
+   {
+    "ca_m": 2582.465,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2019/02/FCBWR115727_20190219.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123572_20200213.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 2739.993,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123572_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131794_20210215.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 149.0
+   }
+  ],
+  "VIE.PA": [
+   {
+    "ca_m": 23879.6,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR083886_20150318.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR091592_20160317.pdf"
+    ],
+    "fin": "2014-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 24964.8,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR091592_20160317.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/8888/01/FCBWR099348_20170315.pdf"
+    ],
+    "fin": "2015-12-31",
+    "net_m": null
+   }
+  ],
+  "VIV.PA": [
+   {
+    "ca_m": null,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2017/02/FC215163727_20170224.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2018/02/FC215227439_20180215.pdf"
+    ],
+    "fin": "2016-12-31",
+    "net_m": 1256.0
+   },
+   {
+    "ca_m": 12444.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2018/02/FC215227439_20180215.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2019/02/FC215269576_20190214.pdf"
+    ],
+    "fin": "2017-12-31",
+    "net_m": 1228.0
+   },
+   {
+    "ca_m": 13932.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2019/02/FC215269576_20190214.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2020/02/FC215327314_20200213.pdf"
+    ],
+    "fin": "2018-12-31",
+    "net_m": 127.0
+   },
+   {
+    "ca_m": 15898.0,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2020/02/FC215327314_20200213.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/215/2021/03/FC215376091_20210303.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": 1583.0
+   }
+  ],
+  "VLA.PA": [
+   {
+    "ca_m": 4.841,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2011/03/FCCNS102103_20110328.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS109348_20120329.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 10.263,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2012/03/FCCNS109348_20120329.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/03/FCCNS116386_20130326.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 3.431,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2013/03/FCCNS116386_20130326.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/CNS/2014/03/FCCNS124141_20140324.pdf"
+    ],
+    "fin": "2012-12-31",
+    "net_m": null
+   }
+  ],
+  "VRLA.PA": [
+   {
+    "ca_m": 2585.9,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2020/02/FCBWR123694_20200220.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/BWR/2021/02/FCBWR131958_20210224.pdf"
+    ],
+    "fin": "2019-12-31",
+    "net_m": null
+   }
+  ],
+  "VU.PA": [
+   {
+    "ca_m": 54.035,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2009/02/FCACT006518_20090212.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/02/FCACT010009_20100211.pdf"
+    ],
+    "fin": "2008-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 56.621,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2010/02/FCACT010009_20100211.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/02/FCACT013622_20110210.pdf"
+    ],
+    "fin": "2009-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 44.408,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2011/02/FCACT013622_20110210.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/03/FCACT017919_20120319.pdf"
+    ],
+    "fin": "2010-12-31",
+    "net_m": null
+   },
+   {
+    "ca_m": 58.95,
+    "devise": "EUR",
+    "documents": [
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2012/03/FCACT017919_20120319.pdf",
+     "https://fr.ftp.opendatasoft.com/datadila/INFOFI/ACT/2013/03/FCACT022013_20130318.pdf"
+    ],
+    "fin": "2011-12-31",
+    "net_m": null
+   }
+  ]
+ },
+ "source": "Communiqués de résultats annuels : registre officiel info-financiere.gouv.fr (DILA), documents servis par fr.ftp.opendatasoft.com (adresse de chaque document dans « documents »)",
+ "telecharge_le": "2026-12-29"
+}
