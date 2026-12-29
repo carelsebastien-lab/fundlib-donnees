@@ -24,6 +24,7 @@ import construire_cours_us as cu  # noqa: E402
 import historique_cours as hc  # noqa: E402
 import nombre_actions as na  # noqa: E402
 import prix_sec as px  # noqa: E402
+import scissions as sci  # noqa: E402
 from construire_societes_us import est_action  # noqa: E402
 from decouper import PAQUETS, SUR, numero_paquet, ranger  # noqa: E402
 
@@ -78,7 +79,8 @@ def noms_connus(v, chercher):
         return [v['nom']]
 
 
-def construire(titres, base, rapports_de, journal):
+def construire(titres, base, rapports_de, journal, scissions=None):
+    """`scissions` : {symbole de la société: [(jour, facteur)]} (scissions.par_societe)."""
     titres = hc.sans_attente(titres)
     index, fins = hc.par_symbole(titres), {}
     for c, t in titres.items():
@@ -86,10 +88,12 @@ def construire(titres, base, rapports_de, journal):
     tot = min(t.jours[0] for t in titres.values())
     dernier = max(t.jours[-1] for t in titres.values())
     grille, res = hc.Grille(hc.jour(dernier)), {}
+    principaux, scissions = {v['cik']: s for s, v in base.items()}, scissions or {}
     for symbole, v in symboles(base):
-        suite = hc.chaine(symbole, [v['nom']], titres, index, fins)
+        donnees = scissions.get(symbole) or scissions.get(principaux.get(v.get('cik')), [])
+        suite = hc.chaine(symbole, [v['nom']], titres, index, fins, donnees)
         if suite and suite[-1][1] > tot + 60:  # la série commence après le début des fichiers : un ancien nom, peut-être
-            suite = hc.chaine(symbole, noms_connus(v, True), titres, index, fins)
+            suite = hc.chaine(symbole, noms_connus(v, True), titres, index, fins, donnees)
         if not suite:
             journal[symbole] = {'raison': 'aucun cours'}
             continue
@@ -99,7 +103,7 @@ def construire(titres, base, rapports_de, journal):
             continue
         # un certificat étranger (ADR) compte autrement ses actions : une division de l'action ne le touche pas, et ses rapports ne disent pas la sienne
         certificat = v.get('etranger') and px.genre(titres[suite[0][0]].noms[-1][2]) == 'certificat'
-        ajustee, divisions, arret = hc.ajuster(s, [] if certificat else rapports_de(v), [a for _, a, _ in suite], [x for c, _, _ in suite for x in hc.CONNUES.get(c, [])])
+        ajustee, divisions, arret = hc.ajuster(s, [] if certificat else rapports_de(v), [a for _, a, _ in suite], [x for c, _, _ in suite for x in hc.CONNUES.get(c, [])], donnees)
         x = grille.ecrire(ajustee)
         journal[symbole] = {'titres': [(c, hc.jour(a).isoformat(), hc.jour(b).isoformat()) for c, a, b in suite], 'debut': hc.jour(ajustee[0][0]).isoformat(),
                             'divisions': [(hc.jour(j).isoformat(), round(k, 4), p) for j, k, p in divisions], 'arret': arret, 'points': len(x['c']) if x else 0}
@@ -148,7 +152,7 @@ def main():
         # de chaque rapport, seulement ses nombres d'actions : toute l'archive ne tient pas en mémoire
         rapports[cik] = sorted(({'depot': x['depot'], 'faits': f} for x in d.values() if (f := {k: n for k, n in x['faits'].items() if k[0] in na.MOYEN_DILUE or k[0] == na.AU_BILAN})), key=lambda x: x['depot'])
     journal = {}
-    grille, res = construire(titres, base, lambda v: rapports.get(v['cik'], []), journal)
+    grille, res = construire(titres, base, lambda v: rapports.get(v['cik'], []), journal, sci.par_societe())
     verifier(publies(), res)
     paquets = {f'{n:02d}.json': {'version': VERSION, 'source': 'SEC, Fails-to-Deliver Data', **grille.entete(), 'societes': {}} for n in range(PAQUETS)}
     for s in sorted(res):
