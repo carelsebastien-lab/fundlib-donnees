@@ -44,9 +44,14 @@ def valeur(texte):
 
 @lru_cache(maxsize=64)
 def pages(chemin_pdf):
-    r = subprocess.run(['pdftotext', '-layout', chemin_pdf, '-'], capture_output=True, check=True)
+    # le texte est gardé à côté du document (refait dès que le document est plus récent) : quarante documents se relisent sans les reconvertir
+    texte = chemin_pdf + '.layout'
+    if not os.path.exists(texte) or os.path.getmtime(texte) < os.path.getmtime(chemin_pdf):
+        subprocess.run(['pdftotext', '-layout', chemin_pdf, texte], capture_output=True, check=True)
+    with open(texte, 'rb') as f:
+        brut = f.read().decode('utf-8', 'replace')
     # certains PDF glissent des caractères de commande dans une ligne : un blanc à leur place, les colonnes ne bougent pas
-    return re.sub(r'[\x00-\x08\x0e-\x1f]', ' ', r.stdout.decode('utf-8', 'replace')).split('\f')
+    return re.sub(r'[\x00-\x08\x0e-\x1f]', ' ', brut).split('\f')
 
 
 def serre(x):
@@ -136,7 +141,7 @@ def preuve_1(societe, cache):
 
 
 # les grandeurs dont seul le montant compte : le signe d'écriture change d'un tableau à l'autre
-SANS_SIGNE = {'invest_corporels', 'invest_incorporels', 'dividendes', 'dette_lt', 'dette_ct', 'dettes_totales', 'passif_ct', 'impot', 'cout_ventes', 'loyers'}
+SANS_SIGNE = {'invest_corporels', 'invest_incorporels', 'dividendes', 'dette_lt', 'dette_ct', 'dettes_totales', 'passif_ct', 'impot', 'cout_ventes', 'dividendes_bis', 'invest_incorporels_bis', 'loyers', 'loyers_lt', 'loyers_ct'}
 
 
 def comparable(cle, texte):

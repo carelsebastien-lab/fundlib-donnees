@@ -37,11 +37,13 @@ def grandeurs_de(cases, loyers):
         ordinaires, preference = g.pop('actions_ord', None), g.pop('actions_pref', None)
         if ordinaires is not None and preference is not None:
             g['actions'] = ordinaires + preference
-    reserves = g.pop('dividendes_reserves', None)  # distribution payée en deux lignes (dividende et remboursement de réserves) : les deux ou rien
-    if any(k == 'dividendes_reserves' for k in cases):
-        g['dividendes'] = None if reserves is None or g.get('dividendes') is None else g['dividendes'] + reserves
-        if g['dividendes'] is None:
-            del g['dividendes']
+    # un montant que les comptes donnent en deux lignes (« clé » et « clé_bis ») : la somme des deux, ou rien
+    for cle in [k for k in cases if k.endswith('_bis')]:
+        base, ajout = cle[:-4], g.pop(cle, None)
+        if ajout is None or g.get(base) is None:
+            g.pop(base, None)
+        else:
+            g[base] += ajout
     lt, ct = g.pop('dette_lt', None), g.pop('dette_ct', None)
     if lt is not None and ct is not None:
         g['dette'] = {'totale': lt + ct, 'lt': lt, 'ct': ct, 'loyers_compris': loyers == 'compris'}
@@ -80,7 +82,8 @@ def lignes(societe, colonnes):
     i = {c: colonnes.index(c) for c in ('dette', 'incorporels_m')}
     for ligne in toutes:
         g = par_fin[ligne[0]]['N']
-        if societe['loyers'] == 'a_part' and g.get('loyers') is None:
+        lus_a_part = g.get('loyers') is not None or (g.get('loyers_lt') is not None and g.get('loyers_ct') is not None)
+        if societe['loyers'] == 'a_part' and not lus_a_part:
             ligne[i['dette']] = None  # sans les loyers, le ratio serait trop bas
         if all(g.get(k) is None for k in ('goodwill', 'incorporels', 'incorporels_et_ecart')):
             ligne[i['incorporels_m']] = None  # pas lus : ce n'est pas zéro

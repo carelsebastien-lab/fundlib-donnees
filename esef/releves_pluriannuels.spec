@@ -553,7 +553,7 @@ flux_exploitation|Cash flow from operating activities
 invest_corporels|Property, plant, and equipment: capital expenditures 14, 24
 invest_incorporels|Intangible assets: capital expenditures 15, 24
 dividendes|Dividend payment to shareholders of Sika AG
-dividendes_reserves|Repayment of reserves from capital contribution
+dividendes_bis|Repayment of reserves from capital contribution
 [sik25 235 2024,2025 h=1]
 net|per share (CHF mn)
 actions|diluted earnings per share
@@ -591,6 +591,8 @@ actif_total|Total assets
 dette_ct|Financial debts 14
 passif_ct|Total current liabilities
 dette_lt|Financial debts 14|o=2
+loyers_ct|Lease liabilities 18
+loyers_lt|Lease liabilities 18|o=2
 dettes_totales|Total liabilities
 reserves|Retained earnings
 capitaux_propres|Equity attributable to Schindler shareholders
@@ -651,3 +653,97 @@ actif_total|Total assets Million CHF
 actif_ct|Current assets Million CHF
 passif_ct|Current liabilities Million CHF
 capitaux_totaux|Total shareholders' equity Million CHF
+=FRA.DE|Fraport AG|EUR|12-31|a_part
+saut 2021-12-31 net|bénéfice 82,8 après la perte de 657,6 de 2020 (trafic passagers effondré en 2020, tableau sur dix ans)
+doc fra25 2026-12-29 https://www.fraport.com/content/dam/fraport-company/documents/investoren/eng/publications/annual-reports/Fraport_Annual_Report_2025.pdf/_jcr_content/renditions/original.media_file.download_attachment.file/Fraport_Annual_Report_2025.pdf
+[fra25 188 2025,2024]
+ca|Revenue (5)
+exploitation|Operating result
+avant_impot|Result from ordinary operations
+impot|Taxes on income (15)
+net|thereof profit attributable to shareholders of Fraport AG
+amortissements|Depreciation and amortization (10)
+[fra25 190 2025,2024]
+tresorerie|Cash and cash equivalents (30)
+immobilisations|Property, plant, and equipment (20)
+reserves|Revenue reserves (31)
+capitaux_propres|Equity attributable to shareholders of Fraport AG (31)
+[fra25 191 2025,2024]
+flux_exploitation|Cash flow from operating activities (43)
+invest_corporels|Capital expenditure for property, plant, and equipment (20)
+invest_incorporels|Investments in airport operating projects (18)
+invest_incorporels_bis|Investments for other intangible assets (19)
+[fra25 227 2025,2024 p=1 h=1]
+actions|Weighted number of shares
+[fra25 296 2025,2024,2023,2022,2021,2020,2019,2018,2017,2016]
+ca|Revenues
+exploitation|Operating result/EBIT
+avant_impot|Result from ordinary operations/EBT
+impot|Taxes on income
+[fra25 296 2025,2024,2023,2022,2021,2020,2019,2018,2017,-2016]
+flux_exploitation|Operating cash flow in € million
+[fra25 296 -2025,2024,2023,2022,2021,2020,2019,2018,2017,2016]
+net|shareholders of Fraport AG
+[fra25 297 2025,2024,2023,2022,2021,2020,2019,2018,2017,2016]
+tresorerie|Cash and cash equivalents
+actif_ct|Current assets
+immobilisations|Property, plant, and equipment
+actif_total|Total assets
+passif_ct|Current liabilities
+reserves|Revenue reserves
+capitaux_propres|Equity attributable to shareholders of Fraport AG
+capitaux_totaux|Shareholders’ equity
+=BEI.DE|Beiersdorf AG|EUR|12-31|a_part
+vide actions|le nombre moyen d'actions n'est donné que dans une phrase, pas dans un tableau
+doc bei25 2026-12-29 https://www.beiersdorf.com/~/media/Beiersdorf/investors/financial-publication/2026/annual-report/Beiersdorf-2025-Annual-Report.pdf
+doc bei23 2026-12-29 https://www.beiersdorf.com/~/media/Beiersdorf/investors/financial-publication/2024/annual-report-2023/Beiersdorf-annual-report-2023-en.pdf
+[bei25 233 2024,2025]
+ca|Sales 01
+brut|Gross profit
+cout_ventes|Cost of goods sold 02
+exploitation|Operating result (EBIT)
+avant_impot|Profit before tax
+impot|Income taxes 09
+net|– Equity holders of Beiersdorf AG
+[bei25 235 2024,2025]
+incorporels_et_ecart|Intangible assets 11
+immobilisations|Property, plant, and equipment 12
+tresorerie|Cash and cash equivalents 17
+actif_ct|Current assets
+reserves|Retained earnings 23
+capitaux_propres|Equity attributable to equity holders of Beiersdorf AG
+capitaux_totaux|Equity
+passif_ct|Current liabilities
+[bei25 236 2024,2025]
+amortissements|Depreciation and amortization
+flux_exploitation|Net cash flow from operating activities
+invest_corporels|Investments in property, plant, and equipment, and intangible assets
+dividendes|Cash dividends paid (Beiersdorf AG)
+[bei23 190 2022,2023]
+ca|Sales 01
+brut|Gross profit
+cout_ventes|Cost of goods sold 02
+exploitation|Operating result (EBIT)
+avant_impot|Profit before tax
+impot|Income taxes 09
+net|– Equity holders of Beiersdorf AG
+[bei23 192 2022,2023]
+incorporels_et_ecart|Intangible assets 11
+immobilisations|Property, plant, and equipment 12
+tresorerie|Cash and cash equivalents 17
+actif_ct|Current assets
+reserves|Retained earnings 23
+capitaux_propres|Equity attributable to equity holders of Beiersdorf AG
+capitaux_totaux|Equity
+passif_ct|Current liabilities
+[bei23 193 2022,2023]
+amortissements|Depreciation and amortization
+flux_exploitation|Net cash flow from operating activities
+invest_corporels|Investments in property, plant, and equipment, and intangible assets
+dividendes|Cash dividends paid (Beiersdorf AG)
+[bei25 350 2016,2017,2018,2019,2020,2021,2022,2023,2024,2025]
+ca|Group Sales
+exploitation|Operating Result (EBIT)
+actif_ct|Current assets
+capitaux_totaux|Equity
+actif_total|Total equity and liabilities
