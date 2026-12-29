@@ -1129,3 +1129,35 @@ invest_incorporels|Purchases of intangible assets
 dividendes|Dividends paid to shareholders of Sandoz Group AG
 [sdz25 24 2025,2024 u=1000000 h=1]
 actions|per share
+=DB1.DE|Deutsche Börse AG|EUR|12-31|a_part
+vide ca|entreprise de marché avec activité bancaire : « Sales revenue » et « Net revenue » diffèrent ; aucun des deux n'est retenu
+vide dette_lt|passifs financiers non séparés des opérations de banque et de contrepartie centrale
+vide tresorerie|trésorerie mêlée aux dépôts des participants au marché ; aucun solde du bilan n'est retenu
+doc db125 2026-12-29 https://www.deutsche-boerse.com/resource/blob/4911290/d6d302b8d549de98f963142a9e3987d1/data/DBG-annual-report-2025.pdf
+[db125 161 2025,2024 h=1]
+exploitation|Earnings before interest and tax (EBIT)
+avant_impot|Earnings before tax (EBT)
+impot|Income tax expense 9
+net|Deutsche Börse AG shareholders
+amortissements|losses 10,11,12
+[db125 163 2025,2024 h=1]
+goodwill|Goodwill
+immobilisations|Property, plant and equipment 11,12
+actif_total|Total assets
+[db125 164 2025,2024 h=1]
+capitaux_propres|Shareholders’ equity
+capitaux_totaux|Total equity
+reserves|Retained earnings
+[db125 165 2025,2024 h=1]
+flux_exploitation|Cash flows from operating activities 23
+invest_incorporels|Payments to acquire intangible assets
+invest_corporels|Payments to acquire property, plant and
+[db125 166 2025,2024 h=1]
+dividendes|Dividends paid 18
+[db125 248 2025,2024 u=1 h=1]
+actions|Weighted average number of ordinary shares outstanding
+[db125 42 2021,2022,2023,2024,2025 h=1]
+net|Net profit for the period attributable to Deutsche Börse AG shareholders €m
+amortissements|Depreciation, amortization and impairment losses €m
+flux_exploitation|Cash flows from operating activities €m
+capitaux_totaux|Equity €m
