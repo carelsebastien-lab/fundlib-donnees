@@ -5,6 +5,7 @@ de la société affichée : GitHub ne peut pas savoir laquelle est lue (comme an
 
     python3 historique/decouper.py us       # d'après .cache/historique-us.json, écrit par les deux robots d'EDGAR
     python3 historique/decouper.py europe   # d'après comptes-europe.json
+    python3 historique/decouper.py deux-places  # d'après comptes-deux-places.json et les paquets d'EDGAR déjà rangés
     python3 historique/decouper.py anciens  # les seuls exercices d'avant les fichiers lisibles, ajoutés à ce qui est publié
 
 Chaque appel ne remplace que ses sociétés : les autres gardent ce qui est publié. À lancer sur la dernière version du dépôt,
@@ -132,9 +133,29 @@ def ecrire(dossier, tout):
     ranger(dossier, paquets)
 
 
+def ranger_les_deux_places():
+    """Les sociétés étrangères cotées aussi à New York, sous leur symbole d'origine : les mêmes exercices que sous leur symbole de New York, tels que rangés.
+    Leur source a son propre nom (« new_york ») : une appli d'avant, qui ne la connaît pas, ne lit pas ces paquets-là. À lancer après « us »."""
+    dossier = os.path.join(RACINE, DOSSIER)
+    avant = publies(dossier)
+    with open(os.path.join(RACINE, 'comptes-deux-places.json'), encoding='utf-8') as f:
+        lu = json.load(f)['societes']
+    tout = {k: s for k, s in avant.items() if s['source'] != 'new_york'}
+    nouvelles = {}
+    for symbole, s in lu.items():
+        d_edgar = avant.get(s['new_york'].replace('-', '.'))
+        if symbole not in tout and SUR.match(symbole) and d_edgar and d_edgar['source'] == 'edgar' and d_edgar['devise'] == s['devise']:
+            nouvelles[symbole] = {**d_edgar, 'source': 'new_york'}
+    tout.update(nouvelles)
+    ecrire(dossier, tout)
+    print('%s : %d sociétés, %d exercices (new_york)' % (DOSSIER, *compte(nouvelles, 'new_york')))
+
+
 def main(partie):
     if partie == 'anciens':
         return ajouter_les_anciens()
+    if partie == 'deux-places':
+        return ranger_les_deux_places()
     source, chemin = {'us': ('edgar', chemin_historique(RACINE)), 'europe': ('esef', os.path.join(RACINE, 'comptes-europe.json'))}[partie]
     with open(chemin, encoding='utf-8') as f:
         lu = json.load(f)

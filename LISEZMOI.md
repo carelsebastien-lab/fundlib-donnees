@@ -61,6 +61,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - Cases complétées sur preuve (29/12/2026) : le résultat d'exploitation non publié vaut ventes - charges quand le même compte de résultat le prouve
   (ventes - charges + résultat hors exploitation = résultat avant impôt), jamais si une autre année de la société le dément ; les capitaux propres des
   sociétés de personnes sont la part des associés quand elle boucle le bilan. Aucun chiffre déjà lu n'est remplacé.
+- `comptes-deux-places.json` (29/12/2026, `edgar/construire_deux_places.py`) : les sociétés étrangères qui déposent leurs comptes à la SEC, rangées sous
+  leur symbole d'origine (SAP.DE, NOVN.SW, 7203.T, RY.TO) ; mêmes comptes et mêmes colonnes que `comptes-us.json`, `new_york` dit sous quel symbole. La
+  table `edgar/deux-places.tsv` est relue à la main et tient au numéro CIK. Dans les paquets d'historique, leur source est `new_york`. Une société que
+  `comptes-europe.json` donne déjà n'y est pas.
+- Canadien National dépose ses comptes annuels audités dans un 6-K : `edgar/construire_comptes_etrangers.py` les y lit (`COMPTES_EN_6K`).
 - `raisons-us.json` : pour chaque société américaine, pourquoi chaque case vide du dernier exercice l'est (`edgar/raisons.py`).
 
 - `comptes-europe.json` : sociétés européennes de la base de l'appli (`esef/societes-europe.csv`), derniers

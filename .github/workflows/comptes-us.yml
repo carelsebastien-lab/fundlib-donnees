@@ -12,7 +12,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/dettes.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'comptes_communs.py', 'historique/decouper.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/dettes.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'edgar/construire_deux_places.py', 'edgar/deux-places.tsv', 'comptes_communs.py', 'historique/decouper.py']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
@@ -59,7 +59,9 @@ jobs:
             # l'historique : les paquets portent aussi les sociétés européennes, donc rangés sur la dernière version du dépôt.
             # S'il se vidait, les paquets publiés restent ; les comptes, eux, sont publiés
             python3 historique/decouper.py us || echo "::warning::l'historique américain n'a pas été rangé"
-            git add comptes-us.json societes-us.json fiches-us.json manques-us.json raisons-us.json codes-google-us.tsv historique-paquets
+            # SAP, Novartis, Toyota, les banques du Canada : les mêmes comptes, sous leur symbole d'origine
+            python3 edgar/construire_deux_places.py && python3 historique/decouper.py deux-places || echo "::warning::les sociétés cotées aux deux endroits n'ont pas été rangées"
+            git add comptes-us.json societes-us.json fiches-us.json manques-us.json raisons-us.json codes-google-us.tsv historique-paquets comptes-deux-places.json
             git diff --cached --quiet && exit 0
             git commit -m "Comptes et fiches des sociétés américaines au $(date -u +%F)"
             git push origin HEAD:main && exit 0

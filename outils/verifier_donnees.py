@@ -22,6 +22,7 @@ AUJOURDHUI = date.today()
 ATTENDUS = {
     'comptes-us.json': (100, 3000, ['net_m', 'cp_m', 'actions_m', 'piotroski']),
     'comptes-europe.json': (100, 800, ['net_m', 'cp_m', 'actions_m']),
+    'comptes-deux-places.json': (100, 70, ['net_m', 'cp_m', 'ca_m']),  # refait avec comptes-us.json
     'fiches-us.json': (100, 4000, []),
     'fiches-monde.json': (120, 800, []),
     'societes-us.json': (100, 4000, []),

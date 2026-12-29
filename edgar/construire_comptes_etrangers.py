@@ -30,6 +30,8 @@ from construire_comptes_us import ARCHIVE, cotees, telecharger  # noqa: E402
 
 BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
 FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
+# sociétés qui déposent leurs comptes annuels audités dans un 6-K, et non dans leur 40-F (vérifié une à une, 29/12/2026) : Canadien National
+COMPTES_EN_6K = {16868}
 # fonds, sociétés d'acquisition (SPAC), trusts et véhicules sans activité propre : pas d'entreprise à lire
 _PAS_UNE_ENTREPRISE = re.compile(r'\b(acquisition|fund|trust|etf|etn|income|municipal|portfolio|capital corp|bdc|spac|merger|ishares|proshares|direxion|invesco)\b', re.I)
 
@@ -122,6 +124,12 @@ def annuels(faits, etiquettes, unite, duree):
     return res
 
 
+def comme_annuels(faits):
+    """Les faits d'une société de COMPTES_EN_6K, ses 6-K lus comme des rapports annuels. `annuels` ne garde ensuite que les flux d'un an ; un solde de
+    trimestre est lu aussi, mais jamais pris : `proche` ne retient que celui d'une clôture annuelle."""
+    return {e: {**c, 'units': {u: [{**f, 'form': '40-F'} if f.get('form') == '6-K' else f for f in liste] for u, liste in c.get('units', {}).items()}} for e, c in faits.items()}
+
+
 def proche(serie, d, ecart):
     """La valeur de `serie` ({fin: valeur}) à la date `d`, à `ecart` jours près ; None sinon."""
     if d.isoformat() in serie:
@@ -201,8 +209,11 @@ def main():
             faits, tables = faits_us, (DUREE_US, INSTANT_US, DETTE_US)
         else:
             continue
+        normes = 'IFRS' if faits is faits_ifrs else 'US GAAP'
+        if cik in COMPTES_EN_6K:
+            faits = comme_annuels(faits)
         devise = devise_des_comptes(faits)
-        if not devise or (faits is faits_us and devise == 'USD'):
+        if not devise or (normes == 'US GAAP' and devise == 'USD'):
             continue  # une société américaine sans comptes annuels lisibles : ce n'est pas l'objet de ce script
         lus = grandeurs_societe(faits, devise, *tables)
         if len(lus) < 2:
@@ -213,7 +224,7 @@ def main():
             continue
         for l in toutes:
             l[i_actions] = None  # voir plus haut : le rapport entre l'action cotée à New York et l'action d'origine est inconnu
-        sortie[symbole] = {'nom': nom, 'cik': cik, 'devise': devise, 'normes': 'IFRS' if faits is faits_ifrs else 'US GAAP', 'etranger': True, 'exercices': lignes}
+        sortie[symbole] = {'nom': nom, 'cik': cik, 'devise': devise, 'normes': normes, 'etranger': True, 'exercices': lignes}
         tout[symbole] = dict(sortie[symbole], exercices=toutes)
         devises[symbole] = (place, devise)
     print(f'{len(sortie)} sociétés étrangères avec des comptes annuels', flush=True)
