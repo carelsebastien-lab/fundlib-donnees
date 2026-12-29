@@ -217,7 +217,7 @@ avait pour un pays, ou si une série de prix raccourcit. À la main, après lect
 
 - `budgets.json` : les dépenses et les recettes de l'ensemble des administrations publiques (État, collectivités, sécurité sociale), depuis 1995, en millions de la
   monnaie du pays. Sources : Eurostat (Union européenne, zone euro `EA`, `EU`, Islande, Norvège, Suisse ; réutilisation autorisée avec mention de la source) et, pour
-  les autres, OCDE (comptes nationaux et Perspectives économiques, CC BY 4.0). Clés ISO à deux lettres.
+  les autres, OCDE (comptes nationaux et dette du secteur public, CC BY 4.0). Clés ISO à deux lettres.
   - Dépenses, d'après la nomenclature COFOG : `retraites` (vieillesse et survivants, GF1002 et GF1003), `sante` (GF07), `aides` (le reste de la protection sociale),
     `ecole` (GF09), `economie` (GF04), `securite` (défense et ordre public, GF02 et GF03), `dette` (GF0107, les intérêts et frais de la dette), `reste` (les autres
     services généraux, environnement, logement, culture et loisirs). Quand le pays ne publie pas le détail : `social` (toute la protection sociale) au lieu de
