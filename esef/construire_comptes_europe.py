@@ -22,8 +22,9 @@ RACINE = os.path.dirname(ICI)
 sys.path[:0] = [RACINE, ICI]
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecarter, ecrire_manques, historique,  # noqa: E402
                              manques_ligne, methodes, resultats)
+import complements  # noqa: E402
 import dettes_ifrs  # noqa: E402
-from raccord import actions_du_benefice, derniere_monnaie, lire_jugees, raccorder, remettre_a_l_echelle  # noqa: E402
+from raccord import actions_du_benefice, derniere_monnaie, echelle, lire_jugees, raccorder, remettre_a_l_echelle  # noqa: E402
 from repertoire import lire_table  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
@@ -369,8 +370,10 @@ def resume_du_rapport(brut):
 
 def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
-    faits, unites = {}, {}
+    faits, unites, autres = {}, {}, {}
     for c, periode, u, valeur in resume:
+        if u.startswith('iso4217:') and (plus := complements.garder(c)):
+            autres.setdefault(plus, {})[periode] = float(valeur)
         cle = c if c in CONCEPTS else dettes_ifrs.garder(c) if '/' not in periode and u.startswith('iso4217:') else None
         if cle is None:
             continue
@@ -379,6 +382,8 @@ def faits_du_resume(resume):
             unites[u[8:]] = unites.get(u[8:], 0) + 1
     if unites:
         faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
+    if autres:
+        faits['_complements'] = autres  # sous une clé à part : ni la date d'exercice ni les règles d'avant ne les voient
     return faits
 
 
@@ -432,18 +437,27 @@ def total_des_dettes(n):
     return None
 
 
-def grandeurs(faits, fin):
-    """Les grandeurs de l'exercice clos le `fin` et de l'exercice précédent, d'après un même rapport."""
+def un_an_avant(fin):
+    return date(fin.year - 1, 2, 28) if (fin.month, fin.day) == (2, 29) else fin.replace(year=fin.year - 1)
+
+
+def de_l_exercice(periode, fin_excl):
+    """La période est une durée d'environ un an qui finit à cette date."""
+    if '/' not in periode:
+        return False
+    debut, fin_p = periode.split('/')
+    return abs((jour(fin_p) - fin_excl).days) <= 3 and 350 <= (jour(fin_p) - jour(debut)).days <= 380
+
+
+def grandeurs(faits, fin, completer=False):
+    """Les grandeurs de l'exercice clos le `fin` et de l'exercice précédent, d'après un même rapport. completer : avec les règles de complements.py."""
     res = {'N': {}, 'N-1': {}}
-    for rang, d in (('N', fin), ('N-1', date(fin.year - 1, fin.month, min(fin.day, 28)) if (fin.month, fin.day) == (2, 29) else fin.replace(year=fin.year - 1))):
+    for rang, d in (('N', fin), ('N-1', un_an_avant(fin))):
         fin_excl = d + timedelta(days=1)
         for g, concepts in DUREE.items():
             for c in concepts:
                 for periode, v in faits.get(c, {}).items():
-                    if '/' not in periode:
-                        continue
-                    debut, fin_p = periode.split('/')
-                    if abs((jour(fin_p) - fin_excl).days) <= 3 and 350 <= (jour(fin_p) - jour(debut)).days <= 380:
+                    if de_l_exercice(periode, fin_excl):
                         res[rang].setdefault(g, v)
                 if g in res[rang]:
                     break
@@ -454,6 +468,13 @@ def grandeurs(faits, fin):
                         res[rang].setdefault(g, v)
                 if g in res[rang]:
                     break
+        if completer and res[rang]:
+            autres = {}
+            for c, periodes in faits.get('_complements', {}).items():
+                for periode, v in periodes.items():
+                    if de_l_exercice(periode, fin_excl) if '/' in periode else abs((jour(periode) - fin_excl).days) <= 3:
+                        autres.setdefault(c, v)
+            complements.completer(res[rang], autres)
         # la dette : lue à part, sur toutes ses étiquettes à la fois ; absente du résultat quand elle est inconnue
         valeurs = {}
         for c, periodes in faits.items():
@@ -652,6 +673,63 @@ def trop_proches(fins):
     return any((b - a).days < 330 for a, b in zip(d, d[1:]))
 
 
+def fusionner(colonnes, avant, apres):
+    """Les lignes des règles d'avant, leurs cases vides remplies par les règles avec compléments (même fin d'exercice) : aucun chiffre déjà lu n'est changé."""
+    par_fin = {l[0]: l for l in apres}
+    lignes = [[x if x is not None or l[0] not in par_fin else par_fin[l[0]][i] for i, x in enumerate(l)] for l in avant]
+    return sorted(lignes + [l for f, l in par_fin.items() if f not in {x[0] for x in avant}], key=lambda l: l[0])
+
+
+def fin_precedente(faits, fin):
+    """La date de clôture de l'exercice d'avant, telle que le rapport l'écrit pour son compte de résultat ; None s'il n'en porte pas."""
+    fin_excl = un_an_avant(date.fromisoformat(fin[:10])) + timedelta(days=1)
+    vues = Counter(jour(p.split('/')[1]) for c in DUREE['ca'] + DUREE['net'] + DUREE['brut'] for p in faits.get(c, {}) if de_l_exercice(p, fin_excl))
+    return (vues.most_common(1)[0][0] - timedelta(days=1)).isoformat() if vues else None
+
+
+def exercices_d_avant(colonnes, lignes, lus, precedentes, toutes_les_fins, gardees=GARDEES):
+    """Un rapport redonne l'exercice d'avant : il fait une ligne quand aucune n'existe pour cette année-là (le premier rapport publié, une année sautée).
+    Jamais à moins de onze mois d'une ligne ou d'un rapport (changement de clôture), jamais d'un rapport dont les deux exercices ne sont pas à la même échelle,
+    jamais plus de `gardees` lignes en tout. lus : [(fin, grandeurs)] vérifiés ; precedentes : {fin du rapport: fin de l'exercice d'avant}."""
+    ecart = lambda a, b: abs((date.fromisoformat(a[:10]) - date.fromisoformat(b[:10])).days)
+    ajouts = []
+    for fin, g in reversed(lus):
+        avant, p = precedentes.get(fin), g['N-1']
+        if not avant or ('ca' not in p and 'net' not in p) or echelle(p, g['N']) != 1:
+            continue
+        if any(annee(avant) == annee(x) for x in [l[0] for l in lignes]) or any(ecart(avant, x) < 330 for x in [l[0] for l in lignes] + toutes_les_fins + [a[0] for a in ajouts]):
+            continue
+        ajouts.append((avant, {'N': p, 'N-1': {}}))
+    if not ajouts:
+        return lignes
+    complete = ecarter(colonnes, lignes_societe(sorted(lus + ajouts, key=lambda x: x[0])))
+    nouvelles = [l for l in complete if l[0] in {a[0] for a in ajouts}]
+    place = max(gardees - len(lignes), 0)
+    return sorted(lignes + (sorted(nouvelles, key=lambda l: l[0])[-place:] if place else []), key=lambda l: l[0])
+
+
+def ecarter_actions_douteuses(colonnes, lignes, avant):
+    """Un nombre d'actions ajouté (exercice d'avant, case remplie) à plus d'une fois et demie ou moins des deux tiers de celui de l'exercice déjà lu le plus proche reste vide, avec
+    la dilution et le score qui s'en servent : division ou augmentation de capital, ou calcul par le bénéfice par action faussé, rien ne le dit. avant : les lignes des seules règles d'avant."""
+    if 'actions_m' not in colonnes:
+        return lignes
+    i = colonnes.index('actions_m')
+    lies = [i] + [colonnes.index(c) for c in ('dilution', 'piotroski', 'piotroski_signaux', 'piotroski_sur', 'piotroski_mesures') if c in colonnes]
+    anciennes = {l[0]: l for l in avant}
+    reperes = {int(f[:4]): l[i] for f, l in anciennes.items() if l[i]}
+    sortie = []
+    for l in lignes:
+        l, ancienne = list(l), anciennes.get(l[0])
+        if l[i] and reperes and (ancienne is None or ancienne[i] is None):
+            repere = reperes[min(reperes, key=lambda a: (abs(a - int(l[0][:4])), a))]
+            if not 2 / 3 <= l[i] / repere <= 1.5:
+                for j in lies:
+                    if ancienne is None or ancienne[j] is None:
+                        l[j] = None
+        sortie.append(l)
+    return sortie
+
+
 def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None, clotures=None):
     """Les comptes et les manques, société par société.
 
@@ -671,6 +749,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
     sortie, manques, jugees = {}, {}, lire_jugees()
     for symbole, ident, nom, ajoutee in societes:
         lus, non_lus, sans_ligne, monnaies, bilans = {}, [], [], {}, []
+        completes, precedentes = {}, {}
         liste = rapports_de(ident) or []
         for fin_liste, adresse in liste:
             faits = lire(adresse)
@@ -689,6 +768,8 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             if fin in lus and lus[fin][1] and not annuel:
                 continue  # un rapport daté d'après ses faits ne remplace jamais le rapport annuel du même exercice
             lus[fin] = (g, annuel)  # sinon, deux rapports du même exercice : le plus récent de la liste
+            completes[fin] = grandeurs(faits, date.fromisoformat(fin), completer=True)
+            precedentes[fin] = fin_precedente(faits, fin)
             monnaies[fin] = faits.get('_devise')
         lus = sorted((fin, g) for fin, (g, _) in lus.items())
         if lus and trop_proches([fin for fin, _ in lus] + non_lus):  # un exercice pas encore lu compte aussi : le trimestre qui le suit n'est pas le nouvel exercice
@@ -712,19 +793,28 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                 sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
             continue
         bilans += [(fin, g['N'].get('actif_total')) for fin, g in lus]
-        lus, remis = remettre_a_l_echelle(lus, bilans, jugees.get(ident, ()))
-        lus, devise = derniere_monnaie(lus, monnaies)
-        lus, corrige = raccorder(lus, jugees.get(ident, ()))
+
+        def verifier(rapports_lus):
+            rapports_lus, remis = remettre_a_l_echelle(rapports_lus, bilans, jugees.get(ident, ()))
+            rapports_lus, devise = derniere_monnaie(rapports_lus, monnaies)
+            rapports_lus, corrige = raccorder(rapports_lus, jugees.get(ident, ()))
+            return rapports_lus, devise, remis + corrige
+
+        avec, _, _ = verifier([(fin, completes[fin]) for fin, _ in lus])
+        lus, devise, corrige = verifier(lus)
         devise = next((f for _, quoi, f in jugees.get(ident, ()) if quoi == 'monnaie'), devise)
-        if corrige := remis + corrige:
+        if corrige:
             print(f'{symbole} : {" ; ".join(corrige)}', flush=True)
-        lignes = ecarter(colonnes, lignes_societe(lus))
+        anciennes = ecarter(colonnes, lignes_societe(lus))
+        lignes = fusionner(colonnes, anciennes, ecarter(colonnes, lignes_societe(avec)))
         fin_de = lambda l, c: l[c.index('fin_exercice')]
         # un rapport plus ancien manque encore, et les comptes publiés remontent plus loin sans être dépassés
         if garde and len(garde['exercices']) > len(lignes) and (not lignes or fin_de(garde['exercices'][-1], colonnes_precedentes) >= fin_de(lignes[-1], colonnes)):
             sortie[symbole] = dict(dans_l_ordre(garde, colonnes_precedentes, colonnes), **marques)
             continue
         if lignes:
+            lignes = exercices_d_avant(colonnes, lignes, avec, precedentes, [f for f, _ in liste] + non_lus)
+            lignes = ecarter_actions_douteuses(colonnes, lignes, anciennes)
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
             if not ajoutee and not marques and manques_ligne(colonnes, lignes[-1]):
                 manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}

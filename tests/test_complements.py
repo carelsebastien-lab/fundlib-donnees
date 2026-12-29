@@ -1,0 +1,102 @@
+"""Les compléments de lecture et les exercices d'avant (29/12/2026) : un essai par règle."""
+import os
+import sys
+from datetime import date
+
+RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [RACINE, os.path.join(RACINE, 'esef')]
+import complements as K  # noqa: E402
+import construire_comptes_europe as eu  # noqa: E402
+
+I = 'ifrs-full:'
+COLONNES = ['fin_exercice'] + [c for c, _, _ in eu.CODES] + [eu.COUVERTURE[0]] + [c for c, _, _ in eu.HISTORIQUE] + eu.MONTANTS + eu.METHODES + eu.RESULTATS
+
+
+def completer(g, v):
+    K.completer(g, v)
+    return g
+
+
+def test_ventes_prouvees_par_la_marge_brute():
+    base = {'brut': 40.0, 'cout_ventes': -60.0}
+    assert completer(dict(base), {I + 'RevenueFromSaleOfGoods': 100.0})['ca'] == 100.0
+    assert 'ca' not in completer(dict(base), {I + 'RevenueFromSaleOfGoods': 90.0})  # ne fait pas le compte de résultat : case vide
+    assert completer(dict(base), {I + 'RevenueFromSaleOfGoods': 70.0, I + 'RevenueFromRenderingOfServices': 30.0})['ca'] == 100.0
+    assert completer(dict(base), {K.garder('x:NetSales'): 100.0})['ca'] == 100.0
+    assert 'ca' not in completer({'brut': 40.0}, {I + 'RevenueFromSaleOfGoods': 100.0})  # sans coût des ventes, pas de preuve
+    assert completer(dict(base, ca=5.0), {I + 'RevenueFromSaleOfGoods': 100.0})['ca'] == 5.0
+
+
+def test_amortissements():
+    assert completer({}, {K.AMORTIS: 7.0})['amortissements'] == 7.0
+    assert 'amortissements' not in completer({}, {I + 'AdjustmentsForDepreciationExpense': 3.0, I + 'AdjustmentsForAmortisationExpense': 4.0})
+
+
+def test_achats_sous_un_nom_propre_a_la_societe():
+    tout = K.garder('abc:PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssets')
+    assert completer({}, {tout: 9.0})['invest_corporels'] == 9.0
+    assert 'invest_corporels' not in completer({'invest_incorporels': 1.0}, {tout: 9.0})  # une étiquette IFRS est là : rien n'est ajouté
+    assert 'invest_corporels' not in completer({}, {K.garder('abc:InvestmentsInIntangibleAssets'): 2.0})  # les corporels manquent
+    deux = {K.garder('abc:InvestmentsInIntangibleAssets'): 2.0, K.garder('abc:InvestmentsInPropertyPlantandEquipmentAssets'): 5.0}
+    assert completer({}, deux)['invest_corporels'] == 7.0
+    assert K.garder('abc:ProceedsFromSalesOfPropertyPlantAndEquipment') is None
+
+
+def test_benefice_par_action_de_base_et_dilue():
+    assert completer({}, {K.BPA: 1.5})['bpa'] == 1.5
+
+
+def test_les_complements_ne_changent_pas_un_chiffre_deja_lu():
+    avant = [['2024-12-31', 1.0, None]]
+    apres = [['2024-12-31', 2.0, 3.0], ['2023-12-31', 4.0, None]]
+    assert eu.fusionner(['fin_exercice', 'a', 'b'], avant, apres) == [['2023-12-31', 4.0, None], ['2024-12-31', 1.0, 3.0]]
+
+
+def rapport(annee, ca, ca_avant, fin='-12-31'):
+    faits = {I + 'Revenue': {}, I + 'ProfitLoss': {}}
+    for a, x in ((annee, ca), (annee - 1, ca_avant)):
+        periode = f'{a}-01-01T00:00:00/{a + 1}-01-01T00:00:00'
+        faits[I + 'Revenue'][periode] = x
+        faits[I + 'ProfitLoss'][periode] = x / 10
+    return faits
+
+
+def assembler(rapports):
+    sortie, _ = eu.assembler([('X.PA', 'L', 'X', False)], lambda _: [(f, f) for f in sorted(rapports)], rapports.get, {}, COLONNES)
+    return [(l[0], l[COLONNES.index('ca_m')]) for l in sortie['X.PA']['exercices']]
+
+
+def test_le_premier_rapport_donne_aussi_l_annee_d_avant():
+    assert assembler({'2021-12-31': rapport(2021, 2e8, 1e8)}) == [('2020-12-31', 100.0), ('2021-12-31', 200.0)]
+
+
+def test_une_annee_sautee_vient_du_rapport_suivant():
+    lignes = assembler({'2021-12-31': rapport(2021, 2e8, 1e8), '2023-12-31': rapport(2023, 4e8, 3e8)})
+    assert [f[:4] for f, _ in lignes] == ['2020', '2021', '2022', '2023']
+
+
+def test_pas_d_annee_d_avant_quand_les_echelles_different():
+    faits = rapport(2021, 2e8, 2e5)
+    for c, cle in ((I + 'Assets', 'a'), (I + 'CurrentAssets', 'b'), (I + 'Equity', 'c')):
+        faits[c] = {'2022-01-01T00:00:00': 9e8, '2021-01-01T00:00:00': 9e5}
+    assert [f for f, _ in assembler({'2021-12-31': faits})] == ['2021-12-31']
+
+
+def test_pas_plus_de_six_lignes():
+    lignes = assembler({f'{a}-12-31': rapport(a, 1e8, 1e8) for a in range(2020, 2026)})
+    assert len(lignes) == 6 and lignes[0][0] == '2020-12-31'
+
+
+def test_date_de_l_exercice_d_avant_telle_que_le_rapport_l_ecrit():
+    faits = {I + 'Revenue': {'2021-01-03T00:00:00/2022-01-02T00:00:00': 1.0}}
+    assert eu.fin_precedente(faits, '2023-01-01') == '2022-01-01'
+    assert eu.fin_precedente({}, '2023-01-01') is None
+
+
+def test_nombre_d_actions_ajoute_trop_different():
+    colonnes = ['fin_exercice', 'actions_m', 'dilution']
+    avant = [['2023-12-31', 100.0, None]]
+    lignes = [['2022-12-31', 30.0, 0.1], ['2023-12-31', 100.0, None]]
+    assert eu.ecarter_actions_douteuses(colonnes, lignes, avant)[0] == ['2022-12-31', None, None]
+    lignes[0][1] = 95.0
+    assert eu.ecarter_actions_douteuses(colonnes, lignes, avant)[0][1] == 95.0

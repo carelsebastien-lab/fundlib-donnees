@@ -405,7 +405,8 @@ def test_unilever_retrouve_son_exercice_2025():
     # le même exercice sous deux dates de la liste (cas construit) : une seule ligne 2025
     rapports = {lei: [('2025-12-31', 'a'), (u['fin_dans_la_liste'], 'b')]}
     sortie, _ = eu.assembler([('ULVR.L', lei, 'Unilever PLC', False)], rapports.get, {'a': u['faits'], 'b': u['faits']}.get, {}, colonnes())
-    assert [l[0] for l in sortie['ULVR.L']['exercices']] == ['2025-12-31']
+    # 2024 vient de l'exercice d'avant redonné par le même rapport (29/12/2026)
+    assert [l[0] for l in sortie['ULVR.L']['exercices']] == ['2024-12-31', '2025-12-31']
 
 
 # --- Relecture N-5 : un rapport intermédiaire ne prend jamais la place du rapport annuel ----------------------------
@@ -521,7 +522,8 @@ def test_changement_de_cloture():
     juin = ['2020-06-30', '2021-06-30', '2022-06-30', '2023-06-30']
     assert passe(juin + ['2023-12-31', '2024-12-31', '2025-12-31'], clotures=6) == ['2023-12-31', '2024-12-31', '2025-12-31']
     # des douze derniers mois déposés au 30 juin par une société qui clôt en décembre
-    assert passe(['2024-12-31', '2025-06-30', '2025-12-31', '2026-06-30'], clotures=12) == ['2024-12-31', '2025-12-31']
+    # 2023 : l'exercice d'avant redonné par le rapport 2024 (29/12/2026)
+    assert passe(['2024-12-31', '2025-06-30', '2025-12-31', '2026-06-30'], clotures=12) == ['2023-12-31', '2024-12-31', '2025-12-31']
     # et des trimestres seuls : aucun exercice
     assert passe(['2026-03-31', '2026-06-30', '2026-09-30'], clotures=12) is None
 
