@@ -5,6 +5,7 @@ de la société affichée : GitHub ne peut pas savoir laquelle est lue (comme an
 
     python3 historique/decouper.py us       # d'après .cache/historique-us.json, écrit par les deux robots d'EDGAR
     python3 historique/decouper.py europe   # d'après comptes-europe.json
+    python3 historique/decouper.py anciens  # les seuls exercices d'avant les fichiers lisibles, ajoutés à ce qui est publié
 
 Chaque appel ne remplace que ses sociétés : les autres gardent ce qui est publié. À lancer sur la dernière version du dépôt,
 juste avant de publier.
@@ -72,19 +73,21 @@ def anciens(source):
     return res
 
 
-def completer(societes, vieux):
+def completer(societes, vieux, memes=None):
     """Ajoute à une société déjà dans les paquets ses exercices plus anciens, dans la même monnaie : le chiffre d'affaires et le résultat net, rien d'autre. Un
-    exercice déjà lu, à trente jours près, reste seul : le sien a toutes ses colonnes. Rend le nombre d'exercices ajoutés."""
+    exercice déjà lu, à trente jours près, reste seul : le sien a toutes ses colonnes ; seules ses deux cases vides se remplissent. Une société cotée sous
+    plusieurs symboles les reçoit sous chacun (memes : {symbole: celui du relevé}). Rend le nombre d'exercices ajoutés."""
     ajoutes = 0
-    for nom, (devise, exercices) in vieux.items():
-        s = societes.get(nom)
-        if s is None or s['devise'] != devise:
+    for nom, s in societes.items():
+        devise, exercices = vieux.get(nom) or vieux.get((memes or {}).get(nom)) or (None, {})
+        if s['devise'] != devise or not exercices:
             continue
         connus = [date.fromisoformat(l[0]) for l in s['exercices']]
         premier = min(connus)
         neufs = [[fin, ca, net] + [None] * (len(COLONNES) - 3) for fin, (ca, net) in exercices.items()
                  if date.fromisoformat(fin) < premier and all(abs((date.fromisoformat(fin) - x).days) > 30 for x in connus)]
-        s['exercices'] = sorted(neufs + s['exercices'])
+        remplies = [[l[0]] + [v if (v := l[i]) is not None else exercices.get(l[0], (None, None))[i - 1] for i in (1, 2)] + l[3:] for l in s['exercices']]
+        s['exercices'] = sorted(neufs + remplies, key=lambda l: l[0])
         ajoutes += len(neufs)
     return ajoutes
 
@@ -106,11 +109,37 @@ def compte(societes, source):
     return len(siennes), sum(len(s['exercices']) for s in siennes)
 
 
+def memes(fichier):
+    """{autre symbole: le symbole de la société} (GOOG, GOOGL), écrits comme dans l'appli."""
+    return {autre.replace('-', '.'): k.replace('-', '.') for k, x in fichier['societes'].items() for autre in x.get('autres', [])}
+
+
+def ajouter_les_anciens():
+    dossier = os.path.join(RACINE, DOSSIER)
+    tout = publies(dossier)
+    with open(os.path.join(RACINE, 'comptes-us.json'), encoding='utf-8') as f:
+        us = memes(json.load(f))
+    for source in ('edgar', 'esef'):
+        siennes = {k: s for k, s in tout.items() if s['source'] == source}
+        print('%s : %d exercices ajoutés à ce qui est publié' % (source, completer(siennes, anciens(source), us if source == 'edgar' else {})))
+    ecrire(dossier, tout)
+
+
+def ecrire(dossier, tout):
+    paquets = {f'{n:02d}.json': {'version': VERSION, 'colonnes': COLONNES, 'societes': {}} for n in range(PAQUETS)}
+    for k in sorted(tout):  # ordre des symboles : mêmes données, mêmes octets
+        paquets[f'{numero_paquet(k):02d}.json']['societes'][k] = tout[k]
+    ranger(dossier, paquets)
+
+
 def main(partie):
+    if partie == 'anciens':
+        return ajouter_les_anciens()
     source, chemin = {'us': ('edgar', chemin_historique(RACINE)), 'europe': ('esef', os.path.join(RACINE, 'comptes-europe.json'))}[partie]
     with open(chemin, encoding='utf-8') as f:
-        nouvelles = choisir(json.load(f), source)
-    vieux = completer(nouvelles, anciens(source))
+        lu = json.load(f)
+    nouvelles = choisir(lu, source)
+    vieux = completer(nouvelles, anciens(source), memes(lu) if source == 'edgar' else {})
     dossier = os.path.join(RACINE, DOSSIER)
     avant = publies(dossier)
     tout = {k: s for k, s in avant.items() if s['source'] != source}
@@ -120,10 +149,7 @@ def main(partie):
         if b < a * (1 - TOLERANCE):
             raise SystemExit(f'{DOSSIER} : {b} {quoi} au lieu de {a}, rien n\'est écrit')
     tout.update(nouvelles)
-    paquets = {f'{n:02d}.json': {'version': VERSION, 'colonnes': COLONNES, 'societes': {}} for n in range(PAQUETS)}
-    for k in sorted(tout):  # ordre des symboles : mêmes données, mêmes octets
-        paquets[f'{numero_paquet(k):02d}.json']['societes'][k] = tout[k]
-    ranger(dossier, paquets)
+    ecrire(dossier, tout)
     print('%s : %d sociétés, %d exercices (%s), dont %d d\'avant les fichiers lisibles ; %d sociétés en tout' % (DOSSIER, *compte(nouvelles, source), source, vieux, len(tout)))
 
 
