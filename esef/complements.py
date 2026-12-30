@@ -12,7 +12,8 @@ somme de deux lignes publiées qui font ensemble la grandeur.
   la vente » ; leur somme n'est prise que si elle vaut le total moins le non courant du même bilan. Quand l'actif courant est ainsi complété, le passif
   courant n'est gardé que s'il vérifie la même égalité (total de l'actif - capitaux propres totaux - non courant, aux arrondis près ; sans total des capitaux
   propres, la part du groupe, qui ne ferme le bilan que s'il n'y a pas de minoritaires) ; sinon on essaie « hors vente + destiné à la vente », sinon il
-  reste vide, avec ce qui en dépend."""
+  reste vide, avec ce qui en dépend. Dans l'autre sens, un passif courant complété à côté d'un actif courant balisé qui n'est pas « total - non courant » prend
+  ce dernier pour les ratios s'il est plus grand ; sinon les ratios restent vides. La case de l'actif courant déjà lue n'est pas changée."""
 import csv, os, re
 
 I = 'ifrs-full:'
@@ -101,6 +102,19 @@ def courants(g, v):
                 res['passif_ct'] = next((x for x in essais if x is not None and x > 0 and abs(attendu - x) <= jeu(actif, fonds, v[non_courant], x)), None)
         elif quoi not in g and juste(somme):
             res[quoi] = somme
+    if 'passif_ct' not in g and res.get('passif_ct') is not None and 'actif_ct' in g and actif is not None:
+        # le cas miroir : le passif courant complété compte ce qui est destiné à la vente, l'actif courant balisé peut le mettre à part (Clariane 2023,
+        # Tele2 2025). Même famille : le total moins le non courant de l'actif, s'il dépasse le montant balisé ; rien ne le prouve : pas de passif courant
+        _, _, vente, non_courant = COURANTS[0]
+        if non_courant in v:
+            attendu = actif - v[non_courant]
+            if abs(attendu - g['actif_ct']) > jeu(actif, v[non_courant], g['actif_ct']):
+                if attendu > g['actif_ct']:
+                    res['actif_ct'] = attendu
+                else:
+                    res['passif_ct'] = None
+        elif any(v.get(c) for c in vente):
+            res['passif_ct'] = None
     return res
 
 
