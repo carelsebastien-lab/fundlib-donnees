@@ -931,7 +931,9 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
             # ambigu sans second témoin : un bénéfice par action « total » alors qu'une activité est abandonnée (il peut n'être que celui des
             # poursuivies), ou des minoritaires qui pèsent (on l'a peut-être calculé sur le total)
             b = x['_bpa']
-            ambigu = b.get('abandon_non_nul') or b.get('deux_numerateurs')
+            # la part des actionnaires ordinaires, balisée, est le numérateur : il n'y a plus rien à départager (HSBA, SSE)
+            ordinaire = b.get('ordinaire') is not None or b.get('ordinaire_dilue') is not None
+            ambigu = not ordinaire and (b.get('abandon_non_nul') or b.get('deux_numerateurs'))
             if deduit and ambigu and not temoin(int(l[0][:4]), m):
                 continue
             if not anciens and (par_action is None or deduit and (centimes or not 5e6 <= n <= 5e10)):

@@ -325,3 +325,10 @@ def test_balise_echelle_jugee_et_annee_douteuse():
     assert 'actions' not in g and g['_bpa']['actions_douteuses']
     lus = [('2024-12-31', {'N': g, 'N-1': {}}), ('2025-12-31', {'N': {}, 'N-1': dict(ex(-55.781e6, -0.15), actions=331859067.0)})]
     assert completer(lignes((2024, None, -55.781)), lus) == [None]
+
+
+def test_la_part_ordinaire_balisee_leve_le_doute():
+    # HSBA.L 2023 : des minoritaires qui pèsent, mais 22 432 balisés aux actions ordinaires, 1,14 par action, sans autre témoin
+    g = lambda: ex(net=24559e6, base=1.14, hybrides=True, deux_numerateurs=True, ordinaire=22432 / 24559)
+    lus = [('2023-12-31', {'N': g(), 'N-1': {}}), ('2024-12-31', {'N': ex(net=24999e6, base=1.24, hybrides=True, deux_numerateurs=True, ordinaire=22917 / 24999), 'N-1': g()})]
+    assert completer(lignes((2023, None, 24559), (2024, None, 24999)), lus) == [19677.193, 18481.452]
