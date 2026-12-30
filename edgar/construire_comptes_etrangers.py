@@ -9,7 +9,7 @@ construire_comptes_us.py : complète comptes-us.json, manques-us.json et codes-g
 Le nombre d'actions (actions_m) est laissé vide : une action cotée à New York (ADS) représente souvent plusieurs actions
 d'origine (TSMC : 5), un rapport que les comptes ne donnent pas. Sans lui, l'appli ne calcule ni capitalisation par le
 cours ni PER : elle ne montre pas de chiffre faux. Les ratios (rentabilité, marges, dette, Piotroski…) ne dépendent pas
-du cours.
+du cours. Sous leur symbole d'origine, le nombre est rempli à part, sur preuve (actions_deux_places.py).
 
     python3 edgar/construire_comptes_etrangers.py [dossier_cache]
     ESSAI=TSM,ASML,NVO python3 edgar/construire_comptes_etrangers.py   # quelques sociétés, écrit comptes-etrangers-essai.json

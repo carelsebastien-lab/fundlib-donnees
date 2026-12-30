@@ -12,7 +12,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/dettes.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'edgar/construire_deux_places.py', 'edgar/deux-places.tsv', 'comptes_communs.py', 'historique/decouper.py']
+    paths: ['edgar/construire_comptes_us.py', 'edgar/faits_annuels.py', 'edgar/dettes.py', 'edgar/construire_societes_us.py', 'edgar/construire_comptes_etrangers.py', 'edgar/construire_deux_places.py', 'edgar/deux-places.tsv', 'edgar/actions_deux_places.py', 'edgar/deux-places-actions.tsv', 'edgar/nombre_actions.py', 'comptes_communs.py', 'historique/decouper.py']
 
 # une seule préparation à la fois : deux publications du même fichier se gêneraient
 concurrency:
@@ -48,6 +48,8 @@ jobs:
           EDGAR_UA: ${{ secrets.EDGAR_UA }}
         run: python3 edgar/construire_fiches_us.py
       - name: Publier si le fichier a changé
+        env:
+          EDGAR_UA: ${{ secrets.EDGAR_UA }}  # le nombre d'actions des sociétés à deux places relit l'archive gardée dans .cache
         run: |
           git config user.name "fundlib-donnees"
           git config user.email "actions@users.noreply.github.com"

@@ -39,6 +39,7 @@ def test_une_societe_lue_en_europe_garde_son_rapport_europeen():
 
 def test_un_fichier_qui_se_vide_n_est_pas_ecrit(tmp_path, monkeypatch):
     monkeypatch.setattr(deux, 'RACINE', str(tmp_path))
+    monkeypatch.setattr(deux, 'archive_des_faits', lambda: lambda cik: {})
     os.makedirs(tmp_path / 'edgar')
     (tmp_path / 'edgar' / 'deux-places.tsv').write_text('symbole\tcik\tnew_york\tnom\tnom_sec\nSAP.DE\t1000184\tSAP\tSAP SE\tSAP SE\n', encoding='utf-8')
     def us(societes):
