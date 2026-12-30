@@ -140,3 +140,12 @@ def test_activites_poursuivies_seulement_sans_abandon():
 def test_sans_repere_pas_de_nombre_deduit_sous_cinq_millions():
     lus = [('2024-12-31', {'N': ex(-12e6, -2.9, devise='USD'), 'N-1': ex(-14e6, -3.4, devise='USD')})]
     assert completer(lignes((2024, None, -12)), lus) == [None]
+
+
+def test_part_du_groupe_total_moins_minoritaires():
+    assert actions_prouvees(ex(net=110e6, base=2.0, sans_minoritaires=False, part_du_total=1 - 10 / 110))[0] == 50e6
+    from datetime import date
+    periode = '2024-01-01T00:00:00/2025-01-01T00:00:00'
+    faits = {'_bpa': ({'ifrs-full:ProfitLoss': {periode: 110e6}}, {'ifrs-full:ProfitLoss': {periode: 'EUR'}}), '_devise': 'EUR',
+             '_minoritaires': {'ifrs-full:ProfitLossAttributableToNoncontrollingInterests': {periode: 10e6}}}
+    assert round(eu.par_action_de(faits, date(2025, 1, 1))['part_du_total'] * 110) == 100

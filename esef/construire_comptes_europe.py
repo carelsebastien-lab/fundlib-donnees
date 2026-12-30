@@ -554,6 +554,10 @@ def par_action_de(faits, fin_excl):
         total, part = (au_jour(faits.get(c, {})) for c in ('ifrs-full:Equity', 'ifrs-full:EquityAttributableToOwnersOfParent'))
         res['sans_minoritaires'] = not any(au_jour(p) for p in faits['_minoritaires'].values()) and not (
             total and part and abs(total - part) > 0.005 * abs(part))
+        # des minoritaires dont le bénéfice est écrit : la part du groupe est le total moins le leur (en proportion : l'échelle peut avoir été corrigée)
+        leur = au_jour(faits['_minoritaires'].get('ifrs-full:ProfitLossAttributableToNoncontrollingInterests', {}))
+        if leur and res.get('total'):
+            res['part_du_total'] = 1 - leur / res['total']
     res['devise'] = faits.get('_devise')
     return res
 
