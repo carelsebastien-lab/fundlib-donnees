@@ -576,3 +576,22 @@ def test_les_loyers_suivent_le_signe_du_passif():
     g = {'actif_total': 1000.0, 'capitaux_totaux': 300.0, 'dettes_totales': -500.0, 'loyers': -40.0, 'loyers_lt': -30.0, 'loyers_ct': -10.0}
     eu.redresser_signes(g)
     assert not {'loyers', 'loyers_lt', 'loyers_ct'} & set(g)
+
+
+def test_un_nombre_d_actions_nul_ou_dix_fois_autre_ne_remplace_pas_celui_en_ligne():
+    colonnes = ['fin_exercice', 'dilution', 'actions_m']
+    publie = {'exercices': [['2021-12-31', None, 1.748], ['2022-12-31', -0.0, 1.748], ['2023-12-31', -0.0, 1.748]]}
+    lignes = [['2021-12-31', None, 0.0], ['2022-12-31', 0.0303, 0.0], ['2023-12-31', -0.0, 1.748]]
+    garder = eu.garder_actions_en_ligne
+    assert garder(colonnes, lignes, publie, colonnes) == publie['exercices']
+    assert lignes[0][2] == 0.0  # les lignes reçues ne sont pas touchées
+    # sans nombre en ligne : la case reste vide, avec sa dilution ; un nombre négatif aussi
+    assert garder(colonnes, [['2022-12-31', 0.03, 0.0], ['2023-12-31', 0.1, -2.0]]) == [['2022-12-31', None, None], ['2023-12-31', None, None]]
+    # une case vidée par une autre règle le reste
+    assert garder(colonnes, [['2022-12-31', None, None], lignes[2]], publie, colonnes)[0] == ['2022-12-31', None, None]
+    # plus de dix fois autre avec un voisin d'accord avec l'ancien : l'ancien reste ; tous les exercices corrigés ensemble : la correction passe
+    assert garder(colonnes, [['2022-12-31', 0.1, 174.8], lignes[2]], publie, colonnes)[0] == publie['exercices'][1]
+    corriges = [[f, d, 174.8] for f, d, _ in publie['exercices']]
+    assert garder(colonnes, corriges, publie, colonnes) == corriges
+    # une valeur jugée à la main fait foi
+    assert garder(colonnes, [['2022-12-31', 0.1, 174.8], lignes[2]], publie, colonnes, [('2022-12-31', 'valeur:actions', 1748e5)])[0][2] == 174.8

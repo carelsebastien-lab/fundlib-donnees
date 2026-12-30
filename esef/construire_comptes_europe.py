@@ -1022,6 +1022,39 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     return lignes
 
 
+def garder_actions_en_ligne(colonnes, lignes, publie=None, colonnes_publiees=(), jugees=()):
+    """Le dernier contrôle avant publication (30/12/2026, Altareit : 1,748 remplacé par 0,0). Un nombre d'actions que le calcul change de plus de dix
+    fois ne remplace pas le nombre déjà en ligne quand l'exercice d'à côté s'accorde avec celui-ci (à moins d'une fois et demie) : la dilution et le score
+    publiés reviennent avec lui. Puis aucun nombre nul, négatif ou qui s'arrondit à 0,000 n'est publié. Une case vidée par une autre règle le reste, et
+    une valeur jugée à la main fait foi. publie : l'entrée en ligne de la société, dans l'ordre de colonnes_publiees."""
+    if 'actions_m' not in colonnes:
+        return lignes
+    i = colonnes.index('actions_m')
+    lies = [i] + [colonnes.index(c) for c in ('dilution', 'piotroski', 'piotroski_signaux', 'piotroski_sur', 'piotroski_mesures') if c in colonnes]
+    juges = {int(j[:4]) for j, quoi, _ in jugees if quoi == 'valeur:actions'}
+    anciens = {}
+    if publie and not any(quoi == 'actions' for _, quoi, _ in jugees):
+        anciens = {l[0]: dict(zip(colonnes_publiees, l)) for l in publie['exercices'] if annee(l[0]) not in juges}
+    lignes = [list(l) for l in lignes]
+    encore = True
+    while encore:  # de proche en proche : un exercice rétabli témoigne pour son voisin
+        encore = False
+        for l in lignes:
+            ancien = anciens.get(l[0], {})
+            o = ancien.get('actions_m')
+            if l[i] is None or not o or o <= 0 or 1 / 10 <= l[i] / o <= 10:
+                continue
+            if any(abs(annee(m[0]) - annee(l[0])) == 1 and m[i] and m[i] > 0 and 2 / 3 <= o / m[i] <= 1.5 for m in lignes):
+                for j in lies:
+                    l[j] = ancien.get(colonnes[j])
+                encore = True
+    for l in lignes:
+        if isinstance(l[i], (int, float)) and round(l[i], 3) <= 0:
+            for j in lies:
+                l[j] = None
+    return lignes
+
+
 def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None, clotures=None):
     """Les comptes et les manques, société par société.
 
@@ -1110,6 +1143,10 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             redonnes = [l[0] for l in lignes if l[0] not in deja]  # dits comme tels : des chiffres retraités un an plus tard
             lignes = ecarter_actions_douteuses(colonnes, lignes, anciennes)
             lignes = completer_actions(colonnes, lignes, avec, jugees.get(ident, ()))
+            en_ligne = precedent.get(symbole)
+            if en_ligne and en_ligne.get('lei', ident) != ident:
+                en_ligne = None
+            lignes = garder_actions_en_ligne(colonnes, lignes, en_ligne, colonnes_precedentes, jugees.get(ident, ()))
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
             if redonnes:
                 sortie[symbole]['redonnes'] = redonnes
@@ -1117,6 +1154,8 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
                 manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(colonnes, lignes[-1])}
         elif not ajoutee and not marques:
             manques[symbole] = {'nom': nom, 'raison': 'illisible' if lus else 'sans_rapport'}
+    for x in sortie.values():  # les entrées gardées du fichier publié passent par le même contrôle des nombres nuls
+        x['exercices'] = garder_actions_en_ligne(colonnes, x['exercices'])
     return sortie, manques
 
 
@@ -1241,6 +1280,8 @@ def main():
     except ColonnesIncompatibles as e:
         print(f'::error::{e} : rien n\'est publié (fichiers précédents gardés)', flush=True)
         sys.exit(1)
+    for x in sortie.values():  # les sociétés lues sur leur site comprises : aucun nombre d'actions nul
+        x['exercices'] = garder_actions_en_ligne(colonnes, x['exercices'])
     # la base européenne agrandie : les sociétés ajoutées qui ont des comptes
     liste = {s: {k: v for k, v in ajoutees[s].items() if k != 'lei'} for s in sorted(ajoutees) if s in sortie}
     # Rien n'est publié si un fichier perd des sociétés au-delà de la tolérance : les trois fichiers publiés restent, le
