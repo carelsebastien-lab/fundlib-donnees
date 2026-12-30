@@ -170,3 +170,13 @@ def test_sans_repere_pas_de_nombre_deduit_au_dela_de_cinquante_milliards():
 def test_des_nombres_deja_lus_en_pence_ne_se_propagent_pas():
     lus = [('2022-12-31', {'N': ex(-20e6, -101.6, devise='GBP'), 'N-1': {}})]
     assert completer(lignes((2022, None, -20), (2023, 0.203, -5)), lus) == [None, 0.203]
+
+
+def test_le_comparatif_qui_corrige_fait_foi():
+    # ALLFG.AS 2021 : 0,2223 au rapport de l'année, 0,1712 au suivant : le suivant seul
+    lus = [('2021-12-31', {'N': ex(107.7e6, 0.2223), 'N-1': {}}), ('2022-12-31', {'N': ex(40e6, 0.0636), 'N-1': ex(107.7e6, 0.1712)})]
+    assert completer(lignes((2021, None, 107.7), (2022, 629.0, 40)), lus) == [629.089, 629.0]
+    # le suivant ne prouve rien (arrondi trop gros) : la case reste vide (ANE.MC 2022, « 2 » redit « 2.3 »)
+    lus = [('2022-12-31', {'N': ex(759e6, 2.0), 'N-1': {}}), ('2023-12-31', {'N': ex(524e6, 1.6, decimales={'base': 1}), 'N-1': ex(759e6, 2.3, decimales={'base': 1})})]
+    assert completer(lignes((2022, None, 759), (2024, 330.0, 357)), lus) == [None, 330.0]
+    assert not eu.redit_autrement({'base': 0.63, 'decimales': {'base': 2}}, {'base': 0.6, 'decimales': {'base': 1}})

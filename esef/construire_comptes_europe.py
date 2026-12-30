@@ -817,6 +817,16 @@ def ecarter_actions_douteuses(colonnes, lignes, avant):
     return sortie
 
 
+def redit_autrement(avant, apres):
+    """Deux rapports donnent, pour le même exercice, deux bénéfices par action qu'aucun arrondi n'explique (retraitement, regroupement d'actions)."""
+    for k in BPA:
+        a, b = avant.get(k), apres.get(k)
+        if a is not None and b is not None:
+            d = min(x for x in (avant.get('decimales', {}).get(k), apres.get('decimales', {}).get(k), 10) if x is not None)
+            return abs(a - b) > 0.5 * 10 ** -d + 1e-9
+    return False
+
+
 def completer_actions(colonnes, lignes, lus, jugees=()):
     """Les cases « actions_m » encore vides d'exercices qui ont un bénéfice : remplies par un nombre prouvé (raccord.actions_prouvees), pris dans le rapport
     de l'exercice, sinon dans le comparatif du rapport suivant. Aucune case déjà remplie n'est touchée. Il faut en plus :
@@ -838,6 +848,8 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     if any(quoi == 'actions' for _, quoi, _ in jugees):  # une échelle jugée à la main : rien de plus n'est déduit
         return lignes
     juges = {int(j[:4]) for j, quoi, _ in jugees if quoi == 'valeur:actions'}
+    dits = {(annee(fin) - rang, rang): g[k]['_bpa'] for fin, g in lus for rang, k in enumerate(('N', 'N-1')) if '_bpa' in g[k]}
+    redits = {an for an, rang in dits if rang == 0 and (an, 1) in dits and redit_autrement(dits[an, 0], dits[an, 1])}
     sources = {}  # (année, rang) -> (grandeurs, nombre, bénéfice par action, déduit) ; rang 0 : le rapport de l'exercice, 1 : le comparatif
     for fin, g in lus:
         for rang, k in enumerate(('N', 'N-1')):
@@ -853,7 +865,8 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
         an = annee(l[0])
         if l[i] is not None or l[i_net] is None or an in juges:
             continue
-        for rang in (0, 1):
+        # « le nombre du dernier rapport qui le donne » : le rapport suivant redit-il l'exercice avec un autre bénéfice par action, il fait foi seul
+        for rang in (1,) if an in redits else (0, 1):
             if (an, rang) not in sources:
                 continue
             x, n, par_action, deduit = sources[an, rang]
