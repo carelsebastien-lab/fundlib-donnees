@@ -267,3 +267,29 @@ def test_un_refus_arrete_le_robot(tmp_path, monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         us.telecharger('https://exemple/x', 'x.zip')
     assert os.listdir(tmp_path) == []
+
+
+def test_deux_clotures_la_meme_annee_chacune_garde_ses_montants():
+    """Un changement de date de clôture met deux exercices dans la même année (31 janvier puis 31 décembre 2024) : le premier gardait le flux
+    libre du second, et les croissances sur cinq ans se mesuraient jusqu'au second."""
+    faits = {}
+
+    def rapport(debut, fin, depot, **postes):
+        for e, v in postes.items():
+            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
+                {'start': debut, 'end': fin, 'val': v * M, 'accn': fin, 'form': '10-K', 'filed': depot})
+
+    def exercice(debut, fin, depot, ventes, flux):
+        rapport(debut, fin, depot, Revenues=ventes, NetIncomeLoss=10, NetCashProvidedByUsedInOperatingActivities=flux,
+                PaymentsToAcquirePropertyPlantAndEquipment=10)
+
+    for a in range(2019, 2025):
+        exercice(f'{a - 1}-02-01', f'{a}-01-31', f'{a}-03-15', 1000 if a < 2024 else 2000, 110 if a < 2024 else 210)
+    exercice('2024-01-01', '2024-12-31', '2025-02-15', 3000, 510)
+    exos = us.fa.lire_exercices(us.fa.rapports({'facts': {'us-gaap': faits}}))
+    l = {x[0]: dict(zip(us.COLONNES, x)) for x in us.lignes_societe(exos)}
+    premier, second = l['2024-01-31'], l['2024-12-31']
+    assert (premier['ca_m'], premier['fcf_m'], premier['marge_fcf']) == (2000, 200, 0.1)
+    assert (second['ca_m'], second['fcf_m'], second['marge_fcf']) == (3000, 500, round(500 / 3000, 4))
+    assert premier['fcf_5'] == round(2 ** (1 / 5) - 1, 4) and second['fcf_5'] == round(5 ** (1 / 5) - 1, 4)
+    assert premier['ca_5'] != second['ca_5']

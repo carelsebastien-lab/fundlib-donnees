@@ -135,16 +135,17 @@ def _lire_lot(ciks):
 def lignes_societe(exos):
     """Une ligne de COLONNES par exercice (fa.lire_exercices)."""
     dementies = etiquettes_dementies(exos)
-    serie, facteurs = {}, {}
+    serie, facteurs, siens = {}, {}, []  # serie, facteurs : par année, pour regarder en arrière ; siens : les montants de chaque exercice
     for x in exos:
         v = x['v'].get
         fcf = v('flux_exploitation') - v('investissements') if v('flux_exploitation') is not None and v('investissements') is not None else None
-        serie[x['rang']] = {'ca': v('ca'), 'net': v('net'), 'fcf': fcf}
+        siens.append({'ca': v('ca'), 'net': v('net'), 'fcf': fcf})
+        serie[x['rang']] = siens[-1]
         facteurs[x['rang']] = x['croissance']
     lignes, grand = [], {}
-    for x in exos:
+    for x, sien in zip(exos, siens):
         an, v = x['rang'], x['v'].get
-        ca, net, expl, cp, fcf = v('ca'), v('net'), v('exploitation'), v('capitaux_propres'), serie[an]['fcf']
+        ca, net, expl, cp, fcf = v('ca'), v('net'), v('exploitation'), v('capitaux_propres'), sien['fcf']
         brut = v('brut') if v('brut') is not None else (ca - v('cout_ventes') if ca is not None and v('cout_ventes') is not None else None)
         dettes = v('dettes_totales')
         if dettes is None and v('passif_total') is not None and v('capitaux_totaux') is not None:
@@ -195,9 +196,10 @@ def lignes_societe(exos):
             'distribution': abs(v('dividendes')) / net if v('dividendes') is not None and net and net > 0 else None,
         }
         valeurs = [dans_ses_bornes(code, r[code], lo, hi) for code, lo, hi in CODES]
-        passe = historique(serie, an)
+        # deux clôtures la même année (changement de date) : la ligne part de ses propres montants, pas de ceux de l'autre
+        passe = historique({**serie, an: sien}, an)
         for i, n in ((0, 5), (1, 10)):  # ca_5 et ca_10 : d'une année à l'autre dans un même rapport, un retraitement ne fait pas de fausse croissance
-            suite = [facteurs.get(an - k) for k in range(n)]
+            suite = [x['croissance'] if k == 0 else facteurs.get(an - k) for k in range(n)]
             if all(f is not None and f > 0 for f in suite) and passe[i] is not None:
                 produit = 1.0
                 for f in suite:
