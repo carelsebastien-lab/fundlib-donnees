@@ -100,3 +100,11 @@ def test_les_minoritaires_vus_au_rapport():
     assert not eu.par_action_de(ecart, date(2025, 1, 1))['sans_minoritaires']
     # un rapport lu en partie (ancien cache) ne dit rien des minoritaires
     assert 'sans_minoritaires' not in eu.par_action_de({'_bpa': ({}, {}), '_devise': 'EUR'}, date(2025, 1, 1))
+
+
+def test_dilue_d_abord_puis_une_seule_etiquette():
+    assert actions_prouvees(ex(100e6, base=2.5, dilue=2.0)) == (50e6, 2.0, True)
+    assert actions_prouvees(ex(100e6, dilue=2.0)) == (50e6, 2.0, True)
+    assert actions_prouvees(ex(100e6, les_deux=2.0)) == (50e6, 2.0, True)
+    # un dilué mille fois différent du de base : rien
+    assert actions_prouvees(ex(100e6, base=6172.4, dilue=6.17)) is None

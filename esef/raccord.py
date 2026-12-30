@@ -73,7 +73,11 @@ def actions_prouvees(g):
     b = g.get('_bpa')
     if b is None:
         return None
-    par_action = b.get('base')
+    # la règle de la base : dilué d'abord, de base sinon. Un dilué et un de base sans rapport entre eux : l'un des deux est faux, on ne choisit pas.
+    dilue, base = b.get('dilue'), b.get('base')
+    par_action = next((b[k] for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
+    if dilue and base and not 0.67 <= dilue / base <= 1.5:
+        par_action = None
     if g.get('actions') and not g.get('actions_estime'):
         return g['actions'], par_action, False
     num = g.get('net_parent')

@@ -331,7 +331,8 @@ INSTANT = {
 }
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
 # Pour prouver un nombre d'actions là où il manque (completer_actions) : lu à part, sous la clé « _bpa », pour que rien d'autre ne change.
-BPA = {'base': 'ifrs-full:BasicEarningsLossPerShare'}
+BPA = {'dilue': 'ifrs-full:DilutedEarningsLossPerShare', 'les_deux': 'ifrs-full:BasicAndDilutedEarningsLossPerShare',
+       'base': 'ifrs-full:BasicEarningsLossPerShare'}
 BPA_AUTRES = {'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations',
               'total': 'ifrs-full:ProfitLoss'}
 CONCEPTS_BPA = set(BPA.values()) | set(BPA_AUTRES.values())
