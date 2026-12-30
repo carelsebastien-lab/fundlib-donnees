@@ -12,6 +12,8 @@ COLONNES = ['fin_exercice', 'dilution', 'actions_m', 'net_m']
 
 def ex(net_parent=None, base=None, net=None, **b):
     g = {'_bpa': dict({} if base is None else {'base': base}, **b)}
+    # sauf mention, les bénéfices par action des essais sont écrits avec deux décimales au moins
+    g['_bpa'].setdefault('decimales', {k: max(len(repr(float(v)).split('.')[1]), 2) for k, v in g['_bpa'].items() if isinstance(v, float)})
     if net_parent is not None:
         g['net_parent'] = g['net'] = net_parent
     if net is not None:
@@ -33,7 +35,15 @@ def test_per_juste():
 
 
 def test_precision_de_l_arrondi():
-    assert precis(0.25) and precis(0.0312) and precis(-3.0) and not precis(0.2) and not precis(0.1) and not precis(0)
+    assert precis(0.25, 2) and precis(0.0312, 4) and precis(-3.0, 2) and not precis(0.2, 2) and not precis(0, 2) and not precis(7.46, None)
+    # ANE.MC 2022 : « 2 » écrit sans décimale n'est pas 2,00 ; « 1.1 » n'est pas 1,10
+    assert eu.decimales('2') == 0 and eu.decimales('2.00') == 2 and eu.decimales('1.1') == 1 and eu.decimales('2.00', 1) == 1 and eu.decimales('1.1', 'INF') == 1
+    assert not precis(2.0, eu.decimales('2')) and not precis(1.1, eu.decimales('1.1'))
+    assert actions_prouvees(ex(759e6, 2.0, decimales={'base': 0})) is None
+    faits = eu.faits_du_resume([['ifrs-full:BasicEarningsLossPerShare', '2024-01-01T00:00:00/2025-01-01T00:00:00', 'iso4217:EUR/xbrli:shares', '2', 2],
+                                ['ifrs-full:ProfitLoss', '2024-01-01T00:00:00/2025-01-01T00:00:00', 'iso4217:EUR', '10']])
+    from datetime import date
+    assert eu.par_action_de(faits, date(2025, 1, 1))['decimales'] == {'base': 0}
 
 
 def test_nombre_prouve():

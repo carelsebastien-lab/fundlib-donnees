@@ -16,6 +16,7 @@ import csv, gzip, json, os, re, sys, time, unicodedata, urllib.parse, urllib.req
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -375,14 +376,27 @@ def resume_du_rapport(brut):
             float(f.get('value'))
         except (TypeError, ValueError):
             continue
-        resume.append([dims.get('concept'), dims.get('period', ''), dims.get('unit') or '', f.get('value')])
+        ligne = [dims.get('concept'), dims.get('period', ''), dims.get('unit') or '', f.get('value')]
+        if '/' in ligne[2] and f.get('decimals') is not None:  # un montant par action : sa précision annoncée
+            ligne.append(f['decimals'])
+        resume.append(ligne)
     return resume
+
+
+def decimales(valeur, annoncees=None):
+    """Le nombre de décimales sûres d'un montant : celles de son écriture (« 2 » n'en a aucune, « 2.00 » deux), jamais de la valeur convertie ;
+    moins encore si la balise en annonce moins."""
+    try:
+        ecrites = max(-Decimal(str(valeur)).as_tuple().exponent, 0)
+        return min(ecrites, int(annoncees)) if annoncees not in (None, 'INF') else ecrites
+    except (ArithmeticError, ValueError, TypeError):
+        return None
 
 
 def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
-    faits, unites, autres, minoritaires, par_action, monnaies_bpa = {}, {}, {}, {}, {}, {}
-    for c, periode, u, valeur in resume:
+    faits, unites, autres, minoritaires, par_action, monnaies_bpa, decimales_bpa = {}, {}, {}, {}, {}, {}, {}
+    for c, periode, u, valeur, *annoncees in resume:
         if c in MINORITAIRES and u.startswith('iso4217:'):
             minoritaires.setdefault(c, {})[periode] = float(valeur)
         if u.startswith('iso4217:') and (plus := complements.garder(c)):
@@ -390,6 +404,7 @@ def faits_du_resume(resume):
         if c in CONCEPTS_BPA and '/' in periode:
             par_action.setdefault(c, {})[periode] = float(valeur)
             monnaies_bpa.setdefault(c, {})[periode] = u[8:11]
+            decimales_bpa.setdefault(c, {})[periode] = decimales(valeur, *annoncees)
         cle = c if c in CONCEPTS else dettes_ifrs.garder(c) if '/' not in periode and u.startswith('iso4217:') else None
         if cle is None:
             continue
@@ -399,7 +414,7 @@ def faits_du_resume(resume):
     if unites:
         faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
     faits['_minoritaires'] = minoritaires  # vide : le rapport entier a été lu et n'en publie aucun
-    faits['_bpa'] = (par_action, monnaies_bpa)
+    faits['_bpa'] = (par_action, monnaies_bpa, decimales_bpa)
     if autres:
         faits['_complements'] = autres  # sous une clé à part : ni la date d'exercice ni les règles d'avant ne les voient
     return faits
@@ -528,16 +543,17 @@ def grandeurs(faits, fin, completer=False):
 def par_action_de(faits, fin_excl):
     """Ce qu'il faut pour prouver un nombre d'actions sur l'exercice : les bénéfices par action écrits dans la monnaie des comptes, et si des
     minoritaires existent (le rapport entier doit avoir été lu : « _minoritaires »)."""
-    par_action, monnaies = faits['_bpa']
+    par_action, monnaies, *ecritures = faits['_bpa']
 
     def lu(concept):
         return next(((v, monnaies[concept][p]) for p, v in par_action.get(concept, {}).items() if de_l_exercice(p, fin_excl)), (None, None))
 
-    res = {}
+    res = {'decimales': {}}
     for k, concept in BPA.items():
         v, monnaie = lu(concept)
         if v is not None and monnaie == faits.get('_devise'):
             res[k] = v
+            res['decimales'][k] = next((d for p, d in (ecritures[0] if ecritures else {}).get(concept, {}).items() if de_l_exercice(p, fin_excl)), None)
     for k, concept in BPA_AUTRES.items():
         if (v := lu(concept)[0]) is not None:
             res[k] = v

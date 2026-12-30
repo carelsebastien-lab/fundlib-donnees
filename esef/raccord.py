@@ -60,10 +60,9 @@ def actions_du_benefice(g):
 PRECISION = 0.02  # au-delà, l'arrondi du bénéfice par action publié laisse le nombre trop incertain
 
 
-def precis(par_action):
-    """L'arrondi du bénéfice par action (deux décimales au moins, les zéros de fin ne se voient pas) laisse le nombre juste à 2 % près."""
-    ecrit = f'{abs(par_action):.10f}'.rstrip('0')
-    return bool(par_action) and 0.5 * 10 ** -max(len(ecrit.split('.')[1]), 2) / abs(par_action) <= PRECISION
+def precis(par_action, decimales):
+    """L'arrondi du bénéfice par action, d'après son écriture dans le rapport, laisse le nombre juste à 2 % près. Précision inconnue : non."""
+    return bool(par_action) and decimales is not None and 0.5 * 10 ** -decimales / abs(par_action) <= PRECISION
 
 
 def actions_prouvees(g):
@@ -76,7 +75,8 @@ def actions_prouvees(g):
     # la règle de la base : dilué d'abord, de base sinon. Un dilué et un de base sans rapport entre eux : l'un des deux est faux, on ne choisit pas.
     dilue, base = b.get('dilue'), b.get('base')
     ordre = ('dilue', 'les_deux', 'base') + (('dilue_poursuivies', 'base_poursuivies') if b.get('sans_abandon') else ())
-    par_action = next((b[k] for k in ordre if b.get(k)), None)
+    cle = next((k for k in ordre if b.get(k)), None)
+    par_action = b.get(cle)
     if dilue and base and not 0.67 <= dilue / base <= 1.5:
         par_action = None
     if g.get('actions') and not g.get('actions_estime'):
@@ -86,7 +86,7 @@ def actions_prouvees(g):
         num = g.get('net')
     elif num is None and b.get('part_du_total') and g.get('net') is not None:
         num = g['net'] * b['part_du_total']
-    if num is None or par_action is None or not precis(par_action):
+    if num is None or par_action is None or not precis(par_action, b.get('decimales', {}).get(cle)):
         return None
     n = num / par_action
     return (n, par_action, True) if 1e5 <= n <= 1e11 else None
