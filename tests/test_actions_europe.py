@@ -65,10 +65,22 @@ def test_sans_aucun_nombre_il_faut_un_second():
     assert completer(lignes((2024, None, 110)), [('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 0.3)})]) == [None]
 
 
-def test_pence_ecrits_pour_des_livres():
-    lus = [('2024-12-31', {'N': ex(1100e6, 22.0, gbp=True), 'N-1': ex(1000e6, 20.0, gbp=True)})]
+def test_centimes_ecrits_pour_des_unites():
+    lus = [('2024-12-31', {'N': ex(1100e6, 22.0, devise='GBP'), 'N-1': ex(1000e6, 20.0, devise='GBP')})]
     assert completer(lignes((2024, None, 1100)), lus) == [None]
+    # avec un nombre déjà lu, il départage
     assert completer(lignes((2023, 50.0, 1000), (2024, None, 1100)), lus) == [50.0, 50.0]
+    # 22 couronnes par action n'ont rien d'étrange
+    # une seule année trop grande suffit à douter de toute la société
+    chesnara = [('2024-12-31', {'N': ex(3.9e6, 2.5, devise='GBP'), 'N-1': ex(18.6e6, 12.2, devise='GBP')})]
+    assert completer(lignes((2024, None, 3.9)), chesnara) == [None]
+    nok = [('2024-12-31', {'N': ex(1100e6, 22.0, devise='NOK'), 'N-1': ex(1000e6, 20.0, devise='NOK')})]
+    assert completer(lignes((2024, None, 1100)), nok) == [50.0]
+
+
+def test_balise_sans_benefice_par_action_ni_repere():
+    g = lambda: dict(ex(110e6), actions=50e6)
+    assert completer(lignes((2024, None, 110)), [('2024-12-31', {'N': g(), 'N-1': g()})]) == [None]
 
 
 def test_jugements_respectes():
@@ -123,3 +135,8 @@ def test_activites_poursuivies_seulement_sans_abandon():
 
     assert sans_abandon(total=10e6, poursuivies=10e6) and sans_abandon(abandon=0)
     assert not sans_abandon(total=10e6, poursuivies=8e6) and not sans_abandon(total=10e6) and not sans_abandon(total=10e6, poursuivies=10e6, abandon=2e6)
+
+
+def test_sans_repere_pas_de_nombre_deduit_sous_cinq_millions():
+    lus = [('2024-12-31', {'N': ex(-12e6, -2.9, devise='USD'), 'N-1': ex(-14e6, -3.4, devise='USD')})]
+    assert completer(lignes((2024, None, -12)), lus) == [None]

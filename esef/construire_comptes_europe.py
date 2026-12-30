@@ -554,7 +554,7 @@ def par_action_de(faits, fin_excl):
         total, part = (au_jour(faits.get(c, {})) for c in ('ifrs-full:Equity', 'ifrs-full:EquityAttributableToOwnersOfParent'))
         res['sans_minoritaires'] = not any(au_jour(p) for p in faits['_minoritaires'].values()) and not (
             total and part and abs(total - part) > 0.005 * abs(part))
-    res['gbp'] = faits.get('_devise') == 'GBP'
+    res['devise'] = faits.get('_devise')
     return res
 
 
@@ -803,7 +803,11 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     - que l'appli n'en tire pas un PER faux (per_juste) ;
     - qu'il s'accorde, à moins d'une fois et demie, avec le nombre déjà lu de l'exercice le plus proche ; sans aucun nombre déjà lu, avec un autre nombre
       prouvé (autre exercice ou autre rapport), et de proche en proche ;
-    - sans aucun nombre déjà lu, pas de nombre déduit d'un bénéfice par action de 5 livres ou plus : des pence écrits pour des livres le diviseraient par cent.
+    - sans aucun nombre déjà lu, rien n'est déduit d'une société dont un rapport écrit un bénéfice par action trop grand pour être sûr (5 en euro, livre,
+      dollar ou franc suisse, 50 dans les autres monnaies) : des centimes écrits pour des unités diviseraient le nombre par cent, et rien ne le verrait
+      (Chesnara, en pence, dont une année à 2,5 passait seule) ;
+    - sans aucun nombre déjà lu, pas de nombre balisé sans bénéfice par action pour le vérifier, ni de nombre déduit sous 5 millions d'actions
+      (Trustpilot, dont les centimes écrits pour des dollars donnaient 4 millions au lieu de 400).
     La dilution et le score de Piotroski, vides faute de ce nombre, sont alors calculés comme ailleurs."""
     if 'actions_m' not in colonnes or 'net_m' not in colonnes:
         return lignes
@@ -820,6 +824,8 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     anciens = {int(l[0][:4]): l[i] for l in lignes if l[i]}
     reperes, lignes, ajoutes = dict(anciens), [list(l) for l in lignes], {}
     proche = lambda a, b: 2 / 3 <= a / b <= 1.5
+    centimes = any(abs(x['_bpa'].get(c, 0)) >= (5 if x['_bpa'].get('devise') in ('EUR', 'GBP', 'USD', 'CHF') else 50)
+                   for _, g in lus for x in g.values() if '_bpa' in x for c in BPA)
     for l in sorted(lignes, key=lambda l: l[0], reverse=True):
         an = annee(l[0])
         if l[i] is not None or l[i_net] is None or an in juges:
@@ -835,7 +841,7 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
                 a = int(l[0][:4])
                 if not proche(m, reperes[min(reperes, key=lambda b: (abs(b - a), b))]):
                     continue
-            elif deduit and x['_bpa'].get('gbp') and abs(par_action) >= 5:
+            if not anciens and (par_action is None or deduit and (centimes or n < 5e6)):
                 continue
             if not anciens and not any(cle != (an, rang) and proche(n, s[1]) for cle, s in sources.items()):
                 continue
