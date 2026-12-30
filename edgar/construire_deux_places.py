@@ -55,7 +55,8 @@ def construire(us, europe, table, faits=None, spec=None):
     """({symbole d'origine: ses comptes}, [ce qui n'a pas pu l'être]). `faits` : cik -> companyfacts, pour le nombre d'actions ; sans lui, vide."""
     par_cik = {s['cik']: (symbole, s) for symbole, s in us['societes'].items() if s.get('cik')}
     i = us.get('colonnes', []).index('actions_m') if 'actions_m' in us.get('colonnes', []) else None
-    sortie, absentes, non_datees = {}, [], []
+    i_net = us.get('colonnes', []).index('net_m') if 'net_m' in us.get('colonnes', []) else None
+    sortie, absentes, non_datees, per_faux = {}, [], [], []
     for l in table:
         if l['symbole'] in europe:
             continue
@@ -66,17 +67,22 @@ def construire(us, europe, table, faits=None, spec=None):
         exercices = [list(e) for e in s['exercices']]
         lignes = (spec or {}).get(l['symbole'], ())
         if faits and i is not None:
-            nombres, _, vues = actions.actions_societe(faits(s['cik']), s['cik'], s['devise'], [e[0] for e in exercices], lignes)
+            nombres, details, vues = actions.actions_societe(faits(s['cik']), s['cik'], s['devise'], [e[0] for e in exercices], lignes)
             # une division que les rapports montrent sans qu'une ligne en donne le jour : à lire, elle n'est pas publiée
             connues = [x['date'] for x in actions.divisions_publiees(lignes)]
             non_datees += [f'{l["symbole"]} (x{k:g}, rapport du {d})' for d, k in vues if d >= exercices[0][0] and not any(0 <= (date.fromisoformat(d) - date.fromisoformat(j[:7] + '-01')).days <= 550 for j in connues)]
-            for e, n in zip(exercices, nombres):
+            for e, n, x in zip(exercices, nombres, details):
+                if n is not None and i_net is not None and not actions.per_juste(e[i_net], n, x['par_action']):
+                    per_faux.append(f'{l["symbole"]} {e[0]}')
+                    n = None
                 e[i] = n
         sortie[l['symbole']] = {'nom': l['nom'], 'cik': s['cik'], 'new_york': symbole, 'devise': s['devise'], 'exercices': exercices}
         if divisions := actions.divisions_publiees(lignes):
             sortie[l['symbole']]['divisions'] = divisions
     if non_datees:
         print(f'divisions vues dans les rapports, sans ligne « division » : {", ".join(non_datees)}')
+    if per_faux:
+        print(f'nombre d\'actions vidé, le PER serait faux (net_m loin du bénéfice par action publié) : {", ".join(per_faux)}')
     return dict(sorted(sortie.items())), absentes
 
 

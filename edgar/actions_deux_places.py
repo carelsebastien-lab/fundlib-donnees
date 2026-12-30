@@ -7,7 +7,9 @@ Aux États-Unis, une action cotée (ADS) vaut souvent plusieurs actions d'origin
    part du groupe, ou le montant que le rapport publie pour les seules actions ordinaires ;
 2. un second témoin dit que ce nombre compte des actions d'origine et non des certificats : la page de garde du rapport annuel
    (dei:EntityCommonStockSharesOutstanding), ou une ligne « origine » de edgar/deux-places-actions.tsv, écrite après lecture du rapport ;
-3. l'échelle est celle de la base (comptes-us.json) : pour chaque exercice, le nombre du DERNIER rapport déposé qui le donne, tel qu'il est écrit.
+3. le PER que l'appli en tirera n'est pas faux : net_m ÷ actions_m a le signe du bénéfice par action publié et s'en écarte de moins de moitié
+   (rapport entre 0,67 et 1,5). Sinon la case est vide, relevés compris (per_juste, appliqué par construire_deux_places.py, qui a net_m) ;
+4. l'échelle est celle de la base (comptes-us.json) : pour chaque exercice, le nombre du DERNIER rapport déposé qui le donne, tel qu'il est écrit.
    Après une division, les deux ou trois derniers exercices redonnés sont à la nouvelle échelle, les plus anciens à l'ancienne ; l'appli les accorde
    (echelleActions.ts). Si ce dernier rapport ne prouve pas l'exercice, un rapport plus ancien ne sert que s'il est prouvé à la même échelle.
 
@@ -55,6 +57,7 @@ BENEFICES = {e for s in SORTES for e in s[3]} | set(GROUPE) | set(MINORITAIRES) 
 ECHELLES = (1, 1000, 1000000, 0.001, 0.000001)  # un nombre balisé en milliers ou en millions, ou des unités balisées mille fois trop grand
 TOLERANCE = 0.005
 TOLERANCE_ARRONDI = 0.02  # au-delà, vide, même si l'arrondi tombe juste (un bénéfice de quelques centimes par action)
+ACCORD_DU_PER = (0.67, 1.5)  # entre le bénéfice par action que l'appli recalcule (net_m ÷ actions_m) et le publié ; hors de là, pas de nombre d'actions
 
 
 def jour(d):
@@ -143,6 +146,22 @@ def preuve_annuelle(rapport, fin, devise):
                             if k := preuve(montant, n, par):
                                 return n * k, sorte, comment, preuve is prouve_a_l_arrondi
     return None
+
+
+def par_action_publie(rapport, fin, devise):
+    """Le bénéfice par action publié de l'exercice dans ce rapport, le dilué d'abord ; None s'il n'y en a pas."""
+    return next((p[e, f'{devise}/shares'] for _, _, pars, _ in SORTES for p in periodes(rapport, fin) for e in pars if (e, f'{devise}/shares') in p), None)
+
+
+def per_juste(net_m, actions_m, par_action):
+    """L'appli calcule le PER avec net_m ÷ actions_m : faux quand ce quotient est de signe opposé au bénéfice par action publié, ou s'en écarte trop
+    (net_m d'avant un retraitement, dividendes de préférence qui pèsent autant que le reste). Sans net_m, rien à comparer."""
+    if net_m is None or par_action is None:
+        return True
+    if not par_action:
+        return not net_m
+    bas, haut = ACCORD_DU_PER
+    return bas <= net_m / actions_m / par_action <= haut
 
 
 def _sans_milliers(x):
@@ -241,7 +260,8 @@ def actions_societe(companyfacts, cik, devise, fins, spec=()):
                 raison = 'le dernier rapport qui donne l\'exercice ne le prouve pas, et les plus anciens ne sont pas à la même échelle'
                 break
             if p := preuve_annuelle(r, fin, devise):
-                x = {'fin': fin, 'actions': p[0], 'sorte': p[1], 'preuve': p[2], 'arrondi': p[3], 'rapport': r['accn'], 'facteur': facteurs.get(r['accn']), 'garde': r['garde']}
+                x = {'fin': fin, 'actions': p[0], 'sorte': p[1], 'preuve': p[2], 'arrondi': p[3], 'rapport': r['accn'], 'facteur': facteurs.get(r['accn']), 'garde': r['garde'],
+                     'par_action': par_action_publie(r, fin, devise)}
                 break
         trouves.append((fin, x, raison))
     # le témoin des actions d'origine : une ligne « origine », ou un exercice qui s'accorde avec la page de garde (de son rapport, ou d'un autre)
@@ -260,7 +280,7 @@ def actions_societe(companyfacts, cik, devise, fins, spec=()):
                     if prouve(montant, n, par) != 1:
                         raison = 'relevé qui ne redonne pas le bénéfice par action'
                         continue
-                    x = {'fin': fin, 'actions': n * 1e6, 'sorte': 'relevé', 'preuve': 'relevé', 'arrondi': False, 'rapport': l['document']}
+                    x = {'fin': fin, 'actions': n * 1e6, 'sorte': 'relevé', 'preuve': 'relevé', 'arrondi': False, 'rapport': l['document'], 'par_action': par}
         valeurs.append(round(x['actions'] / 1e6, 3) if x else None)
         details.append(x or {'fin': fin, 'raison': raison})
     return valeurs, details, prouvees

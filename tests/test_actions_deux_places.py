@@ -159,6 +159,21 @@ def test_seules_les_colonnes_d_actions_changent_et_un_fichier_qui_les_perd_n_est
     assert (tmp_path / 'comptes-deux-places.json').read_text(encoding='utf-8') == ecrit
 
 
+@pytest.mark.parametrize('net, actions, bpa, garde', [
+    (7294.0, 1913.0, -1.15, False),  # MFC 2022 : bénéfice d'avant le retraitement, signe opposé
+    (375.0, 912.3, 0.18, False),  # BCE 2024 : les dividendes de préférence pèsent plus que la moitié
+    (-1433.0, 2010.0, -0.30, False),  # AGN 2022 : perte d'avant le retraitement
+    (7789.0, 1248.0, 5.78, True),  # une banque à actions de préférence, 8 % d'écart : rempli
+    (None, 100.0, 5.0, True),
+])
+def test_jamais_un_per_faux(net, actions, bpa, garde):
+    montant = bpa * actions * 1e6  # le montant des actions ordinaires, qui redonne le bénéfice par action
+    f = faits({2024: {2024: {ORD: montant, N: actions * 1e6, BPA: bpa}}}, {2024: actions * 1e6})
+    us = {'colonnes': ['fin_exercice', 'net_m', 'actions_m'], 'societes': {'X': {'cik': 1, 'devise': 'EUR', 'exercices': [['2024-12-31', net, None]]}}}
+    sortie = deux.construire(us, {}, [{'symbole': 'X.PA', 'cik': '1', 'nom': 'X'}], lambda cik: f, {})[0]
+    assert sortie['X.PA']['exercices'][0][2] == (actions if garde else None)
+
+
 def test_les_lignes_livrees():
     spec = a.lire_specifications(os.path.join(RACINE, 'edgar', 'deux-places-actions.tsv'))
     with open(os.path.join(RACINE, 'edgar', 'deux-places.tsv'), encoding='utf-8', newline='') as f:
