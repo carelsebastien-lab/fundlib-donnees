@@ -149,3 +149,9 @@ def test_part_du_groupe_total_moins_minoritaires():
     faits = {'_bpa': ({'ifrs-full:ProfitLoss': {periode: 110e6}}, {'ifrs-full:ProfitLoss': {periode: 'EUR'}}), '_devise': 'EUR',
              '_minoritaires': {'ifrs-full:ProfitLossAttributableToNoncontrollingInterests': {periode: 10e6}}}
     assert round(eu.par_action_de(faits, date(2025, 1, 1))['part_du_total'] * 110) == 100
+
+
+def test_sans_repere_pas_de_nombre_deduit_au_dela_de_cinquante_milliards():
+    lus = [('2021-12-31', {'N': ex(12480e6, 0.129, devise='RUB'), 'N-1': ex(16540e6, 0.171, devise='RUB')})]
+    assert completer(lignes((2021, None, 12480)), lus) == [None]
+    assert completer(lignes((2020, 96000.0, 16540), (2021, None, 12480)), lus) == [96000.0, 96744.186]
