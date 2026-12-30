@@ -490,3 +490,23 @@ def test_les_capitaux_des_associes_quand_ils_bouclent_le_bilan():
     assert capitaux({**bilan, 'PartnersCapital': 150, 'PartnersCapitalIncludingPortionAttributableToNoncontrollingInterest': 200}) == 150
     assert capitaux({**bilan, 'PartnersCapital': 90}) is None  # une partie seulement
     assert capitaux({'PartnersCapital': 200}) is None  # sans bilan, pas de preuve
+
+
+def _bilan_usd(valeurs):
+    return {'units': {'USD': [{'end': '2025-12-31', 'val': v, 'form': f, 'accn': a, 'filed': d} for v, f, a, d in valeurs]}}
+
+
+@pytest.mark.parametrize('ecart_10q, annuel_balise, attendu', [
+    (33380, False, 1283),  # Alphabet 2025 : le même écart d'acquisition, les incorporels ne sont qu'au trimestriel
+    (33000, False, None),  # un autre écart d'acquisition : ce n'est pas le même bilan
+    (33380, True, None),   # le rapport annuel dit déjà ses incorporels : rien n'est ajouté
+])
+def test_les_incorporels_donnes_seulement_par_les_trimestriels(ecart_10q, annuel_balise, attendu):
+    annuel = ('10-K', 'k', '2026-02-05')
+    suivant = ('10-Q', 'q', '2026-04-30')
+    faits = {'Goodwill': _bilan_usd([(33380,) + annuel, (ecart_10q,) + suivant]),
+             'IntangibleAssetsNetExcludingGoodwill': _bilan_usd([(1283,) + suivant])}
+    if annuel_balise:
+        faits['FiniteLivedIntangibleAssetsNet'] = _bilan_usd([(900,) + annuel])
+    postes = fa.rapports({'facts': {'us-gaap': faits}})['k']['dates']['2025-12-31']
+    assert postes.get('IntangibleAssetsNetExcludingGoodwill') == attendu

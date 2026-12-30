@@ -199,12 +199,34 @@ def rapports(companyfacts):
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'exercices': {}, 'dates': {}})
             cle = '~' + e if temoin else e
             r[ou].setdefault(fin, {}).setdefault(cle, f['val'])
+    ajouter_incorporels_des_trimestriels(res, faits)
     for r in res.values():
         if r['exercices']:
             # un compte de résultat montre trois ans, quatre avec un exercice de transition ; au-delà, c'est un tableau depuis la création
             debut = (jour(max(r['exercices'])) - timedelta(days=1150)).isoformat()
             r['exercices'] = {f: p for f, p in r['exercices'].items() if f >= debut}
     return res
+
+
+def ajouter_incorporels_des_trimestriels(res, faits):
+    """Les incorporels d'une clôture qu'aucun rapport annuel ne balise, mais que les rapports trimestriels de l'année suivante redonnent en
+    comparatif (Alphabet 2025 : 1 283 à côté de 33 380 d'écart d'acquisition). Seulement quand le trimestriel porte, à la même date, le même
+    écart d'acquisition que le rapport annuel : c'est alors le même bilan. Le dernier trimestriel déposé l'emporte."""
+    siens = [e for g, l in INSTANT.items() if g.startswith('incorporels') for e in l]
+    baliges = {d for r in res.values() for d, p in r['dates'].items() if any(e in p for e in siens)}
+    total, ecart = INSTANT['incorporels'][0], INSTANT['goodwill'][0]
+    lus = {}  # (rapport, date) : {étiquette: valeur}
+    for e in (total, ecart):
+        for f in (faits.get(e) or {}).get('units', {}).get('USD', []):
+            if f.get('form') in ('10-Q', '10-Q/A') and not f.get('start') and f['end'] <= f['filed']:
+                lus.setdefault((f['filed'], f['accn'], f['end']), {}).setdefault(e, f['val'])
+    for (_, _, d), p in sorted(lus.items(), reverse=True):
+        if d in baliges or total not in p or ecart not in p:
+            continue
+        for r in res.values():
+            postes = r['dates'].get(d)
+            if postes and postes.get(ecart) == p[ecart]:
+                postes.setdefault(total, p[total])
 
 
 def premier(postes, etiquettes):
