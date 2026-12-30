@@ -347,6 +347,9 @@ c'est lui qui fait foi. Avec des titres hybrides ou de préférence, rien n'est 
 Quelques règles défont aussi des cases déjà lues : la part des actionnaires ordinaires balisée, ou un autre témoin à plus de 2 %, quand le rapport nomme
 des titres hybrides ou de préférence ; des pence écrits pour des livres, ou un bénéfice par action cent fois trop petit, prouvés ; un nombre balisé que son
 rapport dément (dilué et de base sans rapport, échelle impossible).
+Un dilué et un de base de signes opposés vident le nombre déduit, sauf si le bénéfice de base a le signe du résultat et reste précis à 2 % près (IGD,
+Havila). Des balises posées l'une pour l'autre (un nombre d'actions écrit comme bénéfice par action, ou l'inverse, au chiffre près : Altareit) sont
+écartées. Enfin, aucun nombre nul n'est publié, et un nombre changé de plus de dix fois ne remplace pas celui en ligne que l'exercice voisin confirme.
 Pour les sociétés à titres perpétuels ou à actions de préférence, `net_m` comprend leurs coupons.
 Leur nombre d'actions publié est le vrai quand un rapport le prouve, sinon celui que donne le bénéfice par action publié (le PER de l'appli reste juste, la
 capitalisation peut être gonflée).

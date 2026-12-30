@@ -139,10 +139,16 @@ def corriger_actions(g, echelle_jugee=False, suivant=None):
     if not g.get('actions_estime'):
         corriger_balise(g, b, echelle_jugee)
         return
-    if dilue and base and dilue * base < 0:  # Cellnex 2024 : -0,05 de base et +0,12 dilué, l'un des deux est faux
-        del g['actions'], g['actions_estime']
-        return
     cle = next((k for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
+    if dilue and base and dilue * base < 0:
+        # l'un des deux est faux (Cellnex 2024 : -0,05 de base et +0,12 dilué). Le bénéfice de base reste cru quand son signe est celui du résultat et qu'il
+        # est précis à 2 % près (IGD : une perte dont le dilué est écrit en positif ; Havila 2022 : -4,74 de base pour une perte, +0,36 dilué)
+        net = g.get('net_parent', g.get('net'))
+        if not (net and net / base > 0 and precis(base, b.get('decimales', {}).get('base'))
+                and abs(net / base / g['actions'] - 1) <= PRECISION):
+            del g['actions'], g['actions_estime']
+            return
+        cle = 'base'
     cote = 'ordinaire_dilue' if cle == 'dilue' else 'ordinaire'
     part = b.get(cote, b.get('ordinaire'))
     net = g.get('net_parent', g.get('net'))

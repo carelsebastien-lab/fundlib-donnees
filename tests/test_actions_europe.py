@@ -1,6 +1,8 @@
 """Les nombres d'actions ajoutés là où ils manquaient (30/12/2026) : chaque règle de preuve."""
 import os, sys
 
+import pytest
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(ICI, '..', 'esef'), os.path.join(ICI, '..')]
 import construire_comptes_europe as eu  # noqa: E402
@@ -427,3 +429,47 @@ def test_apres_une_correction_d_echelle_le_seuil_de_deux_pour_cent_vaut_toujours
     multiplier_bpa(x, 100)
     accorder_actions([x, y])
     assert 'actions' not in x and 'actions' in y
+
+
+def test_balises_posees_l_une_pour_l_autre():
+    """AREIT.PA, rapport 2022, faits réels : le dilué par action porte le nombre d'actions, et le nombre moyen de base le bénéfice par action."""
+    from datetime import date
+    from raccord import corriger_actions
+    n, n1 = '2022-01-01T00:00:00/2023-01-01T00:00:00', '2021-01-01T00:00:00/2022-01-01T00:00:00'
+    eur, par, act = 'iso4217:EUR', 'iso4217:EUR/xbrli:shares', 'xbrli:shares'
+    faits = eu.faits_du_resume([[c, p, u, v] for c, u, a, b in [
+        ('ifrs-full:ProfitLoss', eur, '89300000', '90300000'),
+        ('ifrs-full:ProfitLossAttributableToOwnersOfParent', eur, '74400000', '72200000'),
+        ('ifrs-full:AdjustedWeightedAverageShares', act, '1748412', '1748440'),
+        ('ifrs-full:WeightedAverageShares', act, '42.57', '41.32'),
+        ('ifrs-full:BasicEarningsLossPerShare', par, '42.57', '41.32'),
+        ('ifrs-full:DilutedEarningsLossPerShare', par, '1748412', '1748440')] for p, v in ((n, a), (n1, b))])
+    g = eu.grandeurs(faits, date(2022, 12, 31))
+    for rang, nombre in (('N', 1748412), ('N-1', 1748440)):
+        x = g[rang]
+        assert 'dilue' not in x['_bpa'] and 'moy_base' not in x['_bpa'] and x['actions'] == nombre
+        corriger_actions(x)
+        assert x['actions'] == nombre  # et non 42,57, publié « 0,000 million »
+    # la balise du nombre elle-même porte le montant par action : l'autre, sinon rien
+    seul = eu.faits_du_resume([['ifrs-full:ProfitLossAttributableToOwnersOfParent', n, eur, '74400000'],
+                               ['ifrs-full:AdjustedWeightedAverageShares', n, act, '42.57'],
+                               ['ifrs-full:WeightedAverageShares', n, act, '1748412'],
+                               ['ifrs-full:BasicEarningsLossPerShare', n, par, '42.57']])
+    assert eu.grandeurs(seul, date(2022, 12, 31))['N']['actions'] == 1748412
+
+
+@pytest.mark.parametrize('net, base, dilue', [
+    (-112696e3, -4.74, 0.36),    # HAVI.OL 2022, redit par le rapport 2023
+    (-81732e3, -0.741, 0.741),   # IGD.MI 2023 : la perte diluée écrite en positif
+    (-30084e3, -0.273, 0.273),   # IGD.MI 2024
+])
+def test_un_dilue_de_signe_contraire_au_resultat_ne_vide_pas_le_nombre_du_benefice_de_base(net, base, dilue):
+    from raccord import corriger_actions
+    g = dict(ex(net, base, dilue=dilue, decimales={'base': len(str(base).split('.')[1]), 'dilue': 3}), actions=net / base, actions_estime=1)
+    corriger_actions(g)
+    assert g['actions'] == net / base
+    # le signe de la base dément le résultat, ou la base est trop arrondie : la case reste vide
+    for faux, decimales in ((-base, 3), (base, 0)):
+        g = dict(ex(net, faux, dilue=-faux, decimales={'base': decimales}), actions=abs(net / base), actions_estime=1)
+        corriger_actions(g)
+        assert 'actions' not in g

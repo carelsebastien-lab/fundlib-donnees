@@ -578,6 +578,11 @@ def grandeurs(faits, fin, completer=False):
     for rang, d in (('N', fin), ('N-1', un_an_avant(fin))):
         if res[rang] and '_bpa' in faits:
             res[rang]['_bpa'] = par_action_de(faits, d + timedelta(days=1))
+            b = res[rang]['_bpa']
+            if res[rang].get('actions') in b.get('faux_nombres', ()):  # la balise du nombre porte un montant par action : l'autre, sinon rien
+                del res[rang]['actions']
+                if autre := next((b[k] for k in ('moy_dilue', 'moy_base') if k in b), None):
+                    res[rang]['actions'] = autre
     for r in res.values():
         if 'actions' not in r and (n := actions_du_benefice(r)):
             r['actions'], r['actions_estime'] = n, 1
@@ -586,6 +591,20 @@ def grandeurs(faits, fin, completer=False):
 
 def lu_moyen(periodes, fin_excl):
     return next((v for p, v in periodes.items() if de_l_exercice(p, fin_excl)), None)
+
+
+def echanger_les_balises(res):
+    """Des balises posées l'une pour l'autre : un nombre moyen d'actions écrit comme bénéfice par action, ou l'inverse, au chiffre près. Altareit 2022 balise
+    1 748 412 actions en bénéfice dilué par action et 42,57 € par action en nombre moyen : divisé par 1 748 412, le bénéfice donnait « 42,57 actions ».
+    Ni l'un ni l'autre n'est ce que sa balise annonce : écartés de ce qui prouve un nombre. Modifie res."""
+    moyens = [res[k] for k in ('moy_dilue', 'moy_base') if k in res]
+    par_action = [res[k] for k in BPA if k in res]
+    for k in BPA:  # un bénéfice de 10 000 et plus par action, égal à un nombre moyen balisé : c'est ce nombre
+        if k in res and abs(res[k]) >= 1e4 and res[k] in moyens:
+            del res[k], res['decimales'][k]
+    for k in ('moy_dilue', 'moy_base'):  # moins de 10 000 actions, égales à un bénéfice par action balisé : c'est ce montant
+        if k in res and abs(res[k]) < 1e4 and res[k] in par_action:
+            res['faux_nombres'] = res.get('faux_nombres', []) + [res.pop(k)]
 
 
 def par_action_de(faits, fin_excl):
@@ -631,6 +650,7 @@ def par_action_de(faits, fin_excl):
     for k, concept in (('moy_dilue', 'ifrs-full:AdjustedWeightedAverageShares'), ('moy_base', 'ifrs-full:WeightedAverageShares')):
         if (v := lu_moyen(faits.get(concept, {}), fin_excl)) is not None:
             res[k] = v
+    echanger_les_balises(res)
     res['hybrides'] = bool(faits.get('_hybrides'))
     res['hybrides_nommes'] = faits.get('_hybrides') == 'nommes'
     # la part des actionnaires ordinaires, en proportion du bénéfice lu comme « net » (l'échelle du rapport peut être corrigée ensuite)
