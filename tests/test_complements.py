@@ -1,4 +1,5 @@
 """Les compléments de lecture et les exercices d'avant (29/12/2026) : un essai par règle."""
+import pytest
 import importlib.util
 import os
 import sys
@@ -193,3 +194,34 @@ def test_bilan_coherent_reste_rempli():
 def test_actif_courant_qui_ne_ferme_pas_le_bilan():
     g = bilan_complete(1000.0, 400.0, 600.0, 380.0, 0.0, 250.0, pct=350.0)  # 380 pour 400 : l'actif courant est refusé, le passif lu reste tel quel
     assert 'actif_ct' not in g and g['passif_ct'] == 350.0
+
+
+@pytest.mark.parametrize('actif, capitaux, anc, lu, hors, vente_passif, pnc, vente, actif_ct, liquidite', [
+    # Clariane, 31/12/2023 : 1 977 d'actif courant balisé sans les 521 destinés à la vente
+    (15180.911, 3937.47, 12682.413, 1977.035, 3118.73, 267.12, 7857.591, 521.463, 2498.498, 0.7379),
+    # Tele2, 31/12/2025 : 6 395 d'actif courant balisé, quand le total moins le non courant en fait 7 512
+    (62880.0, 22267.0, 55368.0, 6395.0, 12692.0, 499.0, 27423.0, None, 7512.0, 0.5695),
+], ids=['Clariane', 'Tele2'])
+def test_passif_courant_complete_et_actif_courant_sans_ce_qui_est_a_vendre(actif, capitaux, anc, lu, hors, vente_passif, pnc, vente, actif_ct, liquidite):
+    (_, _, (va, _), na), (_, hp, (vp,), np_) = K.COURANTS
+    g = {'actif_total': actif * 1e6, 'capitaux_totaux': capitaux * 1e6, 'actif_ct': lu * 1e6}
+    v = {na: anc * 1e6, np_: pnc * 1e6, hp: hors * 1e6, vp: vente_passif * 1e6}
+    if vente:
+        v[va] = vente * 1e6
+    K.completer(g, v)
+    assert round(g['actif_ct'] / 1e6, 3) == actif_ct
+    assert round(g['actif_ct'] / g['passif_ct'], 4) == liquidite
+
+
+def test_passif_courant_complete_sans_actif_de_la_meme_famille():
+    (_, _, (va, _), na), (_, hp, (vp,), np_) = K.COURANTS
+    g = {'actif_total': 1000e6, 'capitaux_totaux': 400e6, 'actif_ct': 300e6}
+    K.completer(g, {hp: 200e6, vp: 50e6, np_: 350e6, va: 40e6})  # pas de total non courant de l'actif : rien ne dit ce que compte l'actif courant
+    assert 'passif_ct' not in g and g['actif_ct'] == 300e6
+
+
+def test_la_colonne_de_l_actif_courant_est_celle_que_compte_la_liquidite():
+    colonnes = ['fin_exercice', 'liquidite', 'actif_ct_m']
+    avant = [['2024-12-31', 1.2, 100.0], ['2025-12-31', None, 6395.0]]
+    apres = [['2024-12-31', 1.3, 110.0], ['2025-12-31', 0.5695, 7512.0]]
+    assert eu.fusionner(colonnes, avant, apres) == [['2024-12-31', 1.2, 100.0], ['2025-12-31', 0.5695, 7512.0]]

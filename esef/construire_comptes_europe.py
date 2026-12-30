@@ -477,6 +477,30 @@ def extraire(url_json, lire_si_absent=True):
     return faits_du_resume(resume)
 
 
+def redresser_signes(g):
+    """Un total des dettes négatif n'existe pas. Quand le rapport écrit tout le passif au signe contraire, ce que prouve l'égalité « total de l'actif −
+    capitaux propres totaux = dettes » (Berkeley 2022, IDS 2022, Coats 2021, Pricer 2022), le signe est remis ; sinon le passif reste vide. Si la part du
+    groupe est elle aussi à l'envers, les réserves ne sont pas sûres : elles sont écartées. Rend True quand le signe a été remis : les emprunts du même
+    bilan sont à remettre aussi."""
+    dettes = g.get('dettes_totales')
+    if dettes is None or dettes >= 0:
+        return
+    actif, capitaux = g.get('actif_total'), g.get('capitaux_totaux')
+    prouve = actif and capitaux is not None and abs(actif - capitaux + dettes) <= 0.001 * abs(actif)
+    for cle in ('dettes_totales', 'passif_ct', 'passif_nct', 'loyers', 'loyers_lt', 'loyers_ct'):  # les loyers sont du passif
+        x = g.pop(cle, None)
+        if prouve and x is not None:
+            g[cle] = abs(x)
+    cp = g.get('capitaux_propres')
+    if cp is not None and cp < 0 and capitaux is not None and capitaux > 0:
+        g.pop('reserves', None)
+        if prouve and abs(capitaux + cp) <= 0.25 * capitaux:
+            g['capitaux_propres'] = -cp
+        else:
+            g.pop('capitaux_propres')
+    return bool(prouve)
+
+
 def total_des_dettes(n):
     """Le total des dettes : publié ; sinon total du bilan moins capitaux propres ; sinon dettes courantes et non courantes.
 
@@ -487,13 +511,11 @@ def total_des_dettes(n):
     bilan = actif if actif is not None else v('passif_total')
     if dettes is not None and bilan and capitaux and abs(dettes - bilan) <= 0.001 * abs(bilan) and abs(capitaux) > 0.005 * abs(bilan):
         dettes = None
-    if dettes is not None:
-        return dettes
-    if actif is not None and capitaux is not None:
-        return actif - capitaux
-    if v('passif_ct') is not None and v('passif_nct') is not None:
-        return v('passif_ct') + v('passif_nct')
-    return None
+    if dettes is None and actif is not None and capitaux is not None:
+        dettes = actif - capitaux
+    if dettes is None and v('passif_ct') is not None and v('passif_nct') is not None:
+        dettes = v('passif_ct') + v('passif_nct')
+    return dettes if dettes is None or dettes >= 0 else None
 
 
 def un_an_avant(fin):
@@ -533,6 +555,7 @@ def grandeurs(faits, fin, completer=False):
                 v and (de_l_exercice(p, fin_excl) if '/' in p else abs((jour(p) - fin_excl).days) <= 3)
                 for periodes in faits['_minoritaires'].values() for p, v in periodes.items()):
             r['capitaux_propres'] = r['capitaux_totaux']
+        a_l_envers = redresser_signes(res[rang])
         if completer and res[rang]:
             autres = {}
             for c, periodes in faits.get('_complements', {}).items():
@@ -547,6 +570,8 @@ def grandeurs(faits, fin, completer=False):
                 for periode, v in periodes.items():
                     if '/' not in periode and abs((jour(periode) - fin_excl).days) <= 3:
                         valeurs.setdefault(c, v)
+        if a_l_envers:  # les lignes d'emprunts du même bilan sont écrites de la même façon
+            valeurs = {c: abs(v) for c, v in valeurs.items()}
         dette = dettes_ifrs.lire(valeurs, res[rang], total_des_dettes(res[rang])) if res[rang] else None
         if dette is not None:
             res[rang]['dette'] = dette
@@ -800,9 +825,18 @@ def trop_proches(fins):
 
 
 def fusionner(colonnes, avant, apres):
-    """Les lignes des règles d'avant, leurs cases vides remplies par les règles avec compléments (même fin d'exercice) : aucun chiffre déjà lu n'est changé."""
+    """Les lignes des règles d'avant, leurs cases vides remplies par les règles avec compléments (même fin d'exercice) : aucun chiffre déjà lu n'est changé,
+    sauf l'actif courant quand la liquidité vient des compléments : la colonne est alors le montant que ce ratio compte (Tele2 2025 : 7 512, pas 6 395)."""
     par_fin = {l[0]: l for l in apres}
-    lignes = [[x if x is not None or l[0] not in par_fin else par_fin[l[0]][i] for i, x in enumerate(l)] for l in avant]
+    lignes = []
+    for l in avant:
+        c = par_fin.get(l[0])
+        ligne = [x if x is not None or c is None else c[i] for i, x in enumerate(l)]
+        if c is not None and 'liquidite' in colonnes and 'actif_ct_m' in colonnes:
+            liquidite, actif = colonnes.index('liquidite'), colonnes.index('actif_ct_m')
+            if l[liquidite] is None and c[liquidite] is not None and c[actif] is not None:
+                ligne[actif] = c[actif]
+        lignes.append(ligne)
     return sorted(lignes + [l for f, l in par_fin.items() if f not in {x[0] for x in avant}], key=lambda l: l[0])
 
 

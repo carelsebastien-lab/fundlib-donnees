@@ -52,7 +52,7 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
 - Sociétés étrangères cotées à New York (11/12/2026) : celles qui déposent un rapport 20-F ou 40-F (ASML, TSMC, Novo
   Nordisk, SAP, Toyota…) sont ajoutées par `edgar/construire_comptes_etrangers.py`, dans leur devise (`devise`,
   `normes`, `etranger`) ; leur nombre d'actions (`actions_m`) est laissé vide, car une action cotée à New York représente
-  souvent plusieurs actions d'origine.
+  souvent plusieurs actions d'origine. Il est rempli à part, sous le symbole d'origine (`comptes-deux-places.json`).
 
 - `redonnes` (29/12/2026, `comptes-europe.json` et les paquets d'historique) : les fins d'exercice d'une société qui viennent du rapport de l'année
   suivante, faute de ligne tirée de leur propre rapport (premier rapport publié, année sautée). Ce sont les chiffres tels que redonnés un an plus tard,
@@ -65,6 +65,35 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   leur symbole d'origine (SAP.DE, NOVN.SW, 7203.T, RY.TO) ; mêmes comptes et mêmes colonnes que `comptes-us.json`, `new_york` dit sous quel symbole. La
   table `edgar/deux-places.tsv` est relue à la main et tient au numéro CIK. Dans les paquets d'historique, leur source est `new_york`. Une société que
   `comptes-europe.json` donne déjà n'y est pas.
+  - Nombre d'actions (30/12/2026, `edgar/actions_deux_places.py`) : `actions_m` en actions d'ORIGINE, moyen de l'exercice (dilué d'abord, de base
+    sinon), refait chaque dimanche dans l'archive de la SEC. Une case n'est remplie que si le même rapport donne un bénéfice qui, divisé par ce nombre,
+    redonne le bénéfice par action publié : à 0,5 % près, ou, arrondi au nombre de décimales publié, exactement, avec 2 % d'écart au plus. Le
+    bénéfice est la part du groupe, sinon le montant des seules actions ordinaires (dividendes de préférence, obligations perpétuelles).
+  - Jamais un PER faux : l'appli calcule `net_m` ÷ `actions_m`. Si ce quotient et le bénéfice par action publié (du rapport qui donne le nombre,
+    dilué d'abord) sont de signes opposés, ou si leur rapport sort de [0,67 ; 1,5], `actions_m` est vide pour l'exercice, relevés compris (au
+    30/12/2026 : 8306.T 2023, AGN.AS 2022, BCE.TO 2024, MFC.TO 2022). Le robot les écrit dans son journal.
+  - La page de garde (ou une ligne « origine ») doit montrer que ce nombre compte des actions d'origine et non des certificats (ADS).
+  - Échelle : la même que `comptes-us.json`. Chaque exercice porte le nombre du dernier rapport déposé qui le donne, tel qu'écrit : après une
+    division, les derniers exercices redonnés sont à la nouvelle échelle, les plus anciens à l'ancienne, et l'appli les accorde. Si ce dernier
+    rapport ne prouve pas l'exercice, un rapport plus ancien ne sert que s'il est prouvé à la même échelle.
+  - `divisions` (dans la société, quand il y en a) : `[{"date", "actions_multipliees_par", "preuve"}]` (5 : division 5 pour 1 ; 0,1 : regroupement 1 pour 10 ; l'inverse du `facteur`
+    d'une division dans l'appli), les divisions et regroupements lus
+    dans un rapport déposé, à leur jour d'effet (`AAAA-MM` si le jour n'est pas lu) ; `preuve` : la phrase du rapport. Absent ne veut pas dire
+    qu'il n'y en a jamais eu. L'élément gratuit d'une augmentation de capital (Mesoblast, 2023) n'est pas une division : il n'y est pas.
+  - `edgar/deux-places-actions.tsv`, relu à la main, chaque ligne avec la phrase du rapport et son adresse : `origine`, `releve` (un exercice que
+    l'archive ne donne pas : bénéfice en millions | actions en millions | bénéfice par action, preuve refaite), `division` (« exercice » : le jour d'effet,
+    « valeur » : le facteur, publiée dans `divisions` ; le robot écrit dans son journal une division vue dans les rapports et sans ligne), `vide`. **Les relevés ne se mettent pas à jour** : après la saison des rapports, les compléter ; après une division d'une
+    société sans nombre balisé (Brookfield Asset Management, Wise), ajouter une ligne `division`.
+  - Rien n'est écrit si les sociétés avec actions baissent de plus de 2 %, ou les exercices avec actions de plus de 5 %.
+  - Sociétés à actions de préférence (banques, sociétés canadiennes) : `net_m` comprend les dividendes de ces actions, le bénéfice par action
+    recalculé peut dépasser le publié de quelques pour cent. L'écart vient aussi des exercices retraités depuis (`net_m` est celui du premier rapport).
+  - QSR.TO : le nombre exclut les parts échangeables (comme `net_m` et les capitaux propres) ; la capitalisation qui en découle est celle des
+    seules actions ordinaires. `comptes-us.json` garde l'autre nombre pour QSR (parts échangeables comprises).
+- À faire, « le dernier rapport l'emporte » pour les sociétés étrangères (essayé le 30/12/2026, commit `bb91d52`, non pris) :
+  - quatre familles de colonnes se dégradent : chiffre d'affaires des assureurs passés à IFRS 17 (MFC 2022 : seule la ligne « Other revenue ») ;
+    flux libre quand le flux d'exploitation et les investissements n'ont pas le même périmètre (TECK 2023) ; activités cédées, retraitées sur les
+    dernières années seulement (TECK, KGC) ; trésorerie dont la définition change (KB, SHG, WF, AEG).
+  - règle qu'il faudrait : ne reprendre une valeur redonnée que si c'est le même poste et le même périmètre.
 - Canadien National dépose ses comptes annuels audités dans un 6-K : `edgar/construire_comptes_etrangers.py` les y lit (`COMPTES_EN_6K`).
 - `raisons-us.json` : pour chaque société américaine, pourquoi chaque case vide du dernier exercice l'est (`edgar/raisons.py`).
 
