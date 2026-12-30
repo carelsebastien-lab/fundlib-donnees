@@ -351,6 +351,47 @@ def corriger_centimes(lus):
     return dit
 
 
+def multiplier_bpa(g, f):
+    """Les bénéfices par action d'un exercice multipliés par f (100 ou 0,01), et le nombre qui s'en déduit refait. Modifie g sur place."""
+    if g.get('bpa'):
+        g['bpa'] *= f
+    b = g.get('_bpa')
+    if b:
+        g['_bpa'] = dict(b, decimales=dict(b.get('decimales', {})))
+        for k in CLES_BPA:
+            if g['_bpa'].get(k):
+                g['_bpa'][k] *= f
+                if g['_bpa']['decimales'].get(k) is not None:
+                    g['_bpa']['decimales'][k] += 2 if f < 1 else -2
+    if g.get('actions_estime'):
+        del g['actions'], g['actions_estime']
+        if n := actions_du_benefice(g):
+            g['actions'], g['actions_estime'] = n, 1
+
+
+def corriger_echelle_bpa(lus):
+    """Deux échelles de bénéfice par action que le rapprochement de cent ne voit pas. Des pence partout (Games Workshop : 409,7 « livres » par action et
+    330 000 actions) : en livres, à partir de 100 par action avec moins d'un million d'actions. Et un bénéfice par action cent fois trop petit (Elkem :
+    0,0744 pour 7,44), prouvé quand le nombre qu'il donne dépasse 50 milliards et vaut cent fois celui qu'un rapport plus récent prouve. Modifie les
+    grandeurs sur place ; rend ce qui a été fait."""
+    dit = []
+    for i, (fin, g) in enumerate(lus):
+        for x in g.values():
+            b = x.get('_bpa', {})
+            par_action = next((b[k] for k in CLES_BPA if b.get(k)), x.get('bpa'))
+            net = x.get('net_parent', x.get('net'))
+            if not par_action or not net:
+                continue
+            if b.get('devise') == 'GBP' and abs(par_action) >= 100 and abs(net / par_action) < 1e6:
+                multiplier_bpa(x, 0.01)
+                dit.append(f'{fin} : bénéfice par action en pence, divisé par cent')
+            elif net / par_action > 5e10 and any(
+                    (p := actions_prouvees(y)) and 90 <= net / par_action / p[0] <= 111 for _, h in lus[i + 1:] for y in h.values()):
+                multiplier_bpa(x, 100)
+                dit.append(f'{fin} : bénéfice par action cent fois trop petit, multiplié par cent')
+    return dit
+
+
 def raccorder(lus, jugees=()):
     """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. jugees : ce que lire_jugees donne
     pour cette société (les nombres d'actions). La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
@@ -398,6 +439,7 @@ def raccorder(lus, jugees=()):
                             faux[k] = juste[k]
                     dit.append(f'{fin} : bénéfice démenti par le bénéfice par action, repris du rapport voisin')
     dit += corriger_centimes(lus)
+    dit += corriger_echelle_bpa(lus)
     accorder_actions([x for _, g in lus for x in g.values()])
     par_an = {}
     for fin, g in lus:

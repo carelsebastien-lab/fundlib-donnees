@@ -384,3 +384,19 @@ def test_fourre_tout_sans_egard_a_la_casse():
     q = '2025-01-01T00:00:00'
     for nom in ('dg:ProceedsFromIssuingOtherEquityInstrumentsAndpaymentsOfShares', 'sinch:OtherEquityInstrumentsINVESTMENT'):
         assert eu.faits_du_resume([[nom, q, 'iso4217:EUR', '5']])['_hybrides'] is True, nom
+
+
+def test_echelles_du_benefice_par_action():
+    from raccord import corriger_echelle_bpa
+    def g(n, b, devise):
+        return dict(ex(n, b, devise=devise), bpa=b, actions=n / b, actions_estime=1)
+    # GAW.L : des pence dans tous les rapports
+    lus = [('2023-05-28', {'N': g(134.7e6, 409.7, 'GBP'), 'N-1': g(128.4e6, 391.3, 'GBP')})]
+    corriger_echelle_bpa(lus)
+    assert [round(x['actions'] / 1e6, 1) for x in lus[0][1].values()] == [32.9, 32.8]
+    # ELK.OL : 0,0744 pour 7,44 ; le rapport 2024 (488 millions, 0,77) prouve 634 millions d'actions
+    lus = [('2021-12-31', {'N': g(4628e6, 0.0744, 'NOK'), 'N-1': {}}), ('2024-12-31', {'N': g(488e6, 0.77, 'NOK'), 'N-1': {}})]
+    corriger_echelle_bpa(lus)
+    assert round(lus[0][1]['N']['actions'] / 1e6) == 622
+    # sans rapport plus récent pour le prouver : rien
+    assert corriger_echelle_bpa(lus[:0] + [('2021-12-31', {'N': g(4628e6, 0.0744, 'NOK'), 'N-1': {}})]) == []
