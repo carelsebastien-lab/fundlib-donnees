@@ -1,4 +1,5 @@
 """Les rapports successifs d'une société, vérifiés l'un par l'autre : des cas réels (28/12/2026)."""
+import pytest
 import os, sys
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -183,3 +184,26 @@ def test_la_reconstruction_garde_la_valeur_lue_a_la_main():
     for an in (2023, 2024, 2025):
         assert lignes[f'{an}-12-31']['actions_m'] == 1283.076
     assert lignes['2025-12-31']['dilution'] == 0
+
+
+@pytest.mark.parametrize('bpa_2026', [200.0, 0.2], ids=['encore en millièmes', 'juste'])
+def test_un_exercice_nouveau_apres_les_valeurs_lues_a_la_main(bpa_2026):
+    """Le rapport 2026 d'Iren, qu'aucune ligne de echelles-jugees.tsv ne vise encore : le même nombre d'actions, qu'il répète l'erreur ou non."""
+    import construire_comptes_europe as eu
+    colonnes = ['fin_exercice'] + [c for c, _, _ in eu.CODES] + [eu.COUVERTURE[0]] + [c for c, _, _ in eu.HISTORIQUE] + eu.MONTANTS + eu.METHODES + eu.RESULTATS
+
+    def rapport(annee, bpa):
+        faits = {'ifrs-full:Revenue': {}, 'ifrs-full:ProfitLossAttributableToOwnersOfParent': {}, 'ifrs-full:BasicEarningsLossPerShare': {}}
+        for a in (annee, annee - 1):
+            periode = f'{a}-01-01T00:00:00/{a + 1}-01-01T00:00:00'
+            faits['ifrs-full:Revenue'][periode] = 6e9
+            faits['ifrs-full:ProfitLossAttributableToOwnersOfParent'][periode] = 260e6
+            faits['ifrs-full:BasicEarningsLossPerShare'][periode] = bpa
+        return faits
+    rapports = {f'{a}-12-31': rapport(a, 200.0) for a in (2023, 2024, 2025)}
+    rapports['2026-12-31'] = rapport(2026, bpa_2026)
+    sortie, _ = eu.assembler([('IRE.MI', '8156001EBD33FD474E60', 'Iren', False)], lambda _: [(f, f) for f in sorted(rapports)], rapports.get, {}, colonnes)
+    lignes = {l[0]: dict(zip(colonnes, l)) for l in sortie['IRE.MI']['exercices']}
+    assert lignes['2025-12-31']['actions_m'] == 1283.076
+    assert lignes['2026-12-31']['actions_m'] == 1300  # 260 M€ de bénéfice pour 0,20 € par action
+    assert lignes['2026-12-31']['dilution'] == pytest.approx(1300 / 1283.076 - 1, abs=1e-4)

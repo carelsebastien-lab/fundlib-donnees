@@ -175,6 +175,38 @@ def remettre_a_l_echelle(lus, bilans=(), jugees=()):
     return lus, dit
 
 
+def poser_valeurs(lus, jugees):
+    """Une valeur lue à la main dans le rapport (« valeur:actions », « valeur:brut »…) prend la place de ce qui est balisé, sur l'exercice visé, qu'il
+    vienne de son rapport ou de la redite du rapport suivant ; 0 : la case reste vide, ce que le rapport balise à cet endroit n'est pas la grandeur."""
+    for j, quoi, f in jugees:
+        if not quoi.startswith('valeur:'):
+            continue
+        grandeur = quoi[len('valeur:'):]
+        for fin, g in lus:
+            for k, x in g.items():
+                if x and int(fin[:4]) - (k == 'N-1') == int(j[:4]):
+                    for cle in (grandeur, 'actions_estime') if grandeur == 'actions' else (grandeur,):
+                        x.pop(cle, None)
+                    if f:
+                        x[grandeur] = f
+
+
+def mettre_a_l_echelle_des_valeurs(lus, jugees):
+    """Le déposant dont des nombres d'actions ont été lus à la main balise souvent encore les suivants en milliers (nombre publié, ou bénéfice par action
+    en millièmes) : ce qui est à un facteur mille de ces nombres lus, et à moins de trois fois près une fois remis, l'est. Un rapport juste n'est pas touché."""
+    lues = [f for _, quoi, f in jugees if quoi == 'valeur:actions' and f]
+    if not lues:
+        return
+    repere = median(lues)
+    facteur = lambda n: next((e for e in (1e3, 1e-3) if n and 1 / 3 <= n * e / repere <= 3), None)
+    for _, g in lus:
+        for x in g.values():
+            if f := facteur(actions_du_benefice(x)):
+                x['bpa'] /= f
+            if f := facteur(x.get('actions')):
+                x['actions'] *= f
+
+
 def raccorder(lus, jugees=()):
     """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. jugees : ce que lire_jugees donne
     pour cette société (les nombres d'actions). La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
@@ -221,6 +253,9 @@ def raccorder(lus, jugees=()):
                         if k in juste:
                             faux[k] = juste[k]
                     dit.append(f'{fin} : bénéfice démenti par le bénéfice par action, repris du rapport voisin')
+    # avant d'accorder les nombres d'actions : sinon les années que le jugement corrige y font la majorité, et un rapport nouveau et juste est vidé
+    mettre_a_l_echelle_des_valeurs(lus, jugees)
+    poser_valeurs(lus, jugees)
     accorder_actions([x for _, g in lus for x in g.values()])
     par_an = {}
     for fin, g in lus:
@@ -242,17 +277,5 @@ def raccorder(lus, jugees=()):
                     if not x.get('actions'):
                         x.pop('actions', None)
                         x.pop('actions_estime', None)
-    # une valeur lue à la main dans le rapport (« valeur:actions », « valeur:brut »…) passe après tout le reste, sur l'exercice visé, qu'il vienne de son
-    # rapport ou de la redite du rapport suivant ; 0 : la case reste vide, ce que le rapport balise à cet endroit n'est pas la grandeur
-    for j, quoi, f in jugees:
-        if not quoi.startswith('valeur:'):
-            continue
-        grandeur = quoi[len('valeur:'):]
-        for fin, g in lus:
-            for k, x in g.items():
-                if x and int(fin[:4]) - (k == 'N-1') == int(j[:4]):
-                    for cle in (grandeur, 'actions_estime') if grandeur == 'actions' else (grandeur,):
-                        x.pop(cle, None)
-                    if f:
-                        x[grandeur] = f
+    poser_valeurs(lus, jugees)  # et après tout le reste : la valeur lue reste exacte
     return lus, dit
