@@ -1,0 +1,29 @@
+name: Classement des portefeuilles (lecture du jour)
+
+on:
+  schedule:
+    # chaque jour, 5 h 37 et 17 h 37 (UTC) : la base gratuite du classement est mise en pause après une semaine sans activité ;
+    # deux lectures par jour, pour qu'un passage sauté par GitHub ne compte pas
+    - cron: '37 5 * * *'
+    - cron: '37 17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eveil-classement
+  cancel-in-progress: false
+
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # une date seulement : ni pseudonyme ni performance n'est lu, rien de la réponse n'est écrit ici
+      - name: Lire une fois le classement
+        run: python3 outils/eveiller_classement.py

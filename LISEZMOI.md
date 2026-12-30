@@ -330,6 +330,15 @@ Chaque jour, deux passages :
 S'il y a un point à regarder, un ticket « Contrôle des données : à regarder » s'ouvre ; son texte est l'état du jour, et il se referme tout seul quand
 tout est revenu en ordre. Un point se règle de deux façons : corriger la lecture, ou écrire dans `outils/anomalies-jugees.tsv` pourquoi le chiffre est juste.
 
+## Le classement des portefeuilles reste éveillé
+
+Le classement de l'appli est tenu par une base Supabase en offre gratuite (projet « appli-patrimoine. ») : sans activité pendant une semaine,
+Supabase la met en pause, et ni le classement ni « Quitter le classement » ne répondent plus dans l'appli tant qu'elle n'est pas rallumée à la main
+(tableau de bord Supabase, bouton « Resume project » ; rien n'est perdu pendant la pause). `eveil-classement.yml` lance `outils/eveiller_classement.py`
+deux fois par jour : une lecture, celle que fait l'appli sans compte, avec la clé publique livrée dans l'appli. Elle ne demande qu'une date : ni
+pseudonyme ni performance n'est lu, et rien de la réponse n'est écrit dans le journal. Supabase ne garantit pas que cela suffise : si la base est
+quand même en pause, le robot échoue et le contrôle du jour ouvre son ticket. À retirer le jour où la base passe à une offre payante.
+
 ## Une société européenne et ses comptes
 
 `esef/repertoire.py` relie chaque action cotée à sa société par le code ISIN (liste des titres de Cboe Europe, table ISIN-LEI de la GLEIF) :

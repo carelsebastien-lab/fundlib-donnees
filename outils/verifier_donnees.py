@@ -35,7 +35,8 @@ ATTENDUS = {
 }
 # les robots dont le dernier passage doit avoir réussi
 ROBOTS = ['comptes-us.yml', 'comptes-europe.yml', 'fiches-monde.yml', 'taux-directeurs.yml', 'analyses-ia.yml',
-          'indice-quotidien.yml', 'cours-us.yml', 'calendrier-us.yml', 'trimestres-us.yml', 'historique-cours.yml', 'economie.yml']
+          'indice-quotidien.yml', 'cours-us.yml', 'calendrier-us.yml', 'trimestres-us.yml', 'historique-cours.yml', 'economie.yml',
+          'eveil-classement.yml']
 # budgets et matières premières (economie/) : les fichiers ne sont réécrits que si un chiffre change, c'est donc au dernier passage réussi du robot
 # (chaque mercredi) et au dernier mois de prix qu'on voit leur âge
 MATIERES = ['BRENT', 'GAZ', 'OR', 'ARGENT', 'CUIVRE', 'BLE', 'CAFE', 'EURUSD']
