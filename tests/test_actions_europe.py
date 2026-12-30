@@ -400,3 +400,12 @@ def test_echelles_du_benefice_par_action():
     assert round(lus[0][1]['N']['actions'] / 1e6) == 622
     # sans rapport plus récent pour le prouver : rien
     assert corriger_echelle_bpa(lus[:0] + [('2021-12-31', {'N': g(4628e6, 0.0744, 'NOK'), 'N-1': {}})]) == []
+
+
+def test_apres_un_refus_un_seul_chiffre_significatif_ne_suffit_pas():
+    # OUT1V.HE : -40 millions à -0,09 donnent 444 millions à 5 % près, même si le voisin dit 442
+    u = dict(devise='EUR')
+    lus = [('2023-12-31', {'N': ex(-1e6, -0.0001, decimales={'base': 4}, **u), 'N-1': {}}),
+           ('2024-12-31', {'N': ex(-40e6, -0.09, **u), 'N-1': {}}), ('2025-12-31', {'N': ex(-137e6, -0.31, decimales={'base': 3}, **u), 'N-1': {}})]
+    lus[0][1]['N'] = ex(5.5e9, 0.5, **u)  # 11 milliards : plus de dix fois les autres, refusé
+    assert completer(lignes((2023, None, 5500), (2024, None, -40), (2025, None, -137)), lus)[1] is None

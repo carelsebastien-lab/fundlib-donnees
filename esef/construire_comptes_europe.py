@@ -912,7 +912,9 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
             for rang, k in enumerate(('N', 'N-1')):
                 an = annee(fin) - rang
                 if (an, rang) not in sources and (trouve := actions_prouvees(g[k], imprecis=True)):
-                    if any(abs(a - an) == 1 and abs(trouve[0] / t[1] - 1) <= 0.02 for (a, _), t in sources.items()):
+                    # deux chiffres significatifs au moins : -0,09 pourrait être -0,094 (Outokumpu 2024)
+                    if len(f'{abs(trouve[1]):.10g}'.replace('.', '').strip('0')) >= 2 and any(
+                            abs(a - an) == 1 and abs(trouve[0] / t[1] - 1) <= 0.02 for (a, _), t in sources.items()):
                         imprecises[an, rang] = (g[k], *trouve)
         sources.update(imprecises)
     anciens = {int(l[0][:4]): l[i] for l in lignes if l[i]}
