@@ -2,18 +2,21 @@
 
 Aux États-Unis, une action cotée (ADS) vaut souvent plusieurs actions d'origine : le nombre ne se prend pas sans preuve. Une case n'est remplie que si :
 
-1. le même rapport donne le nombre moyen d'actions de l'exercice, le bénéfice par action et le bénéfice qui, divisé par ce nombre, le redonne à 0,5 %
-   près (dilué avec dilué ; de base sinon). Le bénéfice est la part du groupe, ou le montant que le rapport publie pour les seules actions ordinaires ;
+1. le même rapport donne le nombre moyen d'actions de l'exercice, le bénéfice par action et le bénéfice qui, divisé par ce nombre, le redonne : à
+   0,5 % près, ou, arrondi au nombre de décimales publié, exactement, avec 2 % d'écart au plus (dilué avec dilué ; de base sinon). Le bénéfice est la
+   part du groupe, ou le montant que le rapport publie pour les seules actions ordinaires ;
 2. un second témoin dit que ce nombre compte des actions d'origine et non des certificats : la page de garde du rapport annuel
    (dei:EntityCommonStockSharesOutstanding), ou une ligne « origine » de edgar/deux-places-actions.tsv, écrite après lecture du rapport ;
-3. l'échelle après une division d'actions est celle du dernier rapport annuel : les rapports suivants republient les mêmes années à la nouvelle
-   échelle, avec un bénéfice par action divisé d'autant. Sans cette preuve, la série commence après le saut.
+3. l'échelle est celle de la base (comptes-us.json) : pour chaque exercice, le nombre du DERNIER rapport déposé qui le donne, tel qu'il est écrit.
+   Après une division, les deux ou trois derniers exercices redonnés sont à la nouvelle échelle, les plus anciens à l'ancienne ; l'appli les accorde
+   (echelleActions.ts). Si ce dernier rapport ne prouve pas l'exercice, un rapport plus ancien ne sert que s'il est prouvé à la même échelle.
 
 Les lignes de edgar/deux-places-actions.tsv (chacune avec la phrase du rapport et son adresse) :
 - origine : le nombre et le bénéfice par action balisés comptent des actions d'origine (parité du certificat, catégories d'actions) ;
 - releve : un exercice lu dans le rapport quand l'archive ne le donne pas (une valeur par catégorie d'actions, étiquette maison) ;
-  « valeur » = bénéfice en millions | nombre d'actions en millions | bénéfice par action ; la preuve à 0,5 % est refaite ;
-- division : une division ou un regroupement que les années republiées ne montrent pas ; « exercice » = le jour, « valeur » = le facteur ;
+  « valeur » = bénéfice en millions | nombre d'actions en millions | bénéfice par action ; la preuve est refaite ;
+- division : une division (facteur > 1) ou un regroupement (< 1) lu dans un rapport ; « exercice » = le jour d'effet (le mois seul, AAAA-MM, si le
+  jour n'est pas lu), « valeur » = le facteur. Publiée dans la société (« divisions ») ;
 - vide : la société reste sans nombre d'actions, avec la raison.
 """
 import csv
@@ -21,6 +24,7 @@ import json
 import os
 import sys
 from datetime import date
+from decimal import ROUND_HALF_UP, Decimal
 from statistics import median
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +54,7 @@ PAR_ACTION = {e for s in SORTES for e in s[2]}
 BENEFICES = {e for s in SORTES for e in s[3]} | set(GROUPE) | set(MINORITAIRES) | {'ProfitLoss'}
 ECHELLES = (1, 1000, 1000000, 0.001, 0.000001)  # un nombre balisé en milliers ou en millions, ou des unités balisées mille fois trop grand
 TOLERANCE = 0.005
+TOLERANCE_ARRONDI = 0.02  # au-delà, vide, même si l'arrondi tombe juste (un bénéfice de quelques centimes par action)
 
 
 def jour(d):
@@ -86,19 +91,41 @@ def periodes(rapport, fin):
     return list(res.values())
 
 
-def prouve(benefice, nombre, par_action):
+def arrondit_juste(x, publie):
+    """x, arrondi au nombre de décimales du bénéfice par action publié, est-il ce bénéfice ? Sous 100, deux décimales au moins : les données ne gardent
+    pas les zéros de la fin (« 1,10 » y est écrit 1.1)."""
+    decimales = max(0, -Decimal(repr(float(publie))).normalize().as_tuple().exponent, 2 if abs(publie) < 100 else 0)
+    pas = Decimal(1).scaleb(-decimales)
+    return Decimal(repr(float(x))).quantize(pas, ROUND_HALF_UP) == Decimal(repr(float(publie))).quantize(pas, ROUND_HALF_UP)
+
+
+def prouve_de_pres(benefice, nombre, par_action):
     """Le facteur d'unité (1, mille, un million ou leurs inverses) qui fait que bénéfice ÷ nombre redonne le bénéfice par action à 0,5 % près ; None sinon."""
     if not nombre or nombre <= 0 or not par_action or benefice is None:
         return None
     return next((k for k in ECHELLES if abs(benefice / (nombre * k) - par_action) <= TOLERANCE * abs(par_action)), None)
 
 
+def prouve_a_l_arrondi(benefice, nombre, par_action):
+    """De même quand, arrondi comme le bénéfice par action publié, le quotient le redonne exactement, à 2 % près au plus ; None sinon."""
+    if not nombre or nombre <= 0 or not par_action or benefice is None:
+        return None
+    return next((k for k in ECHELLES if abs((x := benefice / (nombre * k)) - par_action) <= TOLERANCE_ARRONDI * abs(par_action)
+                 and arrondit_juste(x, par_action)), None)
+
+
+def prouve(benefice, nombre, par_action):
+    return prouve_de_pres(benefice, nombre, par_action) or prouve_a_l_arrondi(benefice, nombre, par_action)
+
+
 def preuve_annuelle(rapport, fin, devise):
-    """(nombre d'actions, 'dilué' ou 'de base', 'retrouvé' ou 'expliqué') de l'exercice dans ce rapport ; None sans preuve.
+    """(nombre d'actions, 'dilué' ou 'de base', 'retrouvé' ou 'expliqué', à l'arrondi ou non) de l'exercice dans ce rapport ; None sans preuve.
+
+    D'abord à 0,5 % près, puis à l'arrondi.
 
     D'abord la part du groupe (dilué, puis de base), puis les montants des seules actions ordinaires. Un montant plus grand que la part du groupe
     (de plus de 5 %) n'est pas pris : il ajoute au bénéfice celui de parts échangeables, et le bénéfice de l'appli ne les compte pas (Restaurant Brands)."""
-    for comment in ('retrouvé', 'expliqué'):
+    for preuve, comment in ((f, c) for f in (prouve_de_pres, prouve_a_l_arrondi) for c in ('retrouvé', 'expliqué')):
         for sorte, nombres, pars, ordinaires in SORTES:
             for p in periodes(rapport, fin):
                 lu = lambda e, u=devise: p.get((e, u))
@@ -113,8 +140,8 @@ def preuve_annuelle(rapport, fin, devise):
                     for e_p in pars:
                         par = lu(e_p, f'{devise}/shares')
                         for montant in montants:
-                            if k := prouve(montant, n, par):
-                                return n * k, sorte, comment
+                            if k := preuve(montant, n, par):
+                                return n * k, sorte, comment, preuve is prouve_a_l_arrondi
     return None
 
 
@@ -187,6 +214,15 @@ def lire_specifications(chemin):
     return res
 
 
+def divisions_publiees(spec):
+    """[{date, facteur, preuve}] des divisions lues dans un rapport, de la plus ancienne à la plus récente."""
+    res = []
+    for l in sorted((l for l in spec if l['regle'] == 'division'), key=lambda l: l['exercice']):
+        f = float(l['valeur'])
+        res.append({'date': l['exercice'], 'facteur': int(f) if f == int(f) else f, 'preuve': l['phrase']})
+    return res
+
+
 def actions_societe(companyfacts, cik, devise, fins, spec=()):
     """([nombre d'actions en millions ou None] pour chaque fin, [détail par exercice], divisions prouvées)."""
     if vide := next((l for l in spec if l['regle'] == 'vide'), None):
@@ -196,20 +232,22 @@ def actions_societe(companyfacts, cik, devise, fins, spec=()):
     facteurs, prouvees = echelles(reps, lues)
     trouves = []
     for fin in fins:
-        x, raison = None, 'aucun bénéfice par action et nombre d\'actions du même rapport qui se redonnent à 0,5 %'
-        for r in reversed(reps):
-            if not (p := preuve_annuelle(r, fin, devise)):
-                continue
-            if r['accn'] not in facteurs:
-                raison = 'saut non prouvé entre ce rapport et les suivants : la série commence après'
-                continue
-            x = {'fin': fin, 'actions': p[0] * facteurs[r['accn']], 'sorte': p[1], 'preuve': p[2], 'rapport': r['accn'], 'facteur': facteurs[r['accn']], 'garde': r['garde']}
-            break
+        x, raison = None, 'aucun bénéfice par action et nombre d\'actions du même rapport ne se redonnent'
+        # du dernier rapport qui donne un nombre d'actions pour cet exercice aux plus anciens, tant que leur échelle est prouvée la même
+        donnent = [r for r in reversed(reps) if any(e in NOMBRES for p in periodes(r, fin) for e, _ in p)]
+        for r in donnent:
+            if r is not donnent[0] and (r['accn'] not in facteurs or facteurs[r['accn']] != facteurs.get(donnent[0]['accn'])):
+                raison = 'le dernier rapport qui donne l\'exercice ne le prouve pas, et les plus anciens ne sont pas à la même échelle'
+                break
+            if p := preuve_annuelle(r, fin, devise):
+                x = {'fin': fin, 'actions': p[0], 'sorte': p[1], 'preuve': p[2], 'arrondi': p[3], 'rapport': r['accn'], 'facteur': facteurs.get(r['accn']), 'garde': r['garde']}
+                break
         trouves.append((fin, x, raison))
     # le témoin des actions d'origine : une ligne « origine », ou un exercice qui s'accorde avec la page de garde (de son rapport, ou d'un autre)
     gardes = [r['garde'] * facteurs[r['accn']] for r in reps if r['garde'] and r['accn'] in facteurs]
-    temoin = any(l['regle'] == 'origine' for l in spec) or any(x and gardes and 0.7 <= x['actions'] / g <= 1.4 for _, x, _ in trouves for g in gardes[-1:]) or any(
-        x and x['garde'] and 0.7 <= x['actions'] / (x['garde'] * x['facteur']) <= 1.4 for _, x, _ in trouves)
+    temoin = any(l['regle'] == 'origine' for l in spec) or any(
+        x and x['facteur'] and gardes and 0.7 <= x['actions'] * x['facteur'] / gardes[-1] <= 1.4 for _, x, _ in trouves) or any(
+        x and x['garde'] and 0.7 <= x['actions'] / x['garde'] <= 1.4 for _, x, _ in trouves)
     valeurs, details = [], []
     for fin, x, raison in trouves:
         if x and not temoin:
@@ -221,13 +259,7 @@ def actions_societe(companyfacts, cik, devise, fins, spec=()):
                     if prouve(montant, n, par) != 1:
                         raison = 'relevé qui ne redonne pas le bénéfice par action'
                         continue
-                    # à l'échelle du dernier rapport : celle du rapport relu ; sans nombre balisé, les divisions relevées après l'exercice
-                    f = next((facteurs[r['accn']] for r in reps if r['accn'] in facteurs and r['accn'].replace('-', '') in l['document']), None)
-                    if f is None:
-                        f = 1.0
-                        for d, k in lues:
-                            f *= k if d > fin else 1
-                    x = {'fin': fin, 'actions': n * f * 1e6, 'sorte': 'relevé', 'preuve': 'relevé', 'rapport': l['document'], 'facteur': f}
+                    x = {'fin': fin, 'actions': n * 1e6, 'sorte': 'relevé', 'preuve': 'relevé', 'arrondi': False, 'rapport': l['document']}
         valeurs.append(round(x['actions'] / 1e6, 3) if x else None)
         details.append(x or {'fin': fin, 'raison': raison})
     return valeurs, details, prouvees

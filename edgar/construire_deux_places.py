@@ -16,6 +16,7 @@ import json
 import os
 import sys
 import zipfile
+from datetime import date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -54,7 +55,7 @@ def construire(us, europe, table, faits=None, spec=None):
     """({symbole d'origine: ses comptes}, [ce qui n'a pas pu l'être]). `faits` : cik -> companyfacts, pour le nombre d'actions ; sans lui, vide."""
     par_cik = {s['cik']: (symbole, s) for symbole, s in us['societes'].items() if s.get('cik')}
     i = us.get('colonnes', []).index('actions_m') if 'actions_m' in us.get('colonnes', []) else None
-    sortie, absentes = {}, []
+    sortie, absentes, non_datees = {}, [], []
     for l in table:
         if l['symbole'] in europe:
             continue
@@ -63,11 +64,19 @@ def construire(us, europe, table, faits=None, spec=None):
             continue
         symbole, s = trouvee
         exercices = [list(e) for e in s['exercices']]
+        lignes = (spec or {}).get(l['symbole'], ())
         if faits and i is not None:
-            nombres = actions.actions_societe(faits(s['cik']), s['cik'], s['devise'], [e[0] for e in exercices], (spec or {}).get(l['symbole'], ()))[0]
+            nombres, _, vues = actions.actions_societe(faits(s['cik']), s['cik'], s['devise'], [e[0] for e in exercices], lignes)
+            # une division que les rapports montrent sans qu'une ligne en donne le jour : à lire, elle n'est pas publiée
+            connues = [x['date'] for x in actions.divisions_publiees(lignes)]
+            non_datees += [f'{l["symbole"]} (x{k:g}, rapport du {d})' for d, k in vues if d >= exercices[0][0] and not any(0 <= (date.fromisoformat(d) - date.fromisoformat(j[:7] + '-01')).days <= 550 for j in connues)]
             for e, n in zip(exercices, nombres):
                 e[i] = n
         sortie[l['symbole']] = {'nom': l['nom'], 'cik': s['cik'], 'new_york': symbole, 'devise': s['devise'], 'exercices': exercices}
+        if divisions := actions.divisions_publiees(lignes):
+            sortie[l['symbole']]['divisions'] = divisions
+    if non_datees:
+        print(f'divisions vues dans les rapports, sans ligne « division » : {", ".join(non_datees)}')
     return dict(sorted(sortie.items())), absentes
 
 
