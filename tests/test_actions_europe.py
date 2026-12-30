@@ -191,7 +191,7 @@ def test_titres_perpetuels_la_part_ordinaire_ou_rien():
     x = dict(g, actions=21668.9e6, actions_estime=1)
     corriger_actions(x)
     assert round(x['actions'] / 1e6) == 20030
-    x = dict(ex(net_parent=100e6, base=2.0, hybrides=True), actions=50e6, actions_estime=1)
+    x = dict(ex(net_parent=100e6, base=2.0, hybrides=True, hybrides_nommes=True), actions=50e6, actions_estime=1)
     corriger_actions(x)
     assert 'actions' not in x
     # un nombre balisé reste
@@ -216,3 +216,17 @@ def test_balises_des_autres_porteurs():
     for nom in ('omvag:ProfitLossThereofAttributableToStockholdersOfTheParentExcludingHybridCapitalOwners', 'sseplc:ProfitLossAttributableToOrdinaryShareholdersOfTheParent',
                 'lloydsbankinggroupplc:ProfitAttributableToOrdinaryShareholders', 'ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity'):
         assert round(lu([nom, p, 'iso4217:EUR', '1017'])['ordinaire'] * 1520) == 1017, nom
+
+
+def test_une_ligne_fourre_tout_ne_defait_pas_un_chiffre_en_ligne():
+    q = '2025-01-01T00:00:00'
+    faits = lambda nom: eu.faits_du_resume([[nom, q, 'iso4217:EUR', '5']])['_hybrides']
+    for nom in ('ifrs-full:OtherEquityInterest', 'ifrs-full:PaymentsOfOtherEquityInstruments', 'ifrs-full:ProceedsFromIssuingOtherEquityInstruments'):
+        assert faits(nom) is True, nom
+    for nom in ('stan:RedemptionOfOtherEquityInstruments', 'omvag:HybridCapital', 'ifrs-full:ProceedsFromIssueOfPreferenceShares'):
+        assert faits(nom) == 'nommes', nom
+    from raccord import corriger_actions
+    x = dict(ex(net_parent=100e6, base=2.0, hybrides=True, hybrides_nommes=False), actions=50e6, actions_estime=1)
+    corriger_actions(x)
+    assert x['actions'] == 50e6
+    assert actions_prouvees(ex(net_parent=100e6, base=2.0, hybrides=True)) is None

@@ -101,7 +101,8 @@ def actions_prouvees(g):
 
 def corriger_actions(g):
     """Le nombre d'actions d'un exercice, déduit du bénéfice par action, quand le rapport montre d'autres porteurs de capitaux propres : recalculé
-    sur la part des actionnaires ordinaires si elle est balisée ; sinon retiré. Modifie g sur place."""
+    sur la part des actionnaires ordinaires si elle est balisée ; sinon retiré, mais seulement si ces instruments sont nommés : une ligne fourre-tout
+    de la norme suffit à ne rien ajouter (actions_prouvees), pas à défaire un chiffre déjà en ligne. Modifie g sur place."""
     b = g.get('_bpa')
     if not b or not g.get('actions') or not g.get('actions_estime'):
         return
@@ -115,7 +116,7 @@ def corriger_actions(g):
         if precis(b.get(cle), b.get('decimales', {}).get(cle)) and 1e5 <= num / b[cle] <= 1e11:
             g['actions'] = num / b[cle]
             return
-    elif part is None and not b.get('hybrides'):
+    elif part is None and not b.get('hybrides_nommes'):
         return
     del g['actions'], g['actions_estime']
 
