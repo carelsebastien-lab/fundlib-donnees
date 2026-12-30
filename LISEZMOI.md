@@ -309,5 +309,10 @@ tout est revenu en ordre. Un point se règle de deux façons : corriger la lectu
 Une échelle ne l'emporte que si la majorité des rapports la confirme, ou le bilan de deux semestres voisins ; sinon la société n'est pas publiée. Une société qui change de monnaie
 ne garde que ses rapports dans la dernière. Un trimestre déposé avec les douze derniers mois dedans n'est pas un exercice. Ce que rien ne départage dans les rapports est jugé un par
 un, avec sa raison, dans `esef/echelles-jugees.tsv` (rapport entier, nombre d'actions ou monnaie).
+Là où le nombre d'actions manque encore, `completer_actions` en ajoute un quand il est prouvé, sans toucher aux cases déjà remplies : le nombre que le
+rapport suivant redonne ; ou le bénéfice revenant aux actionnaires divisé par le bénéfice par action (dilué d'abord, de base sinon ; activités poursuivies
+seulement si aucune n'a été abandonnée ; sans ligne « part du groupe », le total moins le bénéfice des minoritaires), arrondi compris à 2 % près. La case
+reste vide si le PER qu'en tirerait l'appli serait faux, si le nombre s'écarte de plus d'une fois et demie de celui de l'exercice voisin, ou, faute de
+tout nombre déjà lu, si le rapport a pu écrire des centimes ou des milliers.
 `outils/verifier_comptes.py` compare aussi chaque jour les comptes à ce que la société pèse et échange en bourse (listes du jour de Cboe Europe, lues en mémoire : ni cours ni volume n'est
 publié) ; une liste vide ou coupée laisse les points de la veille.
