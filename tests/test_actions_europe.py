@@ -155,3 +155,8 @@ def test_sans_repere_pas_de_nombre_deduit_au_dela_de_cinquante_milliards():
     lus = [('2021-12-31', {'N': ex(12480e6, 0.129, devise='RUB'), 'N-1': ex(16540e6, 0.171, devise='RUB')})]
     assert completer(lignes((2021, None, 12480)), lus) == [None]
     assert completer(lignes((2020, 96000.0, 16540), (2021, None, 12480)), lus) == [96000.0, 96744.186]
+
+
+def test_des_nombres_deja_lus_en_pence_ne_se_propagent_pas():
+    lus = [('2022-12-31', {'N': ex(-20e6, -101.6, devise='GBP'), 'N-1': {}})]
+    assert completer(lignes((2022, None, -20), (2023, 0.203, -5)), lus) == [None, 0.203]

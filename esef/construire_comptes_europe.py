@@ -812,7 +812,9 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
       (Chesnara, en pence, dont une année à 2,5 passait seule) ;
     - sans aucun nombre déjà lu, pas de nombre balisé sans bénéfice par action pour le vérifier, ni de nombre déduit sous 5 millions d'actions
       (Trustpilot, dont les centimes écrits pour des dollars donnaient 4 millions au lieu de 400), ni au-dessus de 50 milliards (Lenta, dont un bénéfice
-      par action en milliers de roubles donnait 96 milliards au lieu de 97 millions).
+      par action en milliers de roubles donnait 96 milliards au lieu de 97 millions) ;
+    - même avec des nombres déjà lus, pas de nombre déduit sous 5 millions d'un bénéfice par action trop grand : ces nombres peuvent venir des mêmes pence
+      (XP Power : 0,2 million au lieu de 20).
     La dilution et le score de Piotroski, vides faute de ce nombre, sont alors calculés comme ailleurs."""
     if 'actions_m' not in colonnes or 'net_m' not in colonnes:
         return lignes
@@ -841,6 +843,9 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
             x, n, par_action, deduit = sources[an, rang]
             m = n / 1e6
             if not per_juste(l[i_net], m, par_action):
+                continue
+            seuil = 5 if x['_bpa'].get('devise') in ('EUR', 'GBP', 'USD', 'CHF') else 50
+            if deduit and n < 5e6 and abs(par_action) >= seuil:
                 continue
             if reperes:
                 a = int(l[0][:4])
