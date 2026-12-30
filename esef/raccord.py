@@ -65,10 +65,11 @@ def precis(par_action, decimales):
     return bool(par_action) and decimales is not None and 0.5 * 10 ** -decimales / abs(par_action) <= PRECISION
 
 
-def actions_prouvees(g):
+def actions_prouvees(g, imprecis=False):
     """(nombre, bénéfice par action qui le prouve, déduit ?) pour un exercice d'un rapport, ou None. Un nombre balisé, s'il a résisté aux
     contrôles ; sinon bénéfice revenant aux actionnaires ÷ bénéfice par action. Sans ligne « part du groupe », le bénéfice total la vaut quand le
-    rapport, lu en entier, ne montre aucun minoritaire ; avec des minoritaires, le total moins leur bénéfice quand il est écrit."""
+    rapport, lu en entier, ne montre aucun minoritaire ; avec des minoritaires, le total moins leur bénéfice quand il est écrit. imprecis : sans exiger
+    un bénéfice par action précis (le nombre doit alors être confirmé ailleurs)."""
     b = g.get('_bpa')
     if b is None:
         return None
@@ -93,7 +94,7 @@ def actions_prouvees(g):
         num = g.get('net')
     elif num is None and b.get('part_du_total') and g.get('net') is not None:
         num = g['net'] * b['part_du_total']
-    if num is None or par_action is None or not precis(par_action, b.get('decimales', {}).get(cle)):
+    if num is None or par_action is None or not (imprecis and num / par_action > 0 or precis(par_action, b.get('decimales', {}).get(cle))):
         return None
     n = num / par_action
     return (n, par_action, True) if 1e5 <= n <= 1e11 else None

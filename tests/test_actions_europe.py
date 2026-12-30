@@ -332,3 +332,17 @@ def test_la_part_ordinaire_balisee_leve_le_doute():
     g = lambda: ex(net=24559e6, base=1.14, hybrides=True, deux_numerateurs=True, ordinaire=22432 / 24559)
     lus = [('2023-12-31', {'N': g(), 'N-1': {}}), ('2024-12-31', {'N': ex(net=24999e6, base=1.24, hybrides=True, deux_numerateurs=True, ordinaire=22917 / 24999), 'N-1': g()})]
     assert completer(lignes((2023, None, 24559), (2024, None, 24999)), lus) == [19677.193, 18481.452]
+
+
+def test_le_meme_chiffre_recopie_n_est_pas_un_second_temoin():
+    # ENOG.L : 2023 écrit 0,0105 pour 1,05 et 2024 le recopie ; le rapport 2025 redit 2024 à 0,69
+    u = dict(devise='USD', decimales={'base': 4})
+    n23 = lambda: ex(184935e3, 0.0105, **u)
+    n24 = ex(188072e3, 0.0101, **u)
+    r24 = ex(127447e3, 0.69, devise='USD', decimales={'base': 2})
+    n25 = ex(-257583e3, -1.4, devise='USD', decimales={'base': 1})
+    lus = [('2023-12-31', {'N': n23(), 'N-1': {}}), ('2024-12-31', {'N': n24, 'N-1': n23()}), ('2025-12-31', {'N': n25, 'N-1': r24})]
+    l = lignes((2023, None, 184.935), (2024, None, 188.072), (2025, None, -257.583))
+    assert completer(l, lus) == [None, 184.706, 183.988]
+    # sans le rapport 2025 : la seule copie du même chiffre ne suffit pas
+    assert completer(l[:1], lus[:2][:1] + [('2024-12-31', {'N': {}, 'N-1': n23()})]) == [None]

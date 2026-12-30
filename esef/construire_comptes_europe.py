@@ -872,7 +872,7 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     de l'exercice, sinon dans le comparatif du rapport suivant. Aucune case déjà remplie n'est touchée. Il faut en plus :
     - que l'appli n'en tire pas un PER faux (per_juste) ;
     - qu'il s'accorde, à moins d'une fois et demie, avec le nombre déjà lu de l'exercice le plus proche ; sans aucun nombre déjà lu, avec un autre nombre
-      prouvé (autre exercice ou autre rapport), et de proche en proche ;
+      prouvé d'un autre exercice (à un rapport de trois au plus), et de proche en proche ;
     - sans aucun nombre déjà lu, rien n'est déduit d'une société dont un rapport écrit un bénéfice par action trop grand pour être sûr (5 en euro, livre,
       dollar ou franc suisse, 50 dans les autres monnaies) : des centimes écrits pour des unités diviseraient le nombre par cent, et rien ne le verrait
       (Chesnara, en pence, dont une année à 2,5 passait seule) ;
@@ -897,6 +897,24 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
             x = g[k]
             if trouve := actions_prouvees(x):
                 sources[annee(fin) - rang, rang] = (x, *trouve)
+    # un nombre à plus de dix fois de celui d'un rapport plus récent est refusé ; le même bénéfice par action recopié au rapport suivant ne prouve rien
+    # (Energean : 0,0105 pour 1,05 aux rapports 2023 et 2024)
+    retenues, refus = {}, False
+    for (an, rang), s in sorted(sources.items(), key=lambda x: -sum(x[0])):
+        # seul un nombre plausible en refuse un autre (Trustpilot : des centimes donnaient 4 millions au lieu de 400)
+        if all(1 / 10 <= s[1] / t[1] <= 10 for (a, r), t in retenues.items() if a + r > an + rang and 5e6 <= t[1] <= 5e10):
+            retenues[an, rang] = s
+        else:
+            refus = True
+    sources, imprecises = retenues, {}
+    if refus:  # après un tel refus, un bénéfice par action peu précis (-1,4) vaut s'il redonne à 2 % près le nombre précis d'un exercice voisin
+        for fin, g in lus:
+            for rang, k in enumerate(('N', 'N-1')):
+                an = annee(fin) - rang
+                if (an, rang) not in sources and (trouve := actions_prouvees(g[k], imprecis=True)):
+                    if any(abs(a - an) == 1 and abs(trouve[0] / t[1] - 1) <= 0.02 for (a, _), t in sources.items()):
+                        imprecises[an, rang] = (g[k], *trouve)
+        sources.update(imprecises)
     anciens = {int(l[0][:4]): l[i] for l in lignes if l[i]}
     reperes, lignes, ajoutes = dict(anciens), [list(l) for l in lignes], {}
     proche = lambda a, b: 2 / 3 <= a / b <= 1.5
@@ -938,7 +956,7 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
                 continue
             if not anciens and (par_action is None or deduit and (centimes or not 5e6 <= n <= 5e10)):
                 continue
-            if not anciens and not any(cle != (an, rang) and proche(n, s[1]) for cle, s in sources.items()):
+            if not anciens and not any(a != an and 1 / 3 <= n / s[1] <= 3 for (a, _), s in sources.items()):  # un AUTRE exercice
                 continue
             l[i] = round(m, 3)
             reperes[int(l[0][:4])] = l[i]
