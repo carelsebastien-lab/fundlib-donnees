@@ -5,7 +5,7 @@
   "jumelles": "les mêmes comptes sous deux sociétés",
   "marche": "des comptes, ou un nombre d'actions, sans rapport avec ce que la société pèse et échange en bourse"
  },
- "societes_verifiees": 6561,
+ "societes_verifiees": 6596,
  "points": [
   {
    "symbole": "CBSM.PA",
@@ -15,11 +15,11 @@
    "vu_le": "2026-12-29"
   },
   {
-   "symbole": "PAT.PA",
+   "symbole": "NOM.OL",
    "regle": "marche",
    "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
+   "detail": "le nombre d'actions est sans rapport avec les échanges en bourse",
+   "vu_le": "2026-12-30"
   }
  ]
 }
