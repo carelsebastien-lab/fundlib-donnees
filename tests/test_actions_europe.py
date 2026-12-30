@@ -346,3 +346,15 @@ def test_le_meme_chiffre_recopie_n_est_pas_un_second_temoin():
     assert completer(l, lus) == [None, 184.706, 183.988]
     # sans le rapport 2025 : la seule copie du même chiffre ne suffit pas
     assert completer(l[:1], lus[:2][:1] + [('2024-12-31', {'N': {}, 'N-1': n23()})]) == [None]
+
+
+def test_des_pence_au_signe_inverse():
+    from raccord import corriger_centimes
+    def rep(net, bpa, net0, bpa0):
+        g = lambda n, b: dict(ex(n, b, devise='GBP'), bpa=b)
+        return {'N': g(net, bpa), 'N-1': g(net0, bpa0)}
+    # LSL.L : 2023 en livres (-0,369), le rapport 2024 en pence écrit la perte de 2023 « 36,9 », le rapport 2025 redit 2024 en livres
+    lus = [('2023-12-31', rep(-38.001e6, -0.369, -63.209e6, -0.616)), ('2024-12-31', rep(17.363e6, 16.9, -38.001e6, 36.9)),
+           ('2025-12-31', rep(16.96e6, 0.166, 17.409e6, 0.17))]
+    assert len(corriger_centimes(lus)) == 1
+    assert [round(g['N']['bpa'], 3) for _, g in lus] == [-0.369, 0.169, 0.166]

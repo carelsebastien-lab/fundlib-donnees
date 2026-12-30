@@ -295,7 +295,7 @@ def corriger_centimes(lus):
         x, y = avant.get('net_parent', avant.get('net')), apres.get('net_parent', apres.get('net'))
         if not (a and b and x and y) or not 0.8 <= x / y <= 1.25:
             continue
-        r = a / b
+        r = abs(a / b)  # Lsl 2024, en pence, écrit la perte de 2023 en positif : seule la taille compte
         na, nb = avant.get('actions') if not avant.get('actions_estime') else None, apres.get('actions') if not apres.get('actions_estime') else None
         if na and nb and not 0.5 <= na / nb <= 2:
             continue  # les nombres balisés changent aussi : un regroupement, pas une unité
