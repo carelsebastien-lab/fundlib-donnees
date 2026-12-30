@@ -236,3 +236,11 @@ def test_le_comparatif_compare_aussi_de_base_et_dilue():
     # ALLFG.AS 2021 : 0,2223 « de base et dilué » au rapport 2021, 0,1712 dilué au rapport 2022
     assert eu.redit_autrement({'les_deux': 0.2223, 'decimales': {'les_deux': 4}}, {'dilue': 0.1712, 'base': 0.1712, 'decimales': {'dilue': 4, 'base': 4}})
     assert not eu.redit_autrement({'les_deux': 0.1712, 'decimales': {'les_deux': 4}}, {'base': 0.1712, 'decimales': {'base': 4}})
+
+
+def test_activite_abandonnee_il_faut_un_temoin():
+    # SNN.L 2020 : 0,111 n'est que le bénéfice par action des activités poursuivies
+    lus = [('2020-12-31', {'N': ex(24.846e6, 0.111, abandon_non_nul=True), 'N-1': ex(20e6, 0.09, abandon_non_nul=True)})]
+    assert completer(lignes((2020, None, 24.846)), lus) == [None]
+    assert completer(lignes((2020, None, 24.846), (2021, 145.0, 10)), lus) == [None, 145.0]
+    assert completer(lignes((2020, None, 24.846), (2021, 220.0, 10)), lus) == [223.838, 220.0]

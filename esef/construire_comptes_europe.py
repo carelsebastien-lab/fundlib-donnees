@@ -581,6 +581,7 @@ def par_action_de(faits, fin_excl):
     abandon = res.get('abandon') or any(lu(c)[0] for c in BPA_ABANDON)
     egal = res.get('total') and res.get('poursuivies') is not None and abs(res['poursuivies'] / res['total'] - 1) < 0.001
     res['sans_abandon'] = not abandon and bool(egal or res.get('abandon') == 0)
+    res['abandon_non_nul'] = bool(abandon or res.get('total') and res.get('poursuivies') is not None and not egal)
 
     def au_jour(periodes):
         return next((v for p, v in periodes.items() if (de_l_exercice(p, fin_excl) if '/' in p else abs((jour(p) - fin_excl).days) <= 3)), None)
@@ -887,6 +888,13 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     anciens = {int(l[0][:4]): l[i] for l in lignes if l[i]}
     reperes, lignes, ajoutes = dict(anciens), [list(l) for l in lignes], {}
     proche = lambda a, b: 2 / 3 <= a / b <= 1.5
+    balises = [(annee(fin) - rang, g[k]['actions'] / 1e6) for fin, g in lus for rang, k in enumerate(('N', 'N-1'))
+               if g[k].get('actions') and not g[k].get('actions_estime')]
+
+    def temoin(an, m):
+        """Un nombre balisé, ou déjà publié, de l'exercice ou d'un voisin, à 10 % près."""
+        return any(abs(a - an) <= 1 and abs(m / x - 1) <= 0.1 for a, x in [*balises, *anciens.items()])
+
     centimes = any(abs(x['_bpa'].get(c, 0)) >= (5 if x['_bpa'].get('devise') in ('EUR', 'GBP', 'USD', 'CHF') else 50)
                    for _, g in lus for x in g.values() if '_bpa' in x for c in BPA)
     for l in sorted(lignes, key=lambda l: l[0], reverse=True):
@@ -908,6 +916,12 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
                 a = int(l[0][:4])
                 if not proche(m, reperes[min(reperes, key=lambda b: (abs(b - a), b))]):
                     continue
+            # ambigu sans second témoin : un bénéfice par action « total » alors qu'une activité est abandonnée (il peut n'être que celui des
+            # poursuivies)
+            b = x['_bpa']
+            ambigu = b.get('abandon_non_nul')
+            if deduit and ambigu and not temoin(int(l[0][:4]), m):
+                continue
             if not anciens and (par_action is None or deduit and (centimes or not 5e6 <= n <= 5e10)):
                 continue
             if not anciens and not any(cle != (an, rang) and proche(n, s[1]) for cle, s in sources.items()):
