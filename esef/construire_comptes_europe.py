@@ -332,10 +332,13 @@ INSTANT = {
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
 # Pour prouver un nombre d'actions là où il manque (completer_actions) : lu à part, sous la clé « _bpa », pour que rien d'autre ne change.
 BPA = {'dilue': 'ifrs-full:DilutedEarningsLossPerShare', 'les_deux': 'ifrs-full:BasicAndDilutedEarningsLossPerShare',
-       'base': 'ifrs-full:BasicEarningsLossPerShare'}
+       'base': 'ifrs-full:BasicEarningsLossPerShare',
+       'dilue_poursuivies': 'ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations',
+       'base_poursuivies': 'ifrs-full:BasicEarningsLossPerShareFromContinuingOperations'}
+BPA_ABANDON = ('ifrs-full:BasicEarningsLossPerShareFromDiscontinuedOperations', 'ifrs-full:DilutedEarningsLossPerShareFromDiscontinuedOperations')
 BPA_AUTRES = {'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations',
               'total': 'ifrs-full:ProfitLoss'}
-CONCEPTS_BPA = set(BPA.values()) | set(BPA_AUTRES.values())
+CONCEPTS_BPA = set(BPA.values()) | set(BPA_AUTRES.values()) | set(BPA_ABANDON)
 MINORITAIRES = {'ifrs-full:NoncontrollingInterests', 'ifrs-full:ProfitLossAttributableToNoncontrollingInterests'}
 
 
@@ -538,6 +541,11 @@ def par_action_de(faits, fin_excl):
     for k, concept in BPA_AUTRES.items():
         if (v := lu(concept)[0]) is not None:
             res[k] = v
+
+    # le bénéfice par action des seules activités poursuivies vaut pour le total quand le rapport montre qu'aucune activité n'a été abandonnée
+    abandon = res.get('abandon') or any(lu(c)[0] for c in BPA_ABANDON)
+    egal = res.get('total') and res.get('poursuivies') is not None and abs(res['poursuivies'] / res['total'] - 1) < 0.001
+    res['sans_abandon'] = not abandon and bool(egal or res.get('abandon') == 0)
 
     def au_jour(periodes):
         return next((v for p, v in periodes.items() if (de_l_exercice(p, fin_excl) if '/' in p else abs((jour(p) - fin_excl).days) <= 3)), None)

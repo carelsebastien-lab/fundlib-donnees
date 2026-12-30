@@ -108,3 +108,18 @@ def test_dilue_d_abord_puis_une_seule_etiquette():
     assert actions_prouvees(ex(100e6, les_deux=2.0)) == (50e6, 2.0, True)
     # un dilué mille fois différent du de base : rien
     assert actions_prouvees(ex(100e6, base=6172.4, dilue=6.17)) is None
+
+
+def test_activites_poursuivies_seulement_sans_abandon():
+    assert actions_prouvees(ex(100e6, base_poursuivies=2.0, sans_abandon=True)) == (50e6, 2.0, True)
+    assert actions_prouvees(ex(100e6, base_poursuivies=2.0, sans_abandon=False)) is None
+    from datetime import date
+    periode = '2024-01-01T00:00:00/2025-01-01T00:00:00'
+
+    def sans_abandon(**v):
+        noms = {'total': 'ifrs-full:ProfitLoss', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations', 'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations'}
+        faits = {'_bpa': ({noms[k]: {periode: x} for k, x in v.items()}, {noms[k]: {periode: 'EUR'} for k in v}), '_devise': 'EUR'}
+        return eu.par_action_de(faits, date(2025, 1, 1))['sans_abandon']
+
+    assert sans_abandon(total=10e6, poursuivies=10e6) and sans_abandon(abandon=0)
+    assert not sans_abandon(total=10e6, poursuivies=8e6) and not sans_abandon(total=10e6) and not sans_abandon(total=10e6, poursuivies=10e6, abandon=2e6)
