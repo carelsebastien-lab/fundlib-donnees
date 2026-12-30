@@ -193,7 +193,7 @@ def test_titres_perpetuels_la_part_ordinaire_ou_rien():
     assert round(x['actions'] / 1e6) == 20030
     x = dict(ex(net_parent=100e6, base=2.0, hybrides=True, hybrides_nommes=True), actions=50e6, actions_estime=1)
     corriger_actions(x)
-    assert 'actions' not in x
+    assert x['actions'] == 50e6  # sans témoin, le chiffre en ligne reste
     # un nombre balisé reste
     x = dict(ex(net_parent=100e6, base=2.0, hybrides=True), actions=45e6)
     corriger_actions(x)
@@ -358,3 +358,29 @@ def test_des_pence_au_signe_inverse():
            ('2025-12-31', rep(16.96e6, 0.166, 17.409e6, 0.17))]
     assert len(corriger_centimes(lus)) == 1
     assert [round(g['N']['bpa'], 3) for _, g in lus] == [-0.369, 0.169, 0.166]
+
+
+def test_seul_un_temoin_defait_un_chiffre_en_ligne():
+    from raccord import corriger_actions
+    lu = lambda n, **b: dict(ex(net_parent=100e6, base=2.0, hybrides=True, hybrides_nommes=True, **b), actions=n, actions_estime=1)
+    # TRIAN-B.ST 2023 : 129,6 millions déduits, 159,0 balisés
+    x = lu(129.6e6, moy_base=159.0e6)
+    corriger_actions(x)
+    assert x['actions'] == 159.0e6
+    x = lu(129.6e6, moy_base=159037.4)  # balisé en milliers, comme au rapport
+    corriger_actions(x)
+    assert round(x['actions'] / 1e3) == 159037
+    # à moins de 2 % : confirmé
+    x = lu(191.7e6, moy_base=188.4e6)
+    corriger_actions(x)
+    assert x['actions'] == 191.7e6
+    # le rapport suivant balise la part des actionnaires ordinaires : 90 sur 100
+    x = lu(50e6)
+    corriger_actions(x, suivant=ex(net=100e6, base=2.0, ordinaire=0.9))
+    assert round(x['actions']) == 45e6
+
+
+def test_fourre_tout_sans_egard_a_la_casse():
+    q = '2025-01-01T00:00:00'
+    for nom in ('dg:ProceedsFromIssuingOtherEquityInstrumentsAndpaymentsOfShares', 'sinch:OtherEquityInstrumentsINVESTMENT'):
+        assert eu.faits_du_resume([[nom, q, 'iso4217:EUR', '5']])['_hybrides'] is True, nom

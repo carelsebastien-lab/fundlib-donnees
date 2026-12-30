@@ -344,7 +344,7 @@ ORDINAIRE_MAISON = re.compile(r'(?!ifrs-full:)[^:]+:(?!.*Comprehensive)(Profit(L
 HYBRIDES = re.compile(r'OtherEquity(Instrument|Interest|Holder|Owner)|Perpetual|Hybrid(?!Software)|Preference(Share|Equity|Dividend)|PreferredShare|AdditionalTier1|AT1(?![a-z])|At1Securities', re.I)
 # trop généraux pour défaire un chiffre déjà en ligne : trois concepts de la norme qui servent souvent de ligne fourre-tout, et des placements détenus à l'actif
 HYBRIDES_VAGUES = re.compile(r'^ifrs-full:(OtherEquityInterest|ProceedsFromIssuingOtherEquityInstruments|PaymentsOfOtherEquityInstruments)$'
-                             r'|FairValue|Investment|SharesParticipations|AndPaymentsOf')
+                             r'|FairValue|Investment|SharesParticipations|AndPaymentsOf', re.I)
 DETTE = re.compile(r'Liabilit|Borrowing')
 BPA_ABANDON = ('ifrs-full:BasicEarningsLossPerShareFromDiscontinuedOperations', 'ifrs-full:DilutedEarningsLossPerShareFromDiscontinuedOperations')
 BPA_AUTRES = {'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations',

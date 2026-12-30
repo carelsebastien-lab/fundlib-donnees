@@ -126,10 +126,12 @@ def corriger_balise(g, b, echelle_jugee=False):
         del g['actions']
 
 
-def corriger_actions(g, echelle_jugee=False):
-    """Le nombre d'actions d'un exercice, déduit du bénéfice par action, quand le rapport montre d'autres porteurs de capitaux propres : recalculé
-    sur la part des actionnaires ordinaires si elle est balisée ; sinon retiré, mais seulement si ces instruments sont nommés : une ligne fourre-tout
-    de la norme suffit à ne rien ajouter (actions_prouvees), pas à défaire un chiffre déjà en ligne. Modifie g sur place."""
+def corriger_actions(g, echelle_jugee=False, suivant=None):
+    """Le nombre d'actions d'un exercice, déduit du bénéfice par action et déjà lu, quand le rapport montre d'autres porteurs de capitaux propres. Il
+    reste, sauf témoin qui le dément : la part des actionnaires ordinaires balisée (le nombre est recalculé sur elle), ou, si ces instruments sont
+    nommés, un nombre moyen balisé ou le comparatif du rapport suivant, à plus de 2 %. Sans témoin, on ne le vide pas : l'appli divise « net » par ce
+    nombre, et « net » comprend les coupons, le PER reste donc celui du bénéfice par action publié. suivant : le même exercice selon le rapport
+    suivant. Modifie g sur place."""
     b = g.get('_bpa')
     if not b or not g.get('actions'):
         return
@@ -141,7 +143,8 @@ def corriger_actions(g, echelle_jugee=False):
         del g['actions'], g['actions_estime']
         return
     cle = next((k for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
-    part = b.get('ordinaire_dilue' if cle == 'dilue' else 'ordinaire', b.get('ordinaire'))
+    cote = 'ordinaire_dilue' if cle == 'dilue' else 'ordinaire'
+    part = b.get(cote, b.get('ordinaire'))
     net = g.get('net_parent', g.get('net'))
     if part is not None and net is not None and g.get('net') is not None:
         num = g['net'] * part
@@ -149,10 +152,29 @@ def corriger_actions(g, echelle_jugee=False):
             return
         if precis(b.get(cle), b.get('decimales', {}).get(cle)) and 1e5 <= num / b[cle] <= 1e11:
             g['actions'] = num / b[cle]
-            return
-    elif part is None and not b.get('hybrides_nommes'):
+        elif abs(num / net - 1) > 0.02:
+            del g['actions'], g['actions_estime']
         return
-    del g['actions'], g['actions_estime']
+    if not b.get('hybrides_nommes') or not net:
+        return
+    # le premier témoin qui parle : le nombre moyen balisé du rapport ; puis le rapport suivant : part ordinaire, nombre moyen balisé, ou le nombre
+    # que lui-même prouve (il ne montre alors aucun de ces instruments)
+    for x in (g, suivant or {}):
+        bx = x.get('_bpa', {})
+        part_x = bx.get(cote, bx.get('ordinaire'))
+        t = None
+        if x is not g and part_x is not None and x.get('net') is not None:
+            t = g['actions'] * x['net'] * part_x / net
+        if t is None:
+            moyen = bx.get('moy_dilue' if cle == 'dilue' else 'moy_base') or bx.get('moy_base')
+            # souvent balisé en milliers ou en millions sans échelle (Trianon : 159 037,4)
+            t = next((moyen * k for k in (1, 1e3, 1e6) if moyen and 1 / 1.5 <= moyen * k / g['actions'] <= 1.5), None)
+        if t is None and x is not g and (prouve := actions_prouvees(x)):
+            t = prouve[0]
+        if t and 1 / 1.5 <= t / g['actions'] <= 1.5:  # au-delà : une division d'actions ou une échelle, pas un témoin
+            if abs(t / g['actions'] - 1) > 0.02:
+                g['actions'] = t
+            return
 
 
 def en_centimes(g):
@@ -388,9 +410,10 @@ def raccorder(lus, jugees=()):
                 if int(fin[:4]) - (k == 'N-1') == an and x.get('actions_estime'):
                     x.pop('actions', None)
                     x.pop('actions_estime', None)
+    redites = {int(fin[:4]) - 1: g['N-1'] for fin, g in lus}
     for fin, g in lus:
-        for x in g.values():
-            corriger_actions(x, any(quoi == 'actions' for _, quoi, _ in jugees))
+        for k, x in g.items():
+            corriger_actions(x, any(quoi == 'actions' for _, quoi, _ in jugees), redites.get(int(fin[:4])) if k == 'N' else None)
     for j, quoi, f in jugees:
         for fin, g in lus:
             if quoi == 'actions' and j in (fin, '*'):
