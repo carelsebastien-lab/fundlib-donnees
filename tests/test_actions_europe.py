@@ -180,3 +180,39 @@ def test_le_comparatif_qui_corrige_fait_foi():
     lus = [('2022-12-31', {'N': ex(759e6, 2.0), 'N-1': {}}), ('2023-12-31', {'N': ex(524e6, 1.6, decimales={'base': 1}), 'N-1': ex(759e6, 2.3, decimales={'base': 1})})]
     assert completer(lignes((2022, None, 759), (2024, 330.0, 357)), lus) == [None, 330.0]
     assert not eu.redit_autrement({'base': 0.63, 'decimales': {'base': 2}}, {'base': 0.6, 'decimales': {'base': 1}})
+
+
+def test_titres_perpetuels_la_part_ordinaire_ou_rien():
+    # HSBA.L 2022 : 16 035 à la société mère, 14 822 aux actions ordinaires, 0,74 par action
+    g = ex(net=16035e6, base=0.74, hybrides=True, ordinaire=14822 / 16035)
+    assert round(actions_prouvees(g)[0] / 1e6) == 20030
+    assert actions_prouvees(ex(net_parent=16035e6, base=0.74, hybrides=True)) is None
+    from raccord import corriger_actions
+    x = dict(g, actions=21668.9e6, actions_estime=1)
+    corriger_actions(x)
+    assert round(x['actions'] / 1e6) == 20030
+    x = dict(ex(net_parent=100e6, base=2.0, hybrides=True), actions=50e6, actions_estime=1)
+    corriger_actions(x)
+    assert 'actions' not in x
+    # un nombre balisé reste
+    x = dict(ex(net_parent=100e6, base=2.0, hybrides=True), actions=45e6)
+    corriger_actions(x)
+    assert x['actions'] == 45e6
+
+
+def test_balises_des_autres_porteurs():
+    p, q = '2024-01-01T00:00:00/2025-01-01T00:00:00', '2025-01-01T00:00:00'
+    from datetime import date
+
+    def lu(*extra):
+        faits = eu.faits_du_resume([['ifrs-full:ProfitLossAttributableToOwnersOfParent', p, 'iso4217:EUR', '1520'], *extra])
+        return eu.par_action_de(faits, date(2025, 1, 1))
+
+    assert not lu()['hybrides'] and not lu(['ifrs-full:SubordinatedLiabilities', q, 'iso4217:EUR', '5'])['hybrides']
+    for nom in ('jsainsburyplc:PerpetualCapitalSecurities', 'omvag:HybridCapital', 'GJE:InterestPaidOnAdditionalTier1Capital', 'ifrs-full:OtherEquityInterest',
+                'stan:DividendsRecognisedAsDistributionsToPreferenceShareHoldersAndAt1Securities'):
+        assert lu([nom, q, 'iso4217:EUR', '5'])['hybrides'], nom
+    assert not lu(['omvag:HybridCapital', q, 'iso4217:EUR', '0'])['hybrides']
+    for nom in ('omvag:ProfitLossThereofAttributableToStockholdersOfTheParentExcludingHybridCapitalOwners', 'sseplc:ProfitLossAttributableToOrdinaryShareholdersOfTheParent',
+                'lloydsbankinggroupplc:ProfitAttributableToOrdinaryShareholders', 'ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity'):
+        assert round(lu([nom, p, 'iso4217:EUR', '1017'])['ordinaire'] * 1520) == 1017, nom

@@ -336,6 +336,13 @@ BPA = {'dilue': 'ifrs-full:DilutedEarningsLossPerShare', 'les_deux': 'ifrs-full:
        'base': 'ifrs-full:BasicEarningsLossPerShare',
        'dilue_poursuivies': 'ifrs-full:DilutedEarningsLossPerShareFromContinuingOperations',
        'base_poursuivies': 'ifrs-full:BasicEarningsLossPerShareFromContinuingOperations'}
+# Le bénéfice des seuls porteurs d'actions ordinaires, balisé par la norme ou par la société (OMV, SSE, Lloyds)
+ORDINAIRE = 'ifrs-full:ProfitLossAttributableToOrdinaryEquityHoldersOfParentEntity'
+ORDINAIRE_MAISON = re.compile(r'(?!ifrs-full:)[^:]+:(?!.*Comprehensive)(Profit(Loss)?(Thereof)?AttributableTo(Ordinary(Equity)?(Share)?[Hh]olders)(OfTheParent(Entity|Company)?)?'
+                              r'|Profit\w*AttributableTo\w*(ExcludingHybridCapitalOwners|ExclHybridCapital))$')
+# D'autres porteurs de capitaux propres que les actionnaires ordinaires : titres perpétuels et hybrides, AT1, actions de préférence
+HYBRIDES = re.compile(r'OtherEquity(Instrument|Interest|Holder|Owner)|Perpetual|Hybrid(?!Software)|Preference(Share|Equity|Dividend)|PreferredShare|AdditionalTier1|AT1(?![a-z])|At1Securities|PaidInEquity', re.I)
+DETTE = re.compile(r'Liabilit|Borrowing')
 BPA_ABANDON = ('ifrs-full:BasicEarningsLossPerShareFromDiscontinuedOperations', 'ifrs-full:DilutedEarningsLossPerShareFromDiscontinuedOperations')
 BPA_AUTRES = {'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations',
               'total': 'ifrs-full:ProfitLoss'}
@@ -396,11 +403,18 @@ def decimales(valeur, annoncees=None):
 def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
     faits, unites, autres, minoritaires, par_action, monnaies_bpa, decimales_bpa = {}, {}, {}, {}, {}, {}, {}
+    hybrides = False
     for c, periode, u, valeur, *annoncees in resume:
         if c in MINORITAIRES and u.startswith('iso4217:'):
             minoritaires.setdefault(c, {})[periode] = float(valeur)
         if u.startswith('iso4217:') and (plus := complements.garder(c)):
             autres.setdefault(plus, {})[periode] = float(valeur)
+        nom = (c or '').split(':')[-1]
+        if not (c or '').startswith('hybridsoftware') and HYBRIDES.search(nom) and not DETTE.search(nom) and float(valeur):
+            hybrides = True
+        if u.startswith('iso4217:') and '/' in periode and c and (c.startswith(ORDINAIRE) or ORDINAIRE_MAISON.match(c)):
+            cle = 'ordinaire_dilue' if c.endswith('IncludingDilutiveEffects') else 'ordinaire'
+            par_action.setdefault(cle, {}).setdefault(periode, float(valeur))
         if c in CONCEPTS_BPA and '/' in periode:
             par_action.setdefault(c, {})[periode] = float(valeur)
             monnaies_bpa.setdefault(c, {})[periode] = u[8:11]
@@ -415,6 +429,7 @@ def faits_du_resume(resume):
         faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
     faits['_minoritaires'] = minoritaires  # vide : le rapport entier a été lu et n'en publie aucun
     faits['_bpa'] = (par_action, monnaies_bpa, decimales_bpa)
+    faits['_hybrides'] = hybrides
     if autres:
         faits['_complements'] = autres  # sous une clé à part : ni la date d'exercice ni les règles d'avant ne les voient
     return faits
@@ -575,6 +590,13 @@ def par_action_de(faits, fin_excl):
         if leur and res.get('total'):
             res['part_du_total'] = 1 - leur / res['total']
     res['devise'] = faits.get('_devise')
+    res['hybrides'] = bool(faits.get('_hybrides'))
+    # la part des actionnaires ordinaires, en proportion du bénéfice lu comme « net » (l'échelle du rapport peut être corrigée ensuite)
+    net = au_jour(faits.get('ifrs-full:ProfitLossAttributableToOwnersOfParent', {}))
+    net = res.get('total') if net is None else net
+    for k in ('ordinaire', 'ordinaire_dilue'):
+        if net and (v := au_jour(par_action.get(k, {}))) is not None:
+            res[k] = v / net
     return res
 
 

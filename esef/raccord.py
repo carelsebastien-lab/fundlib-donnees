@@ -81,8 +81,15 @@ def actions_prouvees(g):
         par_action = None
     if g.get('actions') and not g.get('actions_estime'):
         return g['actions'], par_action, False
-    num = g.get('net_parent')
-    if num is None and b.get('sans_minoritaires'):
+    # la part des seuls actionnaires ordinaires quand elle est balisée ; sinon, avec d'autres porteurs de capitaux propres (perpétuels,
+    # hybrides, préférence), ni la part du groupe ni le total ne se divisent par le bénéfice par action
+    part = b.get('ordinaire_dilue' if cle.startswith('dilue') else 'ordinaire', b.get('ordinaire')) if cle else None
+    num = None if b.get('hybrides') else g.get('net_parent')
+    if part is not None and g.get('net') is not None:
+        num = g['net'] * part
+    elif b.get('hybrides'):
+        return None
+    elif num is None and b.get('sans_minoritaires'):
         num = g.get('net')
     elif num is None and b.get('part_du_total') and g.get('net') is not None:
         num = g['net'] * b['part_du_total']
@@ -90,6 +97,27 @@ def actions_prouvees(g):
         return None
     n = num / par_action
     return (n, par_action, True) if 1e5 <= n <= 1e11 else None
+
+
+def corriger_actions(g):
+    """Le nombre d'actions d'un exercice, déduit du bénéfice par action, quand le rapport montre d'autres porteurs de capitaux propres : recalculé
+    sur la part des actionnaires ordinaires si elle est balisée ; sinon retiré. Modifie g sur place."""
+    b = g.get('_bpa')
+    if not b or not g.get('actions') or not g.get('actions_estime'):
+        return
+    cle = next((k for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
+    part = b.get('ordinaire_dilue' if cle == 'dilue' else 'ordinaire', b.get('ordinaire'))
+    net = g.get('net_parent', g.get('net'))
+    if part is not None and net is not None and g.get('net') is not None:
+        num = g['net'] * part
+        if abs(num / net - 1) <= 0.005:
+            return
+        if precis(b.get(cle), b.get('decimales', {}).get(cle)) and 1e5 <= num / b[cle] <= 1e11:
+            g['actions'] = num / b[cle]
+            return
+    elif part is None and not b.get('hybrides'):
+        return
+    del g['actions'], g['actions_estime']
 
 
 def en_centimes(g):
@@ -268,6 +296,9 @@ def raccorder(lus, jugees=()):
                 if int(fin[:4]) - (k == 'N-1') == an and x.get('actions_estime'):
                     x.pop('actions', None)
                     x.pop('actions_estime', None)
+    for fin, g in lus:
+        for x in g.values():
+            corriger_actions(x)
     for j, quoi, f in jugees:
         for fin, g in lus:
             if quoi == 'actions' and j in (fin, '*'):
