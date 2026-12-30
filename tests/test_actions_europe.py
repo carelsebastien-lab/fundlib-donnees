@@ -81,3 +81,22 @@ def test_la_dilution_suit():
     lus = [('2024-12-31', {'N': ex(1122e5, 2.2), 'N-1': ex(100e6, 2.0)})]
     l = eu.completer_actions(COLONNES, lignes((2024, None, 112.2)), lus)
     assert l[0][2] == 51.0
+
+
+def test_sans_part_du_groupe_le_benefice_total_quand_aucun_minoritaire():
+    assert actions_prouvees(ex(net=100e6, base=2.0, sans_minoritaires=True)) == (50e6, 2.0, True)
+    assert actions_prouvees(ex(net=100e6, base=2.0, sans_minoritaires=False)) is None
+    assert actions_prouvees(ex(net=100e6, base=2.0)) is None
+
+
+def test_les_minoritaires_vus_au_rapport():
+    from datetime import date
+    periode = '2024-01-01T00:00:00/2025-01-01T00:00:00'
+    faits = {'_bpa': ({}, {}), '_minoritaires': {}, '_devise': 'EUR'}
+    assert eu.par_action_de(faits, date(2025, 1, 1))['sans_minoritaires']
+    avec = dict(faits, _minoritaires={'ifrs-full:ProfitLossAttributableToNoncontrollingInterests': {periode: 3e6}})
+    assert not eu.par_action_de(avec, date(2025, 1, 1))['sans_minoritaires']
+    ecart = dict(faits, **{'ifrs-full:Equity': {'2025-01-01T00:00:00': 110e6}, 'ifrs-full:EquityAttributableToOwnersOfParent': {'2025-01-01T00:00:00': 100e6}})
+    assert not eu.par_action_de(ecart, date(2025, 1, 1))['sans_minoritaires']
+    # un rapport lu en partie (ancien cache) ne dit rien des minoritaires
+    assert 'sans_minoritaires' not in eu.par_action_de({'_bpa': ({}, {}), '_devise': 'EUR'}, date(2025, 1, 1))

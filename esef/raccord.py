@@ -68,7 +68,8 @@ def precis(par_action):
 
 def actions_prouvees(g):
     """(nombre, bénéfice par action qui le prouve, déduit ?) pour un exercice d'un rapport, ou None. Un nombre balisé, s'il a résisté aux
-    contrôles ; sinon bénéfice revenant aux actionnaires ÷ bénéfice par action."""
+    contrôles ; sinon bénéfice revenant aux actionnaires ÷ bénéfice par action. Sans ligne « part du groupe », le bénéfice total la vaut quand le
+    rapport, lu en entier, ne montre aucun minoritaire."""
     b = g.get('_bpa')
     if b is None:
         return None
@@ -76,6 +77,8 @@ def actions_prouvees(g):
     if g.get('actions') and not g.get('actions_estime'):
         return g['actions'], par_action, False
     num = g.get('net_parent')
+    if num is None and b.get('sans_minoritaires'):
+        num = g.get('net')
     if num is None or par_action is None or not precis(par_action):
         return None
     n = num / par_action
