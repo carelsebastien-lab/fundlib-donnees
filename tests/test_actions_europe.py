@@ -1,0 +1,83 @@
+"""Les nombres d'actions ajoutés là où ils manquaient (30/12/2026) : chaque règle de preuve."""
+import os, sys
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [os.path.join(ICI, '..', 'esef'), os.path.join(ICI, '..')]
+import construire_comptes_europe as eu  # noqa: E402
+from comptes_communs import per_juste  # noqa: E402
+from raccord import actions_prouvees, precis  # noqa: E402
+
+COLONNES = ['fin_exercice', 'dilution', 'actions_m', 'net_m']
+
+
+def ex(net_parent=None, base=None, net=None, **b):
+    g = {'_bpa': dict({} if base is None else {'base': base}, **b)}
+    if net_parent is not None:
+        g['net_parent'] = g['net'] = net_parent
+    if net is not None:
+        g['net'] = net
+    return g
+
+
+def lignes(*l):
+    return [[f'{an}-12-31', None, actions, net] for an, actions, net in l]
+
+
+def completer(l, lus, jugees=()):
+    return [x[2] for x in eu.completer_actions(COLONNES, l, lus, jugees)]
+
+
+def test_per_juste():
+    assert per_juste(100, 50, 2.0) and per_juste(100, 50, 2.9) and per_juste(None, 50, 2.0) and per_juste(100, 50, None)
+    assert not per_juste(100, 50, -2.0) and not per_juste(100, 50, 3.1) and not per_juste(100, 50, 1.3) and not per_juste(100, 50, 0)
+
+
+def test_precision_de_l_arrondi():
+    assert precis(0.25) and precis(0.0312) and precis(-3.0) and not precis(0.2) and not precis(0.1) and not precis(0)
+
+
+def test_nombre_prouve():
+    assert actions_prouvees(ex(100e6, 2.0)) == (50e6, 2.0, True)
+    assert actions_prouvees(dict(ex(100e6, 2.0), actions=49e6)) == (49e6, 2.0, False)
+    assert actions_prouvees(ex(100e6, -2.0)) is None and actions_prouvees(ex(1e6, 0.07)) is None and actions_prouvees({'net_parent': 1e8}) is None
+
+
+def test_comparatif_du_rapport_suivant():
+    """L'exercice dont le rapport ne dit rien prend le nombre que le rapport suivant redonne."""
+    lus = [('2023-12-31', {'N': ex(), 'N-1': {}}), ('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 2.0)})]
+    assert completer(lignes((2023, None, 100), (2024, 50.0, 110)), lus) == [50.0, 50.0]
+
+
+def test_jamais_un_per_faux_ni_une_autre_echelle():
+    suivant = ('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 2.0)})
+    # le bénéfice du rapport de l'année a été retraité depuis : net_m ÷ actions_m ne vaut plus le bénéfice par action
+    assert completer(lignes((2023, None, 200), (2024, 50.0, 110)), [suivant]) == [None, 50.0]
+    # une division d'actions depuis : le comparatif est à la nouvelle échelle, les exercices voisins à l'ancienne
+    assert completer(lignes((2022, 10.0, 90), (2023, None, 100), (2024, 50.0, 110)), [suivant]) == [10.0, None, 50.0]
+
+
+def test_sans_aucun_nombre_il_faut_un_second():
+    un = [('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': {}})]
+    assert completer(lignes((2024, None, 110)), un) == [None]
+    deux = [('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 2.0)})]
+    assert completer(lignes((2024, None, 110)), deux) == [50.0]
+    # deux nombres sans rapport entre eux : aucun
+    assert completer(lignes((2024, None, 110)), [('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 0.3)})]) == [None]
+
+
+def test_pence_ecrits_pour_des_livres():
+    lus = [('2024-12-31', {'N': ex(1100e6, 22.0, gbp=True), 'N-1': ex(1000e6, 20.0, gbp=True)})]
+    assert completer(lignes((2024, None, 1100)), lus) == [None]
+    assert completer(lignes((2023, 50.0, 1000), (2024, None, 1100)), lus) == [50.0, 50.0]
+
+
+def test_jugements_respectes():
+    lus = [('2024-12-31', {'N': ex(110e6, 2.2), 'N-1': ex(100e6, 2.0)})]
+    assert completer(lignes((2024, None, 110)), lus, [('2024-12-31', 'valeur:actions', 0.0)]) == [None]
+    assert completer(lignes((2024, None, 110)), lus, [('*', 'actions', 1000.0)]) == [None]
+
+
+def test_la_dilution_suit():
+    lus = [('2024-12-31', {'N': ex(1122e5, 2.2), 'N-1': ex(100e6, 2.0)})]
+    l = eu.completer_actions(COLONNES, lignes((2024, None, 112.2)), lus)
+    assert l[0][2] == 51.0

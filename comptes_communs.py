@@ -215,6 +215,22 @@ def ecarter(colonnes, lignes):
     return lignes
 
 
+# Entre le bénéfice par action que l'appli recalcule (net_m ÷ actions_m) et le publié ; hors de là, pas de nombre d'actions.
+ACCORD_DU_PER = (0.67, 1.5)
+
+
+def per_juste(net_m, actions_m, par_action):
+    """L'appli calcule le PER avec net_m ÷ actions_m : faux quand ce quotient est de signe opposé au bénéfice par action publié, ou s'en écarte trop
+    (net_m d'avant un retraitement, dividendes de préférence qui pèsent autant que le reste, unité fausse). Sans net_m ou sans bénéfice par action,
+    rien à comparer. Même règle que pour les sociétés à deux places."""
+    if net_m is None or par_action is None:
+        return True
+    if not par_action:
+        return not net_m
+    bas, haut = ACCORD_DU_PER
+    return bas <= net_m / actions_m / par_action <= haut
+
+
 # Les chiffres regardés pour dire qu'un exercice est incomplet (le recensement des manques).
 ESSENTIELS = ['roic', 'marge', 'marge_fcf', 'croissance', 'dette', 'liquidite', 'cp_m', 'actif_ct_m', 'dettes_m', 'treso_m', 'actions_m']
 

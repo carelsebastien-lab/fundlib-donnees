@@ -57,6 +57,31 @@ def actions_du_benefice(g):
     return n if 1e5 <= n <= 1e11 else None
 
 
+PRECISION = 0.02  # au-delà, l'arrondi du bénéfice par action publié laisse le nombre trop incertain
+
+
+def precis(par_action):
+    """L'arrondi du bénéfice par action (deux décimales au moins, les zéros de fin ne se voient pas) laisse le nombre juste à 2 % près."""
+    ecrit = f'{abs(par_action):.10f}'.rstrip('0')
+    return bool(par_action) and 0.5 * 10 ** -max(len(ecrit.split('.')[1]), 2) / abs(par_action) <= PRECISION
+
+
+def actions_prouvees(g):
+    """(nombre, bénéfice par action qui le prouve, déduit ?) pour un exercice d'un rapport, ou None. Un nombre balisé, s'il a résisté aux
+    contrôles ; sinon bénéfice revenant aux actionnaires ÷ bénéfice par action."""
+    b = g.get('_bpa')
+    if b is None:
+        return None
+    par_action = b.get('base')
+    if g.get('actions') and not g.get('actions_estime'):
+        return g['actions'], par_action, False
+    num = g.get('net_parent')
+    if num is None or par_action is None or not precis(par_action):
+        return None
+    n = num / par_action
+    return (n, par_action, True) if 1e5 <= n <= 1e11 else None
+
+
 def en_centimes(g):
     """Le bénéfice par action est en centimes : cent fois celui que donne le nombre d'actions publié."""
     publie, calcule = g.get('actions') if not g.get('actions_estime') else None, actions_du_benefice(g)

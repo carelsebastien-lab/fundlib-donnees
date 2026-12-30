@@ -21,10 +21,10 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
 sys.path[:0] = [RACINE, ICI]
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, dans_ses_bornes, ecarter, ecrire_manques, historique,  # noqa: E402
-                             manques_ligne, methodes, resultats)
+                             manques_ligne, methodes, per_juste, resultats)
 import complements  # noqa: E402
 import dettes_ifrs  # noqa: E402
-from raccord import actions_du_benefice, derniere_monnaie, echelle, lire_jugees, raccorder, remettre_a_l_echelle  # noqa: E402
+from raccord import actions_du_benefice, actions_prouvees, derniere_monnaie, echelle, lire_jugees, raccorder, remettre_a_l_echelle  # noqa: E402
 from repertoire import lire_table  # noqa: E402
 CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
@@ -330,6 +330,11 @@ INSTANT = {
     'immobilisations': ['ifrs-full:PropertyPlantAndEquipment'],
 }
 CONCEPTS = {c for liste in list(DUREE.values()) + list(INSTANT.values()) for c in liste}
+# Pour prouver un nombre d'actions là où il manque (completer_actions) : lu à part, sous la clé « _bpa », pour que rien d'autre ne change.
+BPA = {'base': 'ifrs-full:BasicEarningsLossPerShare'}
+BPA_AUTRES = {'abandon': 'ifrs-full:ProfitLossFromDiscontinuedOperations', 'poursuivies': 'ifrs-full:ProfitLossFromContinuingOperations',
+              'total': 'ifrs-full:ProfitLoss'}
+CONCEPTS_BPA = set(BPA.values()) | set(BPA_AUTRES.values())
 MINORITAIRES = {'ifrs-full:NoncontrollingInterests', 'ifrs-full:ProfitLossAttributableToNoncontrollingInterests'}
 
 
@@ -372,12 +377,15 @@ def resume_du_rapport(brut):
 
 def faits_du_resume(resume):
     """Les grandeurs utiles au lecteur (CONCEPTS) : {concept: {période: valeur}}, et la devise des montants."""
-    faits, unites, autres, minoritaires = {}, {}, {}, {}
+    faits, unites, autres, minoritaires, par_action, monnaies_bpa = {}, {}, {}, {}, {}, {}
     for c, periode, u, valeur in resume:
         if c in MINORITAIRES and u.startswith('iso4217:'):
             minoritaires.setdefault(c, {})[periode] = float(valeur)
         if u.startswith('iso4217:') and (plus := complements.garder(c)):
             autres.setdefault(plus, {})[periode] = float(valeur)
+        if c in CONCEPTS_BPA and '/' in periode:
+            par_action.setdefault(c, {})[periode] = float(valeur)
+            monnaies_bpa.setdefault(c, {})[periode] = u[8:11]
         cle = c if c in CONCEPTS else dettes_ifrs.garder(c) if '/' not in periode and u.startswith('iso4217:') else None
         if cle is None:
             continue
@@ -387,6 +395,7 @@ def faits_du_resume(resume):
     if unites:
         faits['_devise'] = max(unites, key=unites.get)  # la devise des montants du rapport
     faits['_minoritaires'] = minoritaires  # vide : le rapport entier a été lu et n'en publie aucun
+    faits['_bpa'] = (par_action, monnaies_bpa)
     if autres:
         faits['_complements'] = autres  # sous une clé à part : ni la date d'exercice ni les règles d'avant ne les voient
     return faits
@@ -503,9 +512,40 @@ def grandeurs(faits, fin, completer=False):
         dette = dettes_ifrs.lire(valeurs, res[rang], total_des_dettes(res[rang])) if res[rang] else None
         if dette is not None:
             res[rang]['dette'] = dette
+    for rang, d in (('N', fin), ('N-1', un_an_avant(fin))):
+        if res[rang] and '_bpa' in faits:
+            res[rang]['_bpa'] = par_action_de(faits, d + timedelta(days=1))
     for r in res.values():
         if 'actions' not in r and (n := actions_du_benefice(r)):
             r['actions'], r['actions_estime'] = n, 1
+    return res
+
+
+def par_action_de(faits, fin_excl):
+    """Ce qu'il faut pour prouver un nombre d'actions sur l'exercice : les bénéfices par action écrits dans la monnaie des comptes, et si des
+    minoritaires existent (le rapport entier doit avoir été lu : « _minoritaires »)."""
+    par_action, monnaies = faits['_bpa']
+
+    def lu(concept):
+        return next(((v, monnaies[concept][p]) for p, v in par_action.get(concept, {}).items() if de_l_exercice(p, fin_excl)), (None, None))
+
+    res = {}
+    for k, concept in BPA.items():
+        v, monnaie = lu(concept)
+        if v is not None and monnaie == faits.get('_devise'):
+            res[k] = v
+    for k, concept in BPA_AUTRES.items():
+        if (v := lu(concept)[0]) is not None:
+            res[k] = v
+
+    def au_jour(periodes):
+        return next((v for p, v in periodes.items() if (de_l_exercice(p, fin_excl) if '/' in p else abs((jour(p) - fin_excl).days) <= 3)), None)
+
+    if '_minoritaires' in faits:
+        total, part = (au_jour(faits.get(c, {})) for c in ('ifrs-full:Equity', 'ifrs-full:EquityAttributableToOwnersOfParent'))
+        res['sans_minoritaires'] = not any(au_jour(p) for p in faits['_minoritaires'].values()) and not (
+            total and part and abs(total - part) > 0.005 * abs(part))
+    res['gbp'] = faits.get('_devise') == 'GBP'
     return res
 
 
@@ -748,6 +788,76 @@ def ecarter_actions_douteuses(colonnes, lignes, avant):
     return sortie
 
 
+def completer_actions(colonnes, lignes, lus, jugees=()):
+    """Les cases « actions_m » encore vides d'exercices qui ont un bénéfice : remplies par un nombre prouvé (raccord.actions_prouvees), pris dans le rapport
+    de l'exercice, sinon dans le comparatif du rapport suivant. Aucune case déjà remplie n'est touchée. Il faut en plus :
+    - que l'appli n'en tire pas un PER faux (per_juste) ;
+    - qu'il s'accorde, à moins d'une fois et demie, avec le nombre déjà lu de l'exercice le plus proche ; sans aucun nombre déjà lu, avec un autre nombre
+      prouvé (autre exercice ou autre rapport), et de proche en proche ;
+    - sans aucun nombre déjà lu, pas de nombre déduit d'un bénéfice par action de 5 livres ou plus : des pence écrits pour des livres le diviseraient par cent.
+    La dilution et le score de Piotroski, vides faute de ce nombre, sont alors calculés comme ailleurs."""
+    if 'actions_m' not in colonnes or 'net_m' not in colonnes:
+        return lignes
+    i, i_net = colonnes.index('actions_m'), colonnes.index('net_m')
+    if any(quoi == 'actions' for _, quoi, _ in jugees):  # une échelle jugée à la main : rien de plus n'est déduit
+        return lignes
+    juges = {int(j[:4]) for j, quoi, _ in jugees if quoi == 'valeur:actions'}
+    sources = {}  # (année, rang) -> (grandeurs, nombre, bénéfice par action, déduit) ; rang 0 : le rapport de l'exercice, 1 : le comparatif
+    for fin, g in lus:
+        for rang, k in enumerate(('N', 'N-1')):
+            x = g[k]
+            if trouve := actions_prouvees(x):
+                sources[annee(fin) - rang, rang] = (x, *trouve)
+    anciens = {int(l[0][:4]): l[i] for l in lignes if l[i]}
+    reperes, lignes, ajoutes = dict(anciens), [list(l) for l in lignes], {}
+    proche = lambda a, b: 2 / 3 <= a / b <= 1.5
+    for l in sorted(lignes, key=lambda l: l[0], reverse=True):
+        an = annee(l[0])
+        if l[i] is not None or l[i_net] is None or an in juges:
+            continue
+        for rang in (0, 1):
+            if (an, rang) not in sources:
+                continue
+            x, n, par_action, deduit = sources[an, rang]
+            m = n / 1e6
+            if not per_juste(l[i_net], m, par_action):
+                continue
+            if reperes:
+                a = int(l[0][:4])
+                if not proche(m, reperes[min(reperes, key=lambda b: (abs(b - a), b))]):
+                    continue
+            elif deduit and x['_bpa'].get('gbp') and abs(par_action) >= 5:
+                continue
+            if not anciens and not any(cle != (an, rang) and proche(n, s[1]) for cle, s in sources.items()):
+                continue
+            l[i] = round(m, 3)
+            reperes[int(l[0][:4])] = l[i]
+            ajoutes[l[0]] = (an, rang)
+            break
+    if not ajoutes:
+        return lignes
+    # la dilution et le score : d'après les mêmes rapports, le nombre ajouté posé dans les grandeurs
+    enrichis = [(fin, {k: dict(x) for k, x in g.items()}) for fin, g in lus]
+    retenus = set(ajoutes.values())
+    for fin, g in enrichis:
+        an = annee(fin)
+        if (an, 0) in retenus and 'actions' not in g['N']:
+            g['N']['actions'], g['N']['actions_estime'] = sources[an, 0][1], 1
+        # l'exercice d'avant selon le même rapport : la dilution compare deux nombres à la même échelle
+        if g['N'].get('actions') and 'actions' not in g['N-1'] and (an - 1, 1) in sources and ((an, 0) in retenus or (an - 1, 1) in retenus):
+            g['N-1']['actions'], g['N-1']['actions_estime'] = sources[an - 1, 1][1], 1
+    refaites = {l[0]: l for l in lignes_societe(enrichis)}
+    lies = [colonnes.index(c) for c in ('dilution', 'piotroski', 'piotroski_signaux', 'piotroski_sur', 'piotroski_mesures') if c in colonnes]
+    for l in lignes:
+        r = refaites.get(l[0])
+        # seulement quand le rapport de l'exercice donne le même nombre que la case : sinon la dilution parlerait d'une autre échelle
+        if r and l[i] and r[i] and abs(r[i] / l[i] - 1) < 0.005:
+            for j in lies:
+                if l[j] is None:
+                    l[j] = r[j]
+    return lignes
+
+
 def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precedentes=None, clotures=None):
     """Les comptes et les manques, société par société.
 
@@ -835,6 +945,7 @@ def assembler(societes, rapports_de, lire, precedent, colonnes, colonnes_precede
             lignes = exercices_d_avant(colonnes, lignes, avec, precedentes, [f for f, _ in liste] + non_lus)
             redonnes = [l[0] for l in lignes if l[0] not in deja]  # dits comme tels : des chiffres retraités un an plus tard
             lignes = ecarter_actions_douteuses(colonnes, lignes, anciennes)
+            lignes = completer_actions(colonnes, lignes, avec, jugees.get(ident, ()))
             sortie[symbole] = dict({'nom': nom, 'lei': ident, 'devise': devise, 'exercices': lignes}, **marques)
             if redonnes:
                 sortie[symbole]['redonnes'] = redonnes
