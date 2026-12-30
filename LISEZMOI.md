@@ -311,8 +311,12 @@ ne garde que ses rapports dans la dernière. Un trimestre déposé avec les douz
 un, avec sa raison, dans `esef/echelles-jugees.tsv` (rapport entier, nombre d'actions ou monnaie).
 Là où le nombre d'actions manque encore, `completer_actions` en ajoute un quand il est prouvé, sans toucher aux cases déjà remplies : le nombre que le
 rapport suivant redonne ; ou le bénéfice revenant aux actionnaires divisé par le bénéfice par action (dilué d'abord, de base sinon ; activités poursuivies
-seulement si aucune n'a été abandonnée ; sans ligne « part du groupe », le total moins le bénéfice des minoritaires), arrondi compris à 2 % près. La case
-reste vide si le PER qu'en tirerait l'appli serait faux, si le nombre s'écarte de plus d'une fois et demie de celui de l'exercice voisin, ou, faute de
-tout nombre déjà lu, si le rapport a pu écrire des centimes ou des milliers.
+seulement si aucune n'a été abandonnée), arrondi compris à 2 % près, d'après l'écriture du rapport. La case reste vide si la preuve est ambiguë : deux
+numérateurs possibles (minoritaires) ou des activités abandonnées sans second témoin, PER faux qu'en tirerait l'appli, écart de plus d'une fois et demie
+avec l'exercice voisin, ou, faute de tout nombre déjà lu, centimes ou milliers possibles. Quand le rapport suivant redit un autre bénéfice par action,
+c'est lui qui fait foi.
+Quelques règles défont aussi des cases déjà lues : avec des titres perpétuels, hybrides ou de préférence nommés au rapport, la part des actionnaires
+ordinaires si elle est balisée, sinon rien ; des pence balisés pour des livres, prouvés par le rapport voisin, sont divisés par cent ; un nombre balisé que
+son rapport dément (dilué et de base sans rapport, échelle impossible) est corrigé ou retiré.
 `outils/verifier_comptes.py` compare aussi chaque jour les comptes à ce que la société pèse et échange en bourse (listes du jour de Cboe Europe, lues en mémoire : ni cours ni volume n'est
 publié) ; une liste vide ou coupée laisse les points de la veille.
