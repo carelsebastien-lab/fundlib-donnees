@@ -314,9 +314,13 @@ rapport suivant redonne ; ou le bénéfice revenant aux actionnaires divisé par
 seulement si aucune n'a été abandonnée), arrondi compris à 2 % près, d'après l'écriture du rapport. La case reste vide si la preuve est ambiguë : deux
 numérateurs possibles (minoritaires) ou des activités abandonnées sans second témoin, PER faux qu'en tirerait l'appli, écart de plus d'une fois et demie
 avec l'exercice voisin, ou, faute de tout nombre déjà lu, centimes ou milliers possibles. Quand le rapport suivant redit un autre bénéfice par action,
-c'est lui qui fait foi.
-Quelques règles défont aussi des cases déjà lues : avec des titres perpétuels, hybrides ou de préférence nommés au rapport, la part des actionnaires
-ordinaires si elle est balisée, sinon rien ; des pence balisés pour des livres, prouvés par le rapport voisin, sont divisés par cent ; un nombre balisé que
-son rapport dément (dilué et de base sans rapport, échelle impossible) est corrigé ou retiré.
+c'est lui qui fait foi. Avec des titres hybrides ou de préférence, rien n'est ajouté sans la part des actionnaires ordinaires.
+Quelques règles défont aussi des cases déjà lues : la part des actionnaires ordinaires balisée, ou un autre témoin à plus de 2 %, quand le rapport nomme
+des titres hybrides ou de préférence ; des pence écrits pour des livres, ou un bénéfice par action cent fois trop petit, prouvés ; un nombre balisé que son
+rapport dément (dilué et de base sans rapport, échelle impossible).
+Pour les sociétés à titres perpétuels ou à actions de préférence, `net_m` comprend leurs coupons.
+Leur nombre d'actions publié est le vrai quand un rapport le prouve, sinon celui que donne le bénéfice par action publié (le PER de l'appli reste juste, la
+capitalisation peut être gonflée).
+Reste à faire : publier le bénéfice revenant aux seuls actionnaires ordinaires.
 `outils/verifier_comptes.py` compare aussi chaque jour les comptes à ce que la société pèse et échange en bourse (listes du jour de Cboe Europe, lues en mémoire : ni cours ni volume n'est
 publié) ; une liste vide ou coupée laisse les points de la veille.
