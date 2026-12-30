@@ -136,3 +136,17 @@ def test_action_isolee_tiree_d_un_tout_petit_benefice():
     # une division des actions par cinq (Kongsberg 2025) n'est pas une erreur
     lus = [('2024-12-31', {'N': m(5000, 28.4), 'N-1': {}}), ('2025-12-31', {'N': m(7000, 8.0), 'N-1': m(5000, 28.4)})]
     assert [round(g['N']['actions'] / 1e6) for _, g in raccorder(lus)[0]] == [176, 875]
+
+
+def test_echelles_jugees_du_30_decembre():
+    """Ebro, Eurogroup, Iren : nombre d'actions mille fois trop petit. Zest : tous les montants mille fois trop grands."""
+    juges = R.lire_jugees()
+    for lei, ans, n in (('959800NW6DLQT89M3240', (2024, 2025), 153865), ('8156004FC8565D73AE78', (2022, 2023, 2025), 167693),
+                        ('8156001EBD33FD474E60', (2023, 2024, 2025), 1300931)):
+        lus = [(f'{a}-12-31', {'N': {'actions': n}, 'N-1': {}}) for a in ans]
+        lus, _ = R.raccorder(lus, juges[lei])
+        assert [g['N']['actions'] for _, g in lus] == [n * 1000] * len(ans)
+    lus = [('2024-12-31', {'N': {'capitaux_propres': 49825687e3, 'ca': 8343513e3}, 'N-1': {}}),
+           ('2025-12-31', {'N': {'capitaux_propres': 45403917e3, 'ca': 11230307e3}, 'N-1': {}})]
+    lus, _ = R.remettre_a_l_echelle(lus, (), juges['8156001F4745B0CB0760'])
+    assert [round(g['N']['capitaux_propres']) for _, g in lus] == [49825687, 45403917]

@@ -8,48 +8,6 @@
  "societes_verifiees": 6561,
  "points": [
   {
-   "symbole": "AC5.MI",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "AREIT.PA",
-   "regle": "marche",
-   "exercice": "2024-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "ARM.MC",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "BINT.OL",
-   "regle": "marche",
-   "exercice": "2023-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "BLEE.PA",
-   "regle": "marche",
-   "exercice": "2025-08-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "BNJ.AS",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
    "symbole": "CBSM.PA",
    "regle": "marche",
    "exercice": "2026-06-30",
@@ -57,84 +15,7 @@
    "vu_le": "2026-12-29"
   },
   {
-   "symbole": "COVH.PA",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "EBRO.MC",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le nombre d'actions est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "EGLA.MI",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le nombre d'actions est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "FREY.PA",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "GDS.PA",
-   "regle": "marche",
-   "exercice": "2026-06-30",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "IRE.MI",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le nombre d'actions est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "KME.MI",
-   "regle": "marche",
-   "exercice": "2024-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "PARP.PA",
-   "regle": "marche",
-   "exercice": "2025-10-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
    "symbole": "PAT.PA",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "TRIO.AS",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "VTR.PA",
-   "regle": "marche",
-   "exercice": "2025-12-31",
-   "detail": "le total du bilan est sans rapport avec les échanges en bourse",
-   "vu_le": "2026-12-29"
-  },
-  {
-   "symbole": "ZEST.MI",
    "regle": "marche",
    "exercice": "2025-12-31",
    "detail": "le total du bilan est sans rapport avec les échanges en bourse",

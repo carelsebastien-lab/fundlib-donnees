@@ -20,3 +20,13 @@ lei	symbole	exercice	quoi	facteur	pourquoi
 9884007ER46L6N7EI764	SMSN.L	*	monnaie	USD	rapport traduit en dollars (198 milliards de ventes en 2023), étiqueté en wons
 029200711C4S4CB2E982	SEPL.L	*	monnaie	USD	les montants du rapport sont ceux en dollars (1,1 milliard de ventes en 2024), étiquetés en nairas
 5493005DJBML6LY3RV36	AGS.BR	2022-12-31	tout	1000000	en millions : 1 011 euros de bénéfice pour 845 millions un an plus tôt
+959800NW6DLQT89M3240	EBRO.MC	2024-12-31	actions	1000	mille fois trop peu : 153 865 392 actions d’après le site de la société
+959800NW6DLQT89M3240	EBRO.MC	2025-12-31	actions	1000	mille fois trop peu : 153 865 392 actions d’après le site de la société
+8156004FC8565D73AE78	EGLA.MI	2022-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
+8156004FC8565D73AE78	EGLA.MI	2023-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
+8156004FC8565D73AE78	EGLA.MI	2025-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
+8156001EBD33FD474E60	IRE.MI	2023-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
+8156001EBD33FD474E60	IRE.MI	2024-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
+8156001EBD33FD474E60	IRE.MI	2025-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
+8156001F4745B0CB0760	ZEST.MI	2024-12-31	tout	0.001	mille fois trop grand : 45 millions de capitaux propres au rapport annuel 2025 (page 30), pas 45 milliards
+8156001F4745B0CB0760	ZEST.MI	2025-12-31	tout	0.001	mille fois trop grand : 45 millions de capitaux propres au rapport annuel 2025 (page 30), pas 45 milliards

@@ -115,6 +115,18 @@ def test_total_des_dettes_par_le_total_du_passif():
     assert dict(zip(eu.MONTANTS, eu.bilan_ifrs({'passif_ct': 300.0, 'capitaux_totaux': 400.0})[1]))['dettes_m'] is None
 
 
+def test_total_des_dettes_egal_au_total_du_bilan_refuse():
+    # Partouche, 31/10/2025, document d'enregistrement page 170 : « total passif » 1 028 626 milliers, dont 410 508 de capitaux propres
+    n = {'dettes_totales': 1028626e3, 'actif_total': 1028626e3, 'capitaux_totaux': 410508e3}
+    assert eu.total_des_dettes(n) == 618118e3
+    # reconnu aussi par le total du passif, mais sans total de l'actif rien n'en est tiré : dettes courantes et non courantes, sinon vide
+    n = {'dettes_totales': 1000.0, 'passif_total': 1000.0, 'capitaux_totaux': 400.0}
+    assert eu.total_des_dettes(n) is None
+    assert eu.total_des_dettes(dict(n, passif_ct=250.0, passif_nct=350.0)) == 600.0
+    # sans capitaux propres (nuls), des dettes égales au bilan sont justes
+    assert eu.total_des_dettes({'dettes_totales': 1000.0, 'actif_total': 1000.0, 'capitaux_totaux': 0.0}) == 1000.0
+
+
 def test_total_du_passif_et_des_capitaux_propres_pas_lu():
     # correspondance retirée le 12/12/2026 faute d'extrait réel qui la justifie : sans Assets, pas de total du bilan
     faits = {'ifrs-full:EquityAndLiabilities': {'2026-01-01T00:00:00': 1000.0}, 'ifrs-full:Equity': {'2026-01-01T00:00:00': 400.0}}

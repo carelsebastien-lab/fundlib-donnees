@@ -138,3 +138,16 @@ def test_zero_de_la_part_du_groupe_sans_minoritaires():
     # des faits qui ne viennent pas d'un rapport lu en entier : on ne sait pas s'il y a des minoritaires
     faits = {I + 'EquityAttributableToOwnersOfParent': {bilan: 0.0}, I + 'Equity': {bilan: 167.0}}
     assert eu.grandeurs(faits, date(2024, 12, 31))['N']['capitaux_propres'] == 0
+
+
+def test_courant_avec_ce_qui_est_destine_a_la_vente():
+    # Pernod Ricard, 30/06/2025 (millions) : 12 292 d'actif courant et 65 destinés à la vente, pour 37 080 d'actif dont 24 722 non courant
+    vente, hors = K.COURANTS[0][2][1], K.COURANTS[0][1]
+    g = {'actif_total': 37080.0, 'capitaux_totaux': 16226.0}
+    v = {hors: 12292.0, vente: 65.0, K.COURANTS[0][3]: 24722.0, K.COURANTS[1][1]: 6442.0, K.COURANTS[1][3]: 14405.0}
+    K.completer(g, v)
+    assert g['actif_ct'] == 12357.0 and 'passif_ct' not in g  # 20 854 de dettes, 14 405 non courantes, 6 442 courantes : il en manque 7, rien n'est pris
+    K.completer(g, dict(v, **{K.COURANTS[1][2][0]: 7.0}))  # les 7 destinés à la vente
+    assert g['passif_ct'] == 6449.0
+    # sans preuve (pas de total non courant), rien
+    assert K.courants({'actif_total': 37080.0}, {hors: 12292.0}) == {}

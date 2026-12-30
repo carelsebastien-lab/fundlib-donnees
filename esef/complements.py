@@ -7,7 +7,9 @@ somme de deux lignes publiées qui font ensemble la grandeur.
   incorporels » : essayée, elle différait du total publié une fois sur trois (loyers ou pertes de valeur à part) ;
 - achats d'immobilisations : les noms propres aux sociétés de etiquettes-invest.tsv ;
 - bénéfice par action : de base et dilué publiés sur une seule ligne. (Prendre le bénéfice total pour celui des actionnaires quand le rapport ne les
-  distingue pas a été essayé : le nombre d'actions obtenu s'écartait de plus de 2 % du nombre publié une fois sur quatre.)"""
+  distingue pas a été essayé : le nombre d'actions obtenu s'écartait de plus de 2 % du nombre publié une fois sur quatre.) ;
+- actif et passif courants (30/12/2026) : un rapport qui met à part ce qui est destiné à la vente (Pernod Ricard) publie « courant hors vente » et « destiné à
+  la vente » ; leur somme n'est prise que si elle vaut le total moins le non courant du même bilan."""
 import csv, os, re
 
 I = 'ifrs-full:'
@@ -19,7 +21,13 @@ VENTES_MAISON = re.compile(r'revenue|sales|turnover|omsaettning|omsetning|umsatz
 PAS_DES_VENTES = re.compile(r'cost|expense|deferred|receivable|adjustment|increase|proceeds|tax|interest|financ|other(?!revenue)', re.I)
 AMORTIS = I + 'AdjustmentsForDepreciationAndAmortisationExpenseAndImpairmentLossReversalOfImpairmentLossRecognisedInProfitOrLoss'
 BPA = I + 'BasicAndDilutedEarningsLossPerShare'
-CONCEPTS = {*VENTES_IFRS, AMORTIS, BPA}
+# (grandeur à remplir, ligne courante hors ce qui est destiné à la vente, les noms de ce qui est destiné à la vente, total non courant)
+COURANTS = [('actif_ct', I + 'CurrentAssetsOtherThanAssetsOrDisposalGroupsClassifiedAsHeldForSaleOrAsHeldForDistributionToOwners',
+             (I + 'NoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSaleOrAsHeldForDistributionToOwners',
+              I + 'NoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSale'), I + 'NoncurrentAssets'),
+            ('passif_ct', I + 'CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale',
+             (I + 'LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale',), I + 'NoncurrentLiabilities')]
+CONCEPTS = {*VENTES_IFRS, AMORTIS, BPA, *(c for _, hors, ventes, non_courant in COURANTS for c in (hors, *ventes, non_courant))}
 
 
 def garder(concept):
@@ -60,6 +68,19 @@ def achats(v):
     return total + (0 if 'tout' in lignes else sum(lignes.get('incorporels', ())))
 
 
+def courants(g, v):
+    """{'actif_ct': …, 'passif_ct': …} pour ceux que les lignes d'un même bilan prouvent."""
+    actif, capitaux, res = g.get('actif_total'), g.get('capitaux_totaux'), {}
+    totaux = {'actif_ct': actif, 'passif_ct': actif - capitaux if actif is not None and capitaux is not None else None}
+    for quoi, hors, vente, non_courant in COURANTS:
+        total = totaux[quoi]
+        if quoi not in g and total is not None and hors in v and non_courant in v:
+            x = v[hors] + next((v[c] for c in vente if c in v), 0)
+            if x > 0 and abs(total - v[non_courant] - x) <= 0.0001 * actif:
+                res[quoi] = x
+    return res
+
+
 def completer(g, v):
     """g : les grandeurs d'un exercice, complétées sur place ; v : {clé de garder(): montant de cet exercice}."""
     if 'ca' not in g and (x := chiffre_d_affaires(g, v)) is not None:
@@ -70,3 +91,4 @@ def completer(g, v):
         g['invest_corporels'] = x
     if 'bpa' not in g and BPA in v:
         g['bpa'] = v[BPA]
+    g.update(courants(g, v))

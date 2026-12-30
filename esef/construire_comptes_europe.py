@@ -323,6 +323,7 @@ INSTANT = {
     'passif_nct': ['ifrs-full:NoncurrentLiabilities'],
     'actif_total': ['ifrs-full:Assets'],
     'capitaux_totaux': ['ifrs-full:Equity'],
+    'passif_total': ['ifrs-full:EquityAndLiabilities'],
     'placements': ['ifrs-full:ShorttermDepositsNotClassifiedAsCashEquivalents'],
     # méthodes publiées (Altman, Greenblatt) : résultats non distribués, immobilisations corporelles (essai 111)
     'reserves': ['ifrs-full:RetainedEarnings'],
@@ -430,12 +431,19 @@ def extraire(url_json, lire_si_absent=True):
 
 
 def total_des_dettes(n):
-    """Le total des dettes : publié ; sinon total du bilan moins capitaux propres ; sinon dettes courantes et non courantes."""
+    """Le total des dettes : publié ; sinon total du bilan moins capitaux propres ; sinon dettes courantes et non courantes.
+
+    Un « total des dettes » égal au total du bilan alors qu'il y a des capitaux propres est la ligne « total passif », capitaux propres compris, mal
+    étiquetée (Andritz, Lagardère, Juventus, NRJ) : il est refusé (30/12/2026). « passif_total » ne sert qu'à le reconnaître."""
     v = n.get
-    if v('dettes_totales') is not None:
-        return v('dettes_totales')
-    if v('actif_total') is not None and v('capitaux_totaux') is not None:
-        return v('actif_total') - v('capitaux_totaux')
+    dettes, actif, capitaux = v('dettes_totales'), v('actif_total'), v('capitaux_totaux')
+    bilan = actif if actif is not None else v('passif_total')
+    if dettes is not None and bilan and capitaux and abs(dettes - bilan) <= 0.001 * abs(bilan) and abs(capitaux) > 0.005 * abs(bilan):
+        dettes = None
+    if dettes is not None:
+        return dettes
+    if actif is not None and capitaux is not None:
+        return actif - capitaux
     if v('passif_ct') is not None and v('passif_nct') is not None:
         return v('passif_ct') + v('passif_nct')
     return None
