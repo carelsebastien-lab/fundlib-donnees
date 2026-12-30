@@ -9,7 +9,10 @@ somme de deux lignes publiées qui font ensemble la grandeur.
 - bénéfice par action : de base et dilué publiés sur une seule ligne. (Prendre le bénéfice total pour celui des actionnaires quand le rapport ne les
   distingue pas a été essayé : le nombre d'actions obtenu s'écartait de plus de 2 % du nombre publié une fois sur quatre.) ;
 - actif et passif courants (30/12/2026) : un rapport qui met à part ce qui est destiné à la vente (Pernod Ricard) publie « courant hors vente » et « destiné à
-  la vente » ; leur somme n'est prise que si elle vaut le total moins le non courant du même bilan."""
+  la vente » ; leur somme n'est prise que si elle vaut le total moins le non courant du même bilan. Quand l'actif courant est ainsi complété, le passif
+  courant n'est gardé que s'il vérifie la même égalité (total de l'actif - capitaux propres totaux - non courant, aux arrondis près ; sans total des capitaux
+  propres, la part du groupe, qui ne ferme le bilan que s'il n'y a pas de minoritaires) ; sinon on essaie « hors vente + destiné à la vente », sinon il
+  reste vide, avec ce qui en dépend."""
 import csv, os, re
 
 I = 'ifrs-full:'
@@ -27,6 +30,7 @@ COURANTS = [('actif_ct', I + 'CurrentAssetsOtherThanAssetsOrDisposalGroupsClassi
               I + 'NoncurrentAssetsOrDisposalGroupsClassifiedAsHeldForSale'), I + 'NoncurrentAssets'),
             ('passif_ct', I + 'CurrentLiabilitiesOtherThanLiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale',
              (I + 'LiabilitiesIncludedInDisposalGroupsClassifiedAsHeldForSale',), I + 'NoncurrentLiabilities')]
+TOLERANCE = 0.0001  # de l'actif total : l'écart admis pour dire qu'un bilan se ferme
 CONCEPTS = {*VENTES_IFRS, AMORTIS, BPA, *(c for _, hors, ventes, non_courant in COURANTS for c in (hors, *ventes, non_courant))}
 
 
@@ -68,16 +72,35 @@ def achats(v):
     return total + (0 if 'tout' in lignes else sum(lignes.get('incorporels', ())))
 
 
+def jeu(actif, *termes):
+    """L'écart admis sur une égalité du bilan à quatre termes : TOLERANCE de l'actif, ou les arrondis d'un bilan publié en milliers ou en millions (DOF :
+    2 044 + 1 514 + 591 = 4 149 pour 4 150), sans dépasser 0,1 % de l'actif."""
+    unite = next((u for u in (1e6, 1e3) if all(x % u == 0 for x in (actif, *termes))), 0)
+    return max(TOLERANCE * actif, min(1.5 * unite, 0.001 * actif))
+
+
 def courants(g, v):
-    """{'actif_ct': …, 'passif_ct': …} pour ceux que les lignes d'un même bilan prouvent."""
+    """{'actif_ct': …, 'passif_ct': …} pour ceux que les lignes d'un même bilan prouvent ; passif_ct à None : le passif courant lu ne va pas avec l'actif courant
+    complété, et rien ne le remplace."""
     actif, capitaux, res = g.get('actif_total'), g.get('capitaux_totaux'), {}
     totaux = {'actif_ct': actif, 'passif_ct': actif - capitaux if actif is not None and capitaux is not None else None}
     for quoi, hors, vente, non_courant in COURANTS:
         total = totaux[quoi]
-        if quoi not in g and total is not None and hors in v and non_courant in v:
-            x = v[hors] + next((v[c] for c in vente if c in v), 0)
-            if x > 0 and abs(total - v[non_courant] - x) <= 0.0001 * actif:
-                res[quoi] = x
+        attendu = total - v[non_courant] if total is not None and non_courant in v else None
+        juste = lambda x: x is not None and attendu is not None and x > 0 and abs(attendu - x) <= TOLERANCE * actif
+        a_vendre = next((v[c] for c in vente if c in v), None)
+        somme = v[hors] + (a_vendre or 0) if hors in v else None
+        if quoi == 'passif_ct' and 'actif_ct' in res:
+            # un actif courant complété : le passif courant d'à côté doit être de la même famille, c'est-à-dire fermer le bilan (30/12/2026 : Wienerberger
+            # balise 14,8 de passif courant pour 1 210, Kemira le publie sans ce qui est destiné à la vente)
+            lu, fonds = g.get('passif_ct'), capitaux if capitaux is not None else g.get('capitaux_propres')
+            res['passif_ct'] = None
+            if actif is not None and fonds is not None and non_courant in v:
+                attendu = actif - fonds - v[non_courant]
+                essais = (lu, somme, lu + a_vendre if lu is not None and a_vendre else None)
+                res['passif_ct'] = next((x for x in essais if x is not None and x > 0 and abs(attendu - x) <= jeu(actif, fonds, v[non_courant], x)), None)
+        elif quoi not in g and juste(somme):
+            res[quoi] = somme
     return res
 
 
@@ -91,4 +114,8 @@ def completer(g, v):
         g['invest_corporels'] = x
     if 'bpa' not in g and BPA in v:
         g['bpa'] = v[BPA]
-    g.update(courants(g, v))
+    for quoi, x in courants(g, v).items():
+        if x is None:
+            g.pop(quoi, None)
+        else:
+            g[quoi] = x

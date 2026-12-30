@@ -151,3 +151,45 @@ def test_courant_avec_ce_qui_est_destine_a_la_vente():
     assert g['passif_ct'] == 6449.0
     # sans preuve (pas de total non courant), rien
     assert K.courants({'actif_total': 37080.0}, {hors: 12292.0}) == {}
+
+
+def bilan_complete(actif, capitaux, anc, hors, vente, pnc, pct=None, vente_passif=None, **plus):
+    """Les lignes d'un bilan rangé « courant hors vente » + « destiné à la vente », passées au lecteur."""
+    (_, h, (va, _), na), (_, hp, (vp,), np_) = K.COURANTS
+    g = dict({'actif_total': actif, 'capitaux_totaux': capitaux}, **plus)
+    if pct is not None:
+        g['passif_ct'] = pct
+    v = {h: hors, va: vente, na: anc, np_: pnc}
+    if vente_passif is not None:
+        v[vp] = vente_passif
+    return completer(g, v)
+
+
+def test_passif_courant_balise_partiellement():
+    # Wienerberger, 31/12/2022 (millions) : 14,76 de « passif courant » balisé, quand le bilan en demande 5 199,257 - 2 450,422 - 1 538,377 = 1 210,458
+    g = bilan_complete(5199.257e6, 2450.422e6, 3259.121e6, 1917.005e6, 23.131e6, 1538.377e6, pct=14.76e6)
+    assert g['actif_ct'] == 1940.136e6 and 'passif_ct' not in g  # rien ne le remplace : vide, et la liquidité avec lui
+    assert eu.ratios(g, {})[[c for c, _, _ in eu.CODES].index('liquidite')] is None
+
+
+def test_passif_courant_sans_ce_qui_est_destine_a_la_vente():
+    # Kemira, 31/12/2023 (millions) : 884,9 publiés comme passif courant, sans les 104,8 liés aux actifs destinés à la vente
+    g = bilan_complete(3489.3e6, 1684.2e6, 2050.9e6, 1182.7e6, 255.6e6, 815.4e6, pct=884.9e6, vente_passif=104.8e6)
+    assert g['actif_ct'] == 1438.3e6 and round(g['passif_ct'] / 1e6, 1) == 989.7
+
+
+def test_bilan_coherent_reste_rempli():
+    g = bilan_complete(1000.0, 400.0, 600.0, 380.0, 20.0, 250.0, pct=350.0, vente_passif=7.0)
+    assert g['actif_ct'] == 400.0 and g['passif_ct'] == 350.0  # le passif publié ferme le bilan : la part « à vendre » y est déjà
+    # publié en millions : un arrondi d'une unité ferme encore le bilan (DOF 2025 : 2 044 + 1 514 + 591 pour 4 150)
+    g = bilan_complete(4150e6, 2044e6, 3079e6, 1071e6, 0.0, 1514e6, pct=591e6)
+    assert g['passif_ct'] == 591e6
+    # sans total des capitaux propres, la part du groupe ne sert que si elle ferme le bilan (Arjo 2025, sans minoritaires)
+    g = bilan_complete(14977e6, None, 10654e6, 4204e6, 119e6, 3757e6, pct=3762e6, capitaux_propres=7457e6)
+    assert g['passif_ct'] == 3762e6
+    assert 'passif_ct' not in bilan_complete(14977e6, None, 10654e6, 4204e6, 119e6, 3757e6, pct=3762e6, capitaux_propres=7000e6)
+
+
+def test_actif_courant_qui_ne_ferme_pas_le_bilan():
+    g = bilan_complete(1000.0, 400.0, 600.0, 380.0, 0.0, 250.0, pct=350.0)  # 380 pour 400 : l'actif courant est refusé, le passif lu reste tel quel
+    assert 'actif_ct' not in g and g['passif_ct'] == 350.0
