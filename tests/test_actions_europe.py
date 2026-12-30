@@ -409,3 +409,21 @@ def test_apres_un_refus_un_seul_chiffre_significatif_ne_suffit_pas():
            ('2024-12-31', {'N': ex(-40e6, -0.09, **u), 'N-1': {}}), ('2025-12-31', {'N': ex(-137e6, -0.31, decimales={'base': 3}, **u), 'N-1': {}})]
     lus[0][1]['N'] = ex(5.5e9, 0.5, **u)  # 11 milliards : plus de dix fois les autres, refusé
     assert completer(lignes((2023, None, 5500), (2024, None, -40), (2025, None, -137)), lus)[1] is None
+
+
+def test_apres_une_correction_d_echelle_le_seuil_de_deux_pour_cent_vaut_toujours():
+    from raccord import multiplier_bpa
+    # ELK.OL 2023 : 0,0011 devient 0,11, à 4,5 % près : rien ; 2022 : 0,1509 devient 15,09
+    x = dict(ex(72e6, 0.0011, devise='NOK', decimales={'base': 4}), bpa=0.0011, actions=65e9, actions_estime=1)
+    multiplier_bpa(x, 100)
+    assert 'actions' not in x
+    x = dict(ex(9561e6, 0.1509, devise='NOK', decimales={'base': 4}), bpa=0.1509, actions=63e9, actions_estime=1)
+    multiplier_bpa(x, 100)
+    assert round(x['actions'] / 1e6) == 634
+    # et le rapprochement des exercices ne le refait pas
+    from raccord import accorder_actions
+    g = lambda: dict(ex(72e6, 0.0011, devise='NOK', decimales={'base': 4}), bpa=0.0011)
+    x, y = g(), dict(ex(488e6, 0.77, devise='NOK'), bpa=0.77)
+    multiplier_bpa(x, 100)
+    accorder_actions([x, y])
+    assert 'actions' not in x and 'actions' in y

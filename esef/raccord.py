@@ -250,13 +250,21 @@ def lire_jugees(chemin=JUGEES):
     return res
 
 
+def imprecis_apres_correction(g):
+    """Un exercice dont l'échelle du bénéfice par action a été corrigée et dont ce bénéfice ne donne plus le nombre à 2 % près."""
+    b = g.get('_bpa', {})
+    cle = next((k for k in CLES_BPA if b.get(k)), None)
+    return bool(b.get('recale') and cle and not precis(b[cle], b.get('decimales', {}).get(cle)))
+
+
 def accorder_actions(exercices):
     """Le nombre d'actions de chaque exercice, publié ou calculé : celui qui s'accorde, à un facteur vingt près, avec la majorité des autres. Un nombre
     publié en milliers (Renault) ou multiplié par un million (Capgemini) est ainsi remplacé, et un bénéfice par action en centimes (Autoliv) ne trompe pas.
     Un nombre publié que le bénéfice par action confirme est gardé même loin des autres années : les actions ont été regroupées ou divisées. Sans majorité, ou sans autre chiffre, le nombre est écarté."""
     centimes = {id(g) for g in exercices if en_centimes(g)}
+    grossiers = {id(g) for g in exercices if imprecis_apres_correction(g)}
     vus = [(x, 3 if id(g) in centimes else 1) for g in exercices if nombre(x := g.get('actions')) and x > 0 and not g.get('actions_estime')]
-    vus += [(x, 2) for g in exercices if id(g) not in centimes and (x := actions_du_benefice(g))]  # calculé sur deux chiffres du compte de résultat : il compte double
+    vus += [(x, 2) for g in exercices if id(g) not in centimes | grossiers and (x := actions_du_benefice(g))]  # calculé sur deux chiffres du compte de résultat : il compte double
     if not vus:
         return
     proche = lambda a, b: 1 / 20 <= a / b <= 20
@@ -264,7 +272,7 @@ def accorder_actions(exercices):
     repere = max(poids, key=poids.get)
     sur = poids[repere] > 0.5 * sum(p for _, p in vus)
     for g in exercices:
-        publie, calcule = g.get('actions') if not g.get('actions_estime') else None, None if id(g) in centimes else actions_du_benefice(g)
+        publie, calcule = g.get('actions') if not g.get('actions_estime') else None, None if id(g) in centimes | grossiers else actions_du_benefice(g)
         g.pop('actions', None)
         g.pop('actions_estime', None)
         if publie and (sur and proche(publie, repere) or calcule and 0.9 <= publie / calcule <= 1.1):  # publié et calculé d'accord : un regroupement d'actions
@@ -336,28 +344,19 @@ def corriger_centimes(lus):
             if f > 0.5:
                 continue
             for g in lus[i][1].values():
-                if g.get('bpa'):
-                    g['bpa'] *= 0.01
-                for k in CLES_BPA:
-                    if g.get('_bpa', {}).get(k):
-                        g['_bpa'] = dict(g['_bpa'], **{k: g['_bpa'][k] * 0.01, 'decimales': dict(g['_bpa'].get('decimales', {}))})
-                        if g['_bpa']['decimales'].get(k) is not None:
-                            g['_bpa']['decimales'][k] += 2
-                if g.get('actions_estime'):  # déduit avant la correction : refait
-                    del g['actions'], g['actions_estime']
-                    if n := actions_du_benefice(g):
-                        g['actions'], g['actions_estime'] = n, 1
+                multiplier_bpa(g, 0.01)
             dit.append(f'{lus[i][0]} : bénéfice par action en centimes, divisé par cent')
     return dit
 
 
 def multiplier_bpa(g, f):
-    """Les bénéfices par action d'un exercice multipliés par f (100 ou 0,01), et le nombre qui s'en déduit refait. Modifie g sur place."""
+    """Les bénéfices par action d'un exercice multipliés par f (100 ou 0,01), et le nombre qui s'en déduit refait, s'il reste précis à 2 % près
+    (Elkem 2023 : 0,11 après correction, soit 4,5 %). Modifie g sur place."""
     if g.get('bpa'):
         g['bpa'] *= f
     b = g.get('_bpa')
     if b:
-        g['_bpa'] = dict(b, decimales=dict(b.get('decimales', {})))
+        g['_bpa'] = dict(b, decimales=dict(b.get('decimales', {})), recale=True)
         for k in CLES_BPA:
             if g['_bpa'].get(k):
                 g['_bpa'][k] *= f
@@ -365,7 +364,9 @@ def multiplier_bpa(g, f):
                     g['_bpa']['decimales'][k] += 2 if f < 1 else -2
     if g.get('actions_estime'):
         del g['actions'], g['actions_estime']
-        if n := actions_du_benefice(g):
+        b = g.get('_bpa', {})
+        cle = next((k for k in CLES_BPA if b.get(k)), None)
+        if (n := actions_du_benefice(g)) and (cle is None or precis(b[cle], b.get('decimales', {}).get(cle))):
             g['actions'], g['actions_estime'] = n, 1
 
 
