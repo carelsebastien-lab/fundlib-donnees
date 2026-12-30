@@ -440,7 +440,7 @@ def redresser_signes(g):
         return
     actif, capitaux = g.get('actif_total'), g.get('capitaux_totaux')
     prouve = actif and capitaux is not None and abs(actif - capitaux + dettes) <= 0.001 * abs(actif)
-    for cle in ('dettes_totales', 'passif_ct', 'passif_nct'):
+    for cle in ('dettes_totales', 'passif_ct', 'passif_nct', 'loyers', 'loyers_lt', 'loyers_ct'):  # les loyers sont du passif
         x = g.pop(cle, None)
         if prouve and x is not None:
             g[cle] = abs(x)

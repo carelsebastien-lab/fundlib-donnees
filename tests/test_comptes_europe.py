@@ -567,3 +567,12 @@ def test_un_total_des_dettes_negatif_que_rien_ne_prouve_reste_vide():
     eu.redresser_signes(g)
     assert 'dettes_totales' not in g and 'passif_ct' not in g
     assert eu.total_des_dettes({'actif_total': 100.0, 'capitaux_totaux': 130.0}) is None
+
+
+def test_les_loyers_suivent_le_signe_du_passif():
+    g = {'actif_total': 5552.2, 'capitaux_totaux': 3175.4, 'dettes_totales': -2376.8, 'loyers_lt': -3.8, 'loyers_ct': -2.1}
+    eu.redresser_signes(g)
+    assert (g['loyers_lt'], g['loyers_ct']) == (3.8, 2.1)
+    g = {'actif_total': 1000.0, 'capitaux_totaux': 300.0, 'dettes_totales': -500.0, 'loyers': -40.0, 'loyers_lt': -30.0, 'loyers_ct': -10.0}
+    eu.redresser_signes(g)
+    assert not {'loyers', 'loyers_lt', 'loyers_ct'} & set(g)
