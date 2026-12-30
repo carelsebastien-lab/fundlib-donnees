@@ -290,3 +290,38 @@ def test_un_benefice_par_action_cent_fois_trop_petit_ne_defait_pas_les_autres():
         g = lambda n, b: dict(ex(n, b, devise='NOK'), bpa=b)
         return {'N': g(net, bpa), 'N-1': g(net0, bpa0)}
     assert corriger_centimes([('2022-12-31', nok(-522e6, -1.63, 188e6, 1.74)), ('2023-12-31', nok(-1731e6, -193.0, -522e6, -163.0))]) == []
+
+
+def test_balises_dementies_par_le_rapport():
+    from raccord import corriger_actions
+
+    def corrige(g):
+        corriger_actions(g)
+        return g.get('actions')
+
+    # NVTK.L 2021 : 3 001,5 balisé pour 3 001,5 millions
+    assert corrige(dict(ex(432927e6, les_deux=144.23), actions=3001.5)) == 3001.5e6
+    # MOB.ST 2023 : dilué 35,5 millions, de base 15,9 ; seul le second redonne -1,33
+    assert corrige(dict(ex(-21.093e6, -1.33, dilue=-1.33, moy_dilue=35520899.0, moy_base=15871799.0), actions=35520899.0)) == 15871799.0
+    # INQ.ST 2024 : ni 571,6 ni 331,9 millions ne redonnent -0,15
+    assert corrige(dict(ex(-55.781e6, -0.15, dilue=-0.15, moy_dilue=571599431.0, moy_base=331859067.0), actions=571599431.0)) is None
+    # STRAP.CO 2025 : 41 712 actions qui ne redonnent pas -49
+    assert corrige(dict(ex(-0.859e6, -49.0), actions=41712.0)) is None
+    # un petit nombre qui redonne le bénéfice par action reste
+    assert corrige(dict(ex(2.9e6, 70.0), actions=41712.0)) == 41712.0
+    # CLNX.MC 2024 : déduit de -0,05 alors que le dilué est +0,12
+    assert corrige(dict(ex(-28e6, -0.05, dilue=0.12), actions=560.86e6, actions_estime=1)) is None
+
+
+def test_balise_echelle_jugee_et_annee_douteuse():
+    from raccord import corriger_actions
+    # APR.OL : 37 971 balisé pour 37 971 000, déjà jugé à la main (× 1 000) : pas deux fois
+    x = dict(ex(129e6, 3.4), actions=37971.0)
+    corriger_actions(x, True)
+    assert x['actions'] == 37971.0
+    # INQ.ST 2024 : 571,6 millions dilué, 331,9 de base, ni l'un ni l'autre ne redonne -0,15 : l'année reste vide, comparatif compris
+    g = dict(ex(-55.781e6, -0.15, moy_dilue=571599431.0, moy_base=331859067.0), actions=571599431.0)
+    corriger_actions(g)
+    assert 'actions' not in g and g['_bpa']['actions_douteuses']
+    lus = [('2024-12-31', {'N': g, 'N-1': {}}), ('2025-12-31', {'N': {}, 'N-1': dict(ex(-55.781e6, -0.15), actions=331859067.0)})]
+    assert completer(lignes((2024, None, -55.781)), lus) == [None]

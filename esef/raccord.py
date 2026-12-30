@@ -99,12 +99,45 @@ def actions_prouvees(g):
     return (n, par_action, True) if 1e5 <= n <= 1e11 else None
 
 
-def corriger_actions(g):
+def corriger_balise(g, b, echelle_jugee=False):
+    """Un nombre moyen balisé que le rapport lui-même dément : dilué et de base sans rapport (Moberg 2023 : celui qui redonne le bénéfice par action),
+    échelle impossible (Novatek : 3 001,5 pour 3 001,5 millions), ou moins de 100 000 actions qui ne redonnent pas le bénéfice par action."""
+    cle = next((k for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
+    par_action, net = b.get(cle), g.get('net_parent', g.get('net'))
+    calcule = net / par_action if par_action and net and net / par_action > 0 else None
+    sur = calcule and precis(par_action, b.get('decimales', {}).get(cle))
+    dilue, base = b.get('moy_dilue'), b.get('moy_base')
+    if dilue and base and not 1 / 1.5 <= dilue / base <= 1.5:
+        bons = [x for x in (g['actions'], g['actions'] * base / dilue) if sur and abs(x / calcule - 1) <= 0.02]
+        if bons:
+            g['actions'] = bons[0]
+        else:
+            del g['actions']
+            g['_bpa'] = dict(b, actions_douteuses=True)  # le comparatif ne la remplit pas non plus (InQuik 2024)
+        return
+    if echelle_jugee or 1e5 <= g['actions'] <= 5e10:  # une échelle jugée à la main s'applique ensuite : pas deux fois (APR.OL)
+        return
+    for k in (1e3, 1e6, 1e-3, 1e-6):
+        if sur and 0.95 <= calcule / (g['actions'] * k) <= 1.05:
+            g['actions'] *= k
+            return
+    if g['actions'] < 1e5 and calcule and not 0.67 <= g['actions'] / calcule <= 1.5:
+        del g['actions']
+
+
+def corriger_actions(g, echelle_jugee=False):
     """Le nombre d'actions d'un exercice, déduit du bénéfice par action, quand le rapport montre d'autres porteurs de capitaux propres : recalculé
     sur la part des actionnaires ordinaires si elle est balisée ; sinon retiré, mais seulement si ces instruments sont nommés : une ligne fourre-tout
     de la norme suffit à ne rien ajouter (actions_prouvees), pas à défaire un chiffre déjà en ligne. Modifie g sur place."""
     b = g.get('_bpa')
-    if not b or not g.get('actions') or not g.get('actions_estime'):
+    if not b or not g.get('actions'):
+        return
+    dilue, base = b.get('dilue'), b.get('base')
+    if not g.get('actions_estime'):
+        corriger_balise(g, b, echelle_jugee)
+        return
+    if dilue and base and dilue * base < 0:  # Cellnex 2024 : -0,05 de base et +0,12 dilué, l'un des deux est faux
+        del g['actions'], g['actions_estime']
         return
     cle = next((k for k in ('dilue', 'les_deux', 'base') if b.get(k)), None)
     part = b.get('ordinaire_dilue' if cle == 'dilue' else 'ordinaire', b.get('ordinaire'))
@@ -356,7 +389,7 @@ def raccorder(lus, jugees=()):
                     x.pop('actions_estime', None)
     for fin, g in lus:
         for x in g.values():
-            corriger_actions(x)
+            corriger_actions(x, any(quoi == 'actions' for _, quoi, _ in jugees))
     for j, quoi, f in jugees:
         for fin, g in lus:
             if quoi == 'actions' and j in (fin, '*'):

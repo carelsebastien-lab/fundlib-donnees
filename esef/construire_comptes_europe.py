@@ -559,6 +559,10 @@ def grandeurs(faits, fin, completer=False):
     return res
 
 
+def lu_moyen(periodes, fin_excl):
+    return next((v for p, v in periodes.items() if de_l_exercice(p, fin_excl)), None)
+
+
 def par_action_de(faits, fin_excl):
     """Ce qu'il faut pour prouver un nombre d'actions sur l'exercice : les bénéfices par action écrits dans la monnaie des comptes, et si des
     minoritaires existent (le rapport entier doit avoir été lu : « _minoritaires »)."""
@@ -599,6 +603,9 @@ def par_action_de(faits, fin_excl):
         if leur and res.get('total'):
             res['part_du_total'] = 1 - leur / res['total']
     res['devise'] = faits.get('_devise')
+    for k, concept in (('moy_dilue', 'ifrs-full:AdjustedWeightedAverageShares'), ('moy_base', 'ifrs-full:WeightedAverageShares')):
+        if (v := lu_moyen(faits.get(concept, {}), fin_excl)) is not None:
+            res[k] = v
     res['hybrides'] = bool(faits.get('_hybrides'))
     res['hybrides_nommes'] = faits.get('_hybrides') == 'nommes'
     # la part des actionnaires ordinaires, en proportion du bénéfice lu comme « net » (l'échelle du rapport peut être corrigée ensuite)
@@ -881,6 +888,7 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
     if any(quoi == 'actions' for _, quoi, _ in jugees):  # une échelle jugée à la main : rien de plus n'est déduit
         return lignes
     juges = {int(j[:4]) for j, quoi, _ in jugees if quoi == 'valeur:actions'}
+    juges |= {annee(fin) for fin, g in lus if g['N'].get('_bpa', {}).get('actions_douteuses')}
     dits = {(annee(fin) - rang, rang): g[k]['_bpa'] for fin, g in lus for rang, k in enumerate(('N', 'N-1')) if '_bpa' in g[k]}
     redits = {an for an, rang in dits if rang == 0 and (an, 1) in dits and redit_autrement(dits[an, 0], dits[an, 1])}
     sources = {}  # (année, rang) -> (grandeurs, nombre, bénéfice par action, déduit) ; rang 0 : le rapport de l'exercice, 1 : le comparatif
