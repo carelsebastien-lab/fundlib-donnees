@@ -244,3 +244,17 @@ def test_activite_abandonnee_il_faut_un_temoin():
     assert completer(lignes((2020, None, 24.846)), lus) == [None]
     assert completer(lignes((2020, None, 24.846), (2021, 145.0, 10)), lus) == [None, 145.0]
     assert completer(lignes((2020, None, 24.846), (2021, 220.0, 10)), lus) == [223.838, 220.0]
+
+
+def test_minoritaires_qui_pesent_il_faut_un_temoin():
+    # SQRL.MC 2022 : 3,539 à la société mère, 4,648 au total, 0,053 par action (calculé sur le total)
+    lus = [('2022-12-31', {'N': ex(3.539e6, 0.053, deux_numerateurs=True), 'N-1': ex(9e6, 0.13, deux_numerateurs=True)})]
+    assert completer(lignes((2022, None, 3.539)), lus) == [None]
+    assert completer(lignes((2022, None, 3.539), (2023, 89.0, 13)), lus) == [None, 89.0]
+    lus[0][1]['N']['actions'] = 66.8e6  # balisé : pas d'ambiguïté
+    assert completer(lignes((2022, None, 3.539), (2023, 69.0, 13)), lus) == [66.8, 69.0]
+    from datetime import date
+    p = '2024-01-01T00:00:00/2025-01-01T00:00:00'
+    faits = eu.faits_du_resume([['ifrs-full:ProfitLossAttributableToOwnersOfParent', p, 'iso4217:EUR', '3539'],
+                                ['ifrs-full:ProfitLossAttributableToNoncontrollingInterests', p, 'iso4217:EUR', '1109']])
+    assert eu.par_action_de(faits, date(2025, 1, 1))['deux_numerateurs']

@@ -592,6 +592,10 @@ def par_action_de(faits, fin_excl):
             total and part and abs(total - part) > 0.005 * abs(part))
         # des minoritaires dont le bénéfice est écrit : la part du groupe est le total moins le leur (en proportion : l'échelle peut avoir été corrigée)
         leur = au_jour(faits['_minoritaires'].get('ifrs-full:ProfitLossAttributableToNoncontrollingInterests', {}))
+        base = au_jour(faits.get('ifrs-full:ProfitLossAttributableToOwnersOfParent', {}))
+        base = res.get('total') if base is None else base
+        # total et part du groupe à plus de 2 % l'un de l'autre : le bénéfice par action peut porter sur l'un ou sur l'autre
+        res['deux_numerateurs'] = bool(leur and (not base or abs(leur / base) > 0.02))
         if leur and res.get('total'):
             res['part_du_total'] = 1 - leur / res['total']
     res['devise'] = faits.get('_devise')
@@ -917,9 +921,9 @@ def completer_actions(colonnes, lignes, lus, jugees=()):
                 if not proche(m, reperes[min(reperes, key=lambda b: (abs(b - a), b))]):
                     continue
             # ambigu sans second témoin : un bénéfice par action « total » alors qu'une activité est abandonnée (il peut n'être que celui des
-            # poursuivies)
+            # poursuivies), ou des minoritaires qui pèsent (on l'a peut-être calculé sur le total)
             b = x['_bpa']
-            ambigu = b.get('abandon_non_nul')
+            ambigu = b.get('abandon_non_nul') or b.get('deux_numerateurs')
             if deduit and ambigu and not temoin(int(l[0][:4]), m):
                 continue
             if not anciens and (par_action is None or deduit and (centimes or not 5e6 <= n <= 5e10)):
