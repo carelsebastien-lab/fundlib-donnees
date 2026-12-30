@@ -13,7 +13,7 @@ somme de deux lignes publiées qui font ensemble la grandeur.
   courant n'est gardé que s'il vérifie la même égalité (total de l'actif - capitaux propres totaux - non courant, aux arrondis près ; sans total des capitaux
   propres, la part du groupe, qui ne ferme le bilan que s'il n'y a pas de minoritaires) ; sinon on essaie « hors vente + destiné à la vente », sinon il
   reste vide, avec ce qui en dépend. Dans l'autre sens, un passif courant complété à côté d'un actif courant balisé qui n'est pas « total - non courant » prend
-  ce dernier pour les ratios s'il est plus grand ; sinon les ratios restent vides. La case de l'actif courant déjà lue n'est pas changée."""
+  ce dernier s'il est plus grand (ratios et colonne de l'actif courant) ; sinon les ratios restent vides."""
 import csv, os, re
 
 I = 'ifrs-full:'

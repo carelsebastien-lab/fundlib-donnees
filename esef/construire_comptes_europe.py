@@ -717,9 +717,18 @@ def trop_proches(fins):
 
 
 def fusionner(colonnes, avant, apres):
-    """Les lignes des règles d'avant, leurs cases vides remplies par les règles avec compléments (même fin d'exercice) : aucun chiffre déjà lu n'est changé."""
+    """Les lignes des règles d'avant, leurs cases vides remplies par les règles avec compléments (même fin d'exercice) : aucun chiffre déjà lu n'est changé,
+    sauf l'actif courant quand la liquidité vient des compléments : la colonne est alors le montant que ce ratio compte (Tele2 2025 : 7 512, pas 6 395)."""
     par_fin = {l[0]: l for l in apres}
-    lignes = [[x if x is not None or l[0] not in par_fin else par_fin[l[0]][i] for i, x in enumerate(l)] for l in avant]
+    lignes = []
+    for l in avant:
+        c = par_fin.get(l[0])
+        ligne = [x if x is not None or c is None else c[i] for i, x in enumerate(l)]
+        if c is not None and 'liquidite' in colonnes and 'actif_ct_m' in colonnes:
+            liquidite, actif = colonnes.index('liquidite'), colonnes.index('actif_ct_m')
+            if l[liquidite] is None and c[liquidite] is not None and c[actif] is not None:
+                ligne[actif] = c[actif]
+        lignes.append(ligne)
     return sorted(lignes + [l for f, l in par_fin.items() if f not in {x[0] for x in avant}], key=lambda l: l[0])
 
 

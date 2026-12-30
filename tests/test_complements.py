@@ -218,3 +218,10 @@ def test_passif_courant_complete_sans_actif_de_la_meme_famille():
     g = {'actif_total': 1000e6, 'capitaux_totaux': 400e6, 'actif_ct': 300e6}
     K.completer(g, {hp: 200e6, vp: 50e6, np_: 350e6, va: 40e6})  # pas de total non courant de l'actif : rien ne dit ce que compte l'actif courant
     assert 'passif_ct' not in g and g['actif_ct'] == 300e6
+
+
+def test_la_colonne_de_l_actif_courant_est_celle_que_compte_la_liquidite():
+    colonnes = ['fin_exercice', 'liquidite', 'actif_ct_m']
+    avant = [['2024-12-31', 1.2, 100.0], ['2025-12-31', None, 6395.0]]
+    apres = [['2024-12-31', 1.3, 110.0], ['2025-12-31', 0.5695, 7512.0]]
+    assert eu.fusionner(colonnes, avant, apres) == [['2024-12-31', 1.2, 100.0], ['2025-12-31', 0.5695, 7512.0]]
