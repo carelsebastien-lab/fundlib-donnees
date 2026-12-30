@@ -128,7 +128,7 @@ def test_l_arrondi_au_nombre_de_decimales_publie():
 
 def test_les_divisions_publiees():
     spec = [ligne('division', '2024-06', 2), ligne('division', '2020-10-01', 0.1), ligne('origine')]
-    assert a.divisions_publiees(spec) == [{'date': '2020-10-01', 'facteur': 0.1, 'preuve': 'phrase'}, {'date': '2024-06', 'facteur': 2, 'preuve': 'phrase'}]
+    assert a.divisions_publiees(spec) == [{'date': '2020-10-01', 'actions_multipliees_par': 0.1, 'preuve': 'phrase'}, {'date': '2024-06', 'actions_multipliees_par': 2, 'preuve': 'phrase'}]
 
 
 def test_exercice_clos_le_31_mars():
@@ -151,7 +151,7 @@ def test_seules_les_colonnes_d_actions_changent_et_un_fichier_qui_les_perd_n_est
     deux.main()
     ecrit = (tmp_path / 'comptes-deux-places.json').read_text(encoding='utf-8')
     assert json.loads(ecrit)['societes']['SAP.DE']['exercices'] == [['2024-12-31', 500.0, 100.0]]
-    assert json.loads(ecrit)['societes']['SAP.DE']['divisions'] == [{'date': '2024-06-01', 'facteur': 2, 'preuve': 'phrase'}]
+    assert json.loads(ecrit)['societes']['SAP.DE']['divisions'] == [{'date': '2024-06-01', 'actions_multipliees_par': 2, 'preuve': 'phrase'}]
     assert json.loads((tmp_path / 'comptes-us.json').read_text(encoding='utf-8')) == us  # sous le symbole de New York, toujours vide
     monkeypatch.setattr(deux, 'archive_des_faits', lambda: lambda cik: {})
     with pytest.raises(SystemExit):
@@ -166,7 +166,7 @@ def test_les_lignes_livrees():
     assert set(spec) <= symboles
     for s, lignes in spec.items():
         for d in a.divisions_publiees(lignes):
-            assert re.fullmatch(r'20\d\d-\d\d(-\d\d)?', d['date']) and d['facteur'] > 0 and d['facteur'] != 1 and len(d['preuve']) <= 250, (s, d)
+            assert re.fullmatch(r'20\d\d-\d\d(-\d\d)?', d['date']) and d['actions_multipliees_par'] > 0 and d['actions_multipliees_par'] != 1 and len(d['preuve']) <= 250, (s, d)
     for s, lignes in spec.items():
         for l in lignes:
             if l['regle'] == 'releve':

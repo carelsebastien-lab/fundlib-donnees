@@ -215,11 +215,12 @@ def lire_specifications(chemin):
 
 
 def divisions_publiees(spec):
-    """[{date, facteur, preuve}] des divisions lues dans un rapport, de la plus ancienne à la plus récente."""
+    """[{date, actions_multipliees_par, preuve}] des divisions lues dans un rapport, de la plus ancienne à la plus récente. 5 : une action en devient
+    cinq ; 0,1 : dix en deviennent une. Le nom évite la confusion avec le `facteur` d'une division dans l'appli, qui est l'inverse."""
     res = []
     for l in sorted((l for l in spec if l['regle'] == 'division'), key=lambda l: l['exercice']):
         f = float(l['valeur'])
-        res.append({'date': l['exercice'], 'facteur': int(f) if f == int(f) else f, 'preuve': l['phrase']})
+        res.append({'date': l['exercice'], 'actions_multipliees_par': int(f) if f == int(f) else f, 'preuve': l['phrase']})
     return res
 
 

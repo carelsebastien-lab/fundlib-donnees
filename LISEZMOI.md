@@ -73,7 +73,8 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Échelle : la même que `comptes-us.json`. Chaque exercice porte le nombre du dernier rapport déposé qui le donne, tel qu'écrit : après une
     division, les derniers exercices redonnés sont à la nouvelle échelle, les plus anciens à l'ancienne, et l'appli les accorde. Si ce dernier
     rapport ne prouve pas l'exercice, un rapport plus ancien ne sert que s'il est prouvé à la même échelle.
-  - `divisions` (dans la société, quand il y en a) : `[{"date", "facteur", "preuve"}]`, les divisions (facteur > 1) et regroupements (< 1) lus
+  - `divisions` (dans la société, quand il y en a) : `[{"date", "actions_multipliees_par", "preuve"}]` (5 : division 5 pour 1 ; 0,1 : regroupement 1 pour 10 ; l'inverse du `facteur`
+    d'une division dans l'appli), les divisions et regroupements lus
     dans un rapport déposé, à leur jour d'effet (`AAAA-MM` si le jour n'est pas lu) ; `preuve` : la phrase du rapport. Absent ne veut pas dire
     qu'il n'y en a jamais eu. L'élément gratuit d'une augmentation de capital (Mesoblast, 2023) n'est pas une division : il n'y est pas.
   - `edgar/deux-places-actions.tsv`, relu à la main, chaque ligne avec la phrase du rapport et son adresse : `origine`, `releve` (un exercice que
@@ -83,6 +84,11 @@ Chiffres publics de sociétés cotées, préparés pour l'application Fundlib.
   - Rien n'est écrit si les sociétés avec actions baissent de plus de 2 %, ou les exercices avec actions de plus de 5 %.
   - `net_m` divisé par `actions_m` s'écarte du bénéfice par action publié quand la société paie des dividendes de préférence, ou quand un exercice a
     été retraité depuis (`net_m` est celui du premier rapport).
+- À faire, « le dernier rapport l'emporte » pour les sociétés étrangères (essayé le 30/12/2026, commit `bb91d52`, non pris) :
+  - quatre familles de colonnes se dégradent : chiffre d'affaires des assureurs passés à IFRS 17 (MFC 2022 : seule la ligne « Other revenue ») ;
+    flux libre quand le flux d'exploitation et les investissements n'ont pas le même périmètre (TECK 2023) ; activités cédées, retraitées sur les
+    dernières années seulement (TECK, KGC) ; trésorerie dont la définition change (KB, SHG, WF, AEG).
+  - règle qu'il faudrait : ne reprendre une valeur redonnée que si c'est le même poste et le même périmètre.
 - Canadien National dépose ses comptes annuels audités dans un 6-K : `edgar/construire_comptes_etrangers.py` les y lit (`COMPTES_EN_6K`).
 - `raisons-us.json` : pour chaque société américaine, pourquoi chaque case vide du dernier exercice l'est (`edgar/raisons.py`).
 
