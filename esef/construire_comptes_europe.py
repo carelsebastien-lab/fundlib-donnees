@@ -846,10 +846,11 @@ def ecarter_actions_douteuses(colonnes, lignes, avant):
 
 def redit_autrement(avant, apres):
     """Deux rapports donnent, pour le même exercice, deux bénéfices par action qu'aucun arrondi n'explique (retraitement, regroupement d'actions)."""
-    for k in BPA:
-        a, b = avant.get(k), apres.get(k)
+    # « de base et dilué » (une seule balise) se compare à l'un ou à l'autre quand l'autre rapport les sépare (Allfunds 2021)
+    for ka, kb in [(k, k) for k in BPA] + [('les_deux', 'dilue'), ('les_deux', 'base'), ('dilue', 'les_deux'), ('base', 'les_deux')]:
+        a, b = avant.get(ka), apres.get(kb)
         if a is not None and b is not None:
-            d = min(x for x in (avant.get('decimales', {}).get(k), apres.get('decimales', {}).get(k), 10) if x is not None)
+            d = min(x for x in (avant.get('decimales', {}).get(ka), apres.get('decimales', {}).get(kb), 10) if x is not None)
             return abs(a - b) > 0.5 * 10 ** -d + 1e-9
     return False
 

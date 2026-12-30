@@ -230,3 +230,9 @@ def test_une_ligne_fourre_tout_ne_defait_pas_un_chiffre_en_ligne():
     corriger_actions(x)
     assert x['actions'] == 50e6
     assert actions_prouvees(ex(net_parent=100e6, base=2.0, hybrides=True)) is None
+
+
+def test_le_comparatif_compare_aussi_de_base_et_dilue():
+    # ALLFG.AS 2021 : 0,2223 « de base et dilué » au rapport 2021, 0,1712 dilué au rapport 2022
+    assert eu.redit_autrement({'les_deux': 0.2223, 'decimales': {'les_deux': 4}}, {'dilue': 0.1712, 'base': 0.1712, 'decimales': {'dilue': 4, 'base': 4}})
+    assert not eu.redit_autrement({'les_deux': 0.1712, 'decimales': {'les_deux': 4}}, {'base': 0.1712, 'decimales': {'base': 4}})
