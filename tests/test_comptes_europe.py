@@ -549,3 +549,21 @@ def test_rapport_manquant_et_comptes_publies():
     # le dernier exercice n'est pas lu, un trimestre d'après l'est : rien plutôt que 2024 présenté comme le dernier
     assert passe(ans[2:] + ['2026-03-31'], ['2025-12-31'], clotures=12) is None
     assert passe(ans, ['2025-12-31'], precedent=ans[:4]) == ans[:4]
+
+
+def test_un_passif_ecrit_au_signe_contraire_est_redresse():
+    # Berkeley, 30/04/2021 (millions) : 5 552,2 d'actif, 3 175,4 de capitaux propres, « -2 376,8 » de dettes
+    g = {'actif_total': 5552.2, 'capitaux_totaux': 3175.4, 'capitaux_propres': 3175.4, 'dettes_totales': -2376.8, 'passif_ct': -1682.0, 'reserves': 4000.0}
+    eu.redresser_signes(g)
+    assert (g['dettes_totales'], g['passif_ct'], g['capitaux_propres'], g['reserves']) == (2376.8, 1682.0, 3175.4, 4000.0)
+    # Pricer, 31/12/2021 : la part du groupe est écrite à l'envers elle aussi ; les réserves ne sont pas sûres
+    g = {'actif_total': 1730.68, 'capitaux_totaux': 796.869, 'capitaux_propres': -796.869, 'dettes_totales': -933.811, 'passif_ct': -887.659, 'reserves': -268.0}
+    eu.redresser_signes(g)
+    assert (g['capitaux_propres'], g['dettes_totales'], g['passif_ct']) == (796.869, 933.811, 887.659) and 'reserves' not in g
+
+
+def test_un_total_des_dettes_negatif_que_rien_ne_prouve_reste_vide():
+    g = {'actif_total': 1000.0, 'capitaux_totaux': 300.0, 'dettes_totales': -500.0, 'passif_ct': -200.0}
+    eu.redresser_signes(g)
+    assert 'dettes_totales' not in g and 'passif_ct' not in g
+    assert eu.total_des_dettes({'actif_total': 100.0, 'capitaux_totaux': 130.0}) is None
