@@ -120,7 +120,8 @@ def meme_benefice_par_action(avant, apres):
 
 
 def lire_jugees(chemin=JUGEES):
-    """{lei: [(exercice ou « * », « tout », « actions » ou « monnaie », facteur ; 0 : à écarter ; pour une monnaie, son code)]}"""
+    """{lei: [(exercice ou « * », « tout », « actions », « monnaie » ou « valeur:<grandeur> », facteur ; 0 : à écarter ; pour une monnaie, son code ;
+    pour une valeur, le montant exact lu dans le rapport, en unités)]}"""
     res = {}
     if os.path.exists(chemin):
         with open(chemin, encoding='utf-8') as f:
@@ -241,4 +242,17 @@ def raccorder(lus, jugees=()):
                     if not x.get('actions'):
                         x.pop('actions', None)
                         x.pop('actions_estime', None)
+    # une valeur lue à la main dans le rapport (« valeur:actions », « valeur:brut »…) passe après tout le reste, sur l'exercice visé, qu'il vienne de son
+    # rapport ou de la redite du rapport suivant ; 0 : la case reste vide, ce que le rapport balise à cet endroit n'est pas la grandeur
+    for j, quoi, f in jugees:
+        if not quoi.startswith('valeur:'):
+            continue
+        grandeur = quoi[len('valeur:'):]
+        for fin, g in lus:
+            for k, x in g.items():
+                if x and int(fin[:4]) - (k == 'N-1') == int(j[:4]):
+                    for cle in (grandeur, 'actions_estime') if grandeur == 'actions' else (grandeur,):
+                        x.pop(cle, None)
+                    if f:
+                        x[grandeur] = f
     return lus, dit

@@ -1,5 +1,5 @@
 # Des rapports à la mauvaise échelle que rien ne départage dans les rapports eux-mêmes, jugés un par un (28/12/2026) d'après l'ordre de grandeur de la société en bourse.
-# quoi : « tout » (le rapport entier) , « actions » (leur nombre) ou « monnaie » (son code à la place du facteur) ; facteur : 0 = à écarter (le rapport, ou le nombre) ; exercice « * » : toutes les années.
+# quoi : « tout » (le rapport entier) , « actions » (leur nombre), « monnaie » (son code à la place du facteur) ou « valeur:<grandeur> » (le montant exact lu dans le rapport, à la place du facteur ; 0 : case vide) ; facteur : 0 = à écarter (le rapport, ou le nombre) ; exercice « * » : toutes les années.
 lei	symbole	exercice	quoi	facteur	pourquoi
 213800OC94PF2D675H41	HSW.L	2024-12-31	tout	0.1	dix fois trop grand : 920 M€ de ventes, 93 M€ un an plus tôt
 213800OC94PF2D675H41	HSW.L	2025-12-31	tout	0.1	dix fois trop grand, comme en 2024
@@ -20,13 +20,28 @@ lei	symbole	exercice	quoi	facteur	pourquoi
 9884007ER46L6N7EI764	SMSN.L	*	monnaie	USD	rapport traduit en dollars (198 milliards de ventes en 2023), étiqueté en wons
 029200711C4S4CB2E982	SEPL.L	*	monnaie	USD	les montants du rapport sont ceux en dollars (1,1 milliard de ventes en 2024), étiquetés en nairas
 5493005DJBML6LY3RV36	AGS.BR	2022-12-31	tout	1000000	en millions : 1 011 euros de bénéfice pour 845 millions un an plus tôt
-959800NW6DLQT89M3240	EBRO.MC	2024-12-31	actions	1000	mille fois trop peu : 153 865 392 actions d’après le site de la société
-959800NW6DLQT89M3240	EBRO.MC	2025-12-31	actions	1000	mille fois trop peu : 153 865 392 actions d’après le site de la société
-8156004FC8565D73AE78	EGLA.MI	2022-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
-8156004FC8565D73AE78	EGLA.MI	2023-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
-8156004FC8565D73AE78	EGLA.MI	2025-12-31	actions	1000	mille fois trop peu : 167 693 345 actions d’après le rapport annuel 2025
-8156001EBD33FD474E60	IRE.MI	2023-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
-8156001EBD33FD474E60	IRE.MI	2024-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
-8156001EBD33FD474E60	IRE.MI	2025-12-31	actions	1000	mille fois trop peu : 1 300 931 377 actions d’après le site de la société
 8156001F4745B0CB0760	ZEST.MI	2024-12-31	tout	0.001	mille fois trop grand : 45 millions de capitaux propres au rapport annuel 2025 (page 30), pas 45 milliards
 8156001F4745B0CB0760	ZEST.MI	2025-12-31	tout	0.001	mille fois trop grand : 45 millions de capitaux propres au rapport annuel 2025 (page 30), pas 45 milliards
+959800NW6DLQT89M3240	EBRO.MC	2023-12-31	valeur:actions	153865000	note 17.1, moyenne pondérée, 153 865 milliers (colonne 2023) : https://www.ebrofoods.es/wp-content/uploads/2025/02/Informacion-Financiera-31-Diciembre-2024.pdf
+959800NW6DLQT89M3240	EBRO.MC	2024-12-31	valeur:actions	153865000	note 17.1, moyenne pondérée, 153 865 milliers : https://www.ebrofoods.es/wp-content/uploads/2025/02/Informacion-Financiera-31-Diciembre-2024.pdf
+959800NW6DLQT89M3240	EBRO.MC	2025-12-31	valeur:actions	153865000	note 17.1, moyenne pondérée, 153 865 milliers : https://www.ebrofoods.es/wp-content/uploads/2026/02/Grupo-Ebro-Foods-Informe-Semestral-31-Dic-2025-Cuentas-semestrales.pdf
+8156004FC8565D73AE78	EGLA.MI	2022-12-31	valeur:actions	122238800	note 34 du rapport 2023, colonne 2022 (après division des actions), moyenne pondérée : https://eurogroup-static.discoveryreplymedia.com/assets/85/9/df9fc06d-0700-415f-ae8f-f5502c1cfb4b/f2b2c4b3-5418-452e-a3e6-27589e5a2612.pdf
+8156004FC8565D73AE78	EGLA.MI	2023-12-31	valeur:actions	162456384	note 34 du rapport 2023, moyenne pondérée : https://eurogroup-static.discoveryreplymedia.com/assets/85/9/df9fc06d-0700-415f-ae8f-f5502c1cfb4b/f2b2c4b3-5418-452e-a3e6-27589e5a2612.pdf
+8156004FC8565D73AE78	EGLA.MI	2024-12-31	valeur:actions	163057224	rapport 2025, résultat par action, colonne 2024, moyenne pondérée : https://eurogroup-static.discoveryreplymedia.com/assets/8/12/3b0c1e37-c17e-4165-83f4-8a2720a88ef4/bb1d1d02-c12f-49df-9133-1f24c97cffe1.pdf
+8156004FC8565D73AE78	EGLA.MI	2025-12-31	valeur:actions	162662545	rapport 2025, résultat par action, moyenne pondérée : https://eurogroup-static.discoveryreplymedia.com/assets/8/12/3b0c1e37-c17e-4165-83f4-8a2720a88ef4/bb1d1d02-c12f-49df-9133-1f24c97cffe1.pdf
+8156001EBD33FD474E60	IRE.MI	2023-12-31	valeur:actions	1283076000	note 48, moyenne pondérée, 1 283 076 milliers : https://www.gruppoiren.it/content/dam/iren/documents/en/investors/result-center/2023/fy/ENG_Relazione%20e%20Bilanci2023.pdf
+8156001EBD33FD474E60	IRE.MI	2024-12-31	valeur:actions	1283076000	note 48, moyenne pondérée, 1 283 076 milliers : https://www.gruppoiren.it/content/dam/iren/documents/en/investors/integrated-annual-report-2024/Integrated%20annual%20report%202024.pdf
+8156001EBD33FD474E60	IRE.MI	2025-12-31	valeur:actions	1283076000	note 48, moyenne pondérée, 1 283 076 milliers : https://www.gruppoiren.it/content/dam/iren/documents/en/investors/result-center/2025/fy/Iren_Relazione%20Annuale%20ENG.pdf
+8156001F4745B0CB0760	ZEST.MI	2023-12-31	valeur:actions	0	11 003 677 au rapport 2024 (note 43) : les actions de l’absorbante avant la fusion, pas comparables aux 134 597 143 de 2024 : https://zestgroup.vc/storage/files/e6c2cc4a-3228-4b98-b7b1-7c6d616fd2d1/Relazione-Finanziaria-annuale-2024.pdf
+8156001F4745B0CB0760	ZEST.MI	2024-12-31	valeur:actions	134597143	note 43, moyenne pondérée : https://zestgroup.vc/storage/files/e6c2cc4a-3228-4b98-b7b1-7c6d616fd2d1/Relazione-Finanziaria-annuale-2024.pdf
+8156001F4745B0CB0760	ZEST.MI	2025-12-31	valeur:actions	160511683	note 43, moyenne pondérée : https://zestgroup.vc/storage/files/31c170a1-82e9-478b-ac36-24e52de7dcb1/Relazione-Finanziaria-annuale-2025.pdf
+8156001F4745B0CB0760	ZEST.MI	2023-12-31	valeur:brut	0	le montant balisé en marge brute est la marge opérationnelle brute (après frais de personnel et services), compte de résultat : https://zestgroup.vc/storage/files/e6c2cc4a-3228-4b98-b7b1-7c6d616fd2d1/Relazione-Finanziaria-annuale-2024.pdf
+8156001F4745B0CB0760	ZEST.MI	2024-12-31	valeur:brut	0	le montant balisé en marge brute est la marge opérationnelle brute (9,7 M€ pour 8,3 M€ de ventes) : https://zestgroup.vc/storage/files/e6c2cc4a-3228-4b98-b7b1-7c6d616fd2d1/Relazione-Finanziaria-annuale-2024.pdf
+8156001F4745B0CB0760	ZEST.MI	2025-12-31	valeur:brut	0	le montant balisé en marge brute est la marge opérationnelle brute (519 179 €), compte de résultat : https://zestgroup.vc/storage/files/31c170a1-82e9-478b-ac36-24e52de7dcb1/Relazione-Finanziaria-annuale-2025.pdf
+8156001F4745B0CB0760	ZEST.MI	2023-12-31	valeur:amortissements	1958673	324 320 + 1 634 353, compte de résultat (le montant lu était les provisions) : https://zestgroup.vc/storage/files/e6c2cc4a-3228-4b98-b7b1-7c6d616fd2d1/Relazione-Finanziaria-annuale-2024.pdf
+8156001F4745B0CB0760	ZEST.MI	2025-12-31	valeur:amortissements	560437	335 679 + 224 758, compte de résultat (le montant lu était les provisions) : https://zestgroup.vc/storage/files/31c170a1-82e9-478b-ac36-24e52de7dcb1/Relazione-Finanziaria-annuale-2025.pdf
+9695004ANBJMIMZEYY03	PARP.PA	2021-10-31	valeur:dettes_totales	0	le « total des dettes » balisé est le total du passif, capitaux compris : repris des autres lignes
+9695004ANBJMIMZEYY03	PARP.PA	2022-10-31	valeur:dettes_totales	0	le « total des dettes » balisé est le total du passif, capitaux compris : repris des autres lignes
+9695004ANBJMIMZEYY03	PARP.PA	2023-10-31	valeur:dettes_totales	437472000	document 2025, total du passif 804 337 − capitaux propres 366 865 milliers : https://partouchecms.ptech.fr/groupepartouche/documents/3540d37a-fba0-4614-84e8-d20430eb1761.pdf (p. 169-170)
+9695004ANBJMIMZEYY03	PARP.PA	2024-10-31	valeur:dettes_totales	480110000	document 2025 : https://partouchecms.ptech.fr/groupepartouche/documents/3540d37a-fba0-4614-84e8-d20430eb1761.pdf (p. 169-170)
+9695004ANBJMIMZEYY03	PARP.PA	2025-10-31	valeur:dettes_totales	618118000	passifs non courants 364 841 + courants 253 277 milliers : https://partouchecms.ptech.fr/groupepartouche/documents/3540d37a-fba0-4614-84e8-d20430eb1761.pdf (p. 169-170)

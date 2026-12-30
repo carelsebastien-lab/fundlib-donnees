@@ -96,7 +96,7 @@ def test_echelles_jugees():
     r, _ = R.raccorder(R.remettre_a_l_echelle(lus, (), jugees)[0], jugees)
     assert [round(x[1]['N']['ca'] / 1e6) for x in r] == [920, 94] and r[1][1]['N']['actions'] == 124e6 and 'actions' not in r[0][1]['N']
     juges = R.lire_jugees()
-    assert juges and all(len(k) == 20 and (q in ('tout', 'actions') and f >= 0 or q == 'monnaie' and len(f) == 3) for k, l in juges.items() for _, q, f in l)
+    assert juges and all(len(k) == 20 and (q in ('tout', 'actions') and f >= 0 or q.startswith('valeur:') and f >= 0 or q == 'monnaie' and len(f) == 3) for k, l in juges.items() for _, q, f in l)
     # un rapport écarté en entier
     assert [fin for fin, _ in R.remettre_a_l_echelle(lus, (), [('2024-12-31', 'tout', 0.0)])[0]] == ['2025-12-31']
 
@@ -139,14 +139,47 @@ def test_action_isolee_tiree_d_un_tout_petit_benefice():
 
 
 def test_echelles_jugees_du_30_decembre():
-    """Ebro, Eurogroup, Iren : nombre d'actions mille fois trop petit. Zest : tous les montants mille fois trop grands."""
+    """Ebro, Eurogroup, Iren : nombres d'actions lus dans les rapports, à l'unité près. Zest : tous les montants mille fois trop grands."""
     juges = R.lire_jugees()
-    for lei, ans, n in (('959800NW6DLQT89M3240', (2024, 2025), 153865), ('8156004FC8565D73AE78', (2022, 2023, 2025), 167693),
-                        ('8156001EBD33FD474E60', (2023, 2024, 2025), 1300931)):
-        lus = [(f'{a}-12-31', {'N': {'actions': n}, 'N-1': {}}) for a in ans]
+    for lei, attendus in (('959800NW6DLQT89M3240', {2023: 153865000, 2024: 153865000, 2025: 153865000}),
+                          ('8156004FC8565D73AE78', {2022: 122238800, 2023: 162456384, 2024: 163057224, 2025: 162662545}),
+                          ('8156001EBD33FD474E60', {2023: 1283076000, 2024: 1283076000, 2025: 1283076000})):
+        lus = [(f'{a}-12-31', {'N': {'actions': 1.0}, 'N-1': {}}) for a in attendus]
         lus, _ = R.raccorder(lus, juges[lei])
-        assert [g['N']['actions'] for _, g in lus] == [n * 1000] * len(ans)
+        assert [g['N']['actions'] for _, g in lus] == list(attendus.values())
     lus = [('2024-12-31', {'N': {'capitaux_propres': 49825687e3, 'ca': 8343513e3}, 'N-1': {}}),
            ('2025-12-31', {'N': {'capitaux_propres': 45403917e3, 'ca': 11230307e3}, 'N-1': {}})]
     lus, _ = R.remettre_a_l_echelle(lus, (), juges['8156001F4745B0CB0760'])
     assert [round(g['N']['capitaux_propres']) for _, g in lus] == [49825687, 45403917]
+
+
+def test_valeur_lue_a_la_main():
+    """« valeur:<grandeur> » : le montant exact passe après tout le reste, sur son exercice, qu'il vienne de son rapport ou de la redite du suivant ; 0 : vide."""
+    lus = [('2024-12-31', {'N': {'ca': 100.0, 'actions': 154.0, 'actions_estime': 1, 'brut': 120.0}, 'N-1': {'actions': 0.154}}),
+           ('2025-12-31', {'N': {'ca': 110.0, 'actions': 0.154}, 'N-1': {'actions': 154.0, 'brut': 120.0}})]
+    jugees = [('2024-12-31', 'valeur:actions', 153865000.0), ('2023-12-31', 'valeur:actions', 0.0), ('2024-12-31', 'valeur:brut', 0.0)]
+    res, _ = R.raccorder(lus, jugees)
+    assert res[0][1]['N']['actions'] == 153865000.0 and res[1][1]['N-1']['actions'] == 153865000.0
+    assert 'actions_estime' not in res[0][1]['N'] and 'brut' not in res[0][1]['N'] and 'brut' not in res[1][1]['N-1']
+    assert 'actions' not in res[0][1]['N-1']  # 2023 : vide
+
+
+def test_la_reconstruction_garde_la_valeur_lue_a_la_main():
+    """Le robot relit des rapports faux (actions mille fois trop petites) : ce qu'il publie reste la valeur de echelles-jugees.tsv (Iren)."""
+    import construire_comptes_europe as eu
+    colonnes = ['fin_exercice'] + [c for c, _, _ in eu.CODES] + [eu.COUVERTURE[0]] + [c for c, _, _ in eu.HISTORIQUE] + eu.MONTANTS + eu.METHODES + eu.RESULTATS
+
+    def rapport(annee):
+        faits = {'ifrs-full:Revenue': {}, 'ifrs-full:ProfitLossAttributableToOwnersOfParent': {}, 'ifrs-full:BasicEarningsLossPerShare': {}}
+        for a in (annee, annee - 1):
+            periode = f'{a}-01-01T00:00:00/{a + 1}-01-01T00:00:00'
+            faits['ifrs-full:Revenue'][periode] = 6e9
+            faits['ifrs-full:ProfitLossAttributableToOwnersOfParent'][periode] = 260e6
+            faits['ifrs-full:BasicEarningsLossPerShare'][periode] = 200.0  # en millièmes d'euro : 1,3 million d'actions au lieu de 1 283 millions
+        return faits
+    rapports = {f'{a}-12-31': rapport(a) for a in (2023, 2024, 2025)}
+    sortie, _ = eu.assembler([('IRE.MI', '8156001EBD33FD474E60', 'Iren', False)], lambda _: [(f, f) for f in sorted(rapports)], rapports.get, {}, colonnes)
+    lignes = {l[0]: dict(zip(colonnes, l)) for l in sortie['IRE.MI']['exercices']}
+    for an in (2023, 2024, 2025):
+        assert lignes[f'{an}-12-31']['actions_m'] == 1283.076
+    assert lignes['2025-12-31']['dilution'] == 0
