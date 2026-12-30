@@ -258,3 +258,35 @@ def test_minoritaires_qui_pesent_il_faut_un_temoin():
     faits = eu.faits_du_resume([['ifrs-full:ProfitLossAttributableToOwnersOfParent', p, 'iso4217:EUR', '3539'],
                                 ['ifrs-full:ProfitLossAttributableToNoncontrollingInterests', p, 'iso4217:EUR', '1109']])
     assert eu.par_action_de(faits, date(2025, 1, 1))['deux_numerateurs']
+
+
+def test_centimes_prouves_par_le_rapport_voisin():
+    from raccord import corriger_centimes, raccorder
+    def rep(net, bpa, net0, bpa0):
+        g = lambda n, b: dict(ex(n, b, devise='GBP'), bpa=b, actions=n / b, actions_estime=1)
+        return {'N': g(net, bpa), 'N-1': g(net0, bpa0)}
+    # XP Power : 2022 en livres, le rapport 2023 redit 2022 en pence, et 2024 le suit
+    lus = [('2022-12-31', rep(-20e6, -1.02, 22.6e6, 1.158)), ('2023-12-31', rep(-9.2e6, -45.4, -20e6, -102.0)), ('2024-12-31', rep(-9.6e6, -40.5, -9.2e6, -45.4))]
+    r, dit = raccorder(lus)
+    assert [round(g['N']['actions'] / 1e6, 1) for _, g in r] == [19.6, 20.3, 23.7] and len(dit) == 2
+    assert round(lus[1][1]['N']['bpa'], 1) == -45.4  # l'original n'est pas touché
+    # un regroupement de cent actions en une, nombres balisés à l'appui : rien
+    a, b = rep(1e6, 0.07, 1e6, 0.07), rep(1e6, 7.0, 1e6, 7.0)
+    a['N'] = dict(ex(1e6, 0.07), actions=14e6)
+    b['N-1'] = dict(ex(1e6, 7.0), actions=0.14e6)
+    assert corriger_centimes([('2023-12-31', a), ('2024-12-31', b)]) == []
+
+
+def test_un_benefice_par_action_cent_fois_trop_petit_ne_defait_pas_les_autres():
+    from raccord import corriger_centimes
+    def rep(net, bpa, net0, bpa0):
+        g = lambda n, b: dict(ex(n, b), bpa=b)
+        return {'N': g(net, bpa), 'N-1': g(net0, bpa0)}
+    # RAND.AS : le rapport 2021 écrit 0,0413 pour 4,13 ; le rapport 2022 redit 4,13
+    lus = [('2021-12-31', rep(768e6, 0.0413, 304e6, 0.0162)), ('2022-12-31', rep(929e6, 5.04, 768e6, 4.13))]
+    assert corriger_centimes(lus) == [] and lus[1][1]['N']['bpa'] == 5.04
+    # XXL.OL : -1,63 couronne redit -163 après un regroupement de cent actions en une
+    def nok(net, bpa, net0, bpa0):
+        g = lambda n, b: dict(ex(n, b, devise='NOK'), bpa=b)
+        return {'N': g(net, bpa), 'N-1': g(net0, bpa0)}
+    assert corriger_centimes([('2022-12-31', nok(-522e6, -1.63, 188e6, 1.74)), ('2023-12-31', nok(-1731e6, -193.0, -522e6, -163.0))]) == []

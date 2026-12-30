@@ -239,6 +239,62 @@ def remettre_a_l_echelle(lus, bilans=(), jugees=()):
     return lus, dit
 
 
+CLES_BPA = ('base', 'dilue', 'les_deux', 'dilue_poursuivies', 'base_poursuivies')
+
+
+def corriger_centimes(lus):
+    """Des centimes écrits pour des unités (XP Power, Travis Perkins : -102 pence balisés -102 livres) : prouvés quand deux rapports voisins donnent, pour
+    le même exercice et le même bénéfice, deux bénéfices par action dans un rapport de cent. Le plus petit est le bon ; tous les bénéfices par action
+    du rapport fautif, et de ceux qui s'accordent avec lui, sont divisés par cent. Modifie les grandeurs sur place."""
+    lire = lambda g: next((v for v in [g.get('bpa'), *(g.get('_bpa', {}).get(k) for k in CLES_BPA)] if v), None)
+    unites, suites = [1.0] * len(lus), [[0]] if lus else []
+    for i in range(1, len(lus)):
+        if int(lus[i][0][:4]) - int(lus[i - 1][0][:4]) != 1:
+            suites.append([i])
+            continue
+        suites[-1].append(i)
+        unites[i] = unites[i - 1]
+        avant, apres = lus[i - 1][1]['N'], lus[i][1]['N-1']
+        ba, bb = avant.get('_bpa', {}), apres.get('_bpa', {})
+        cle = next((k for k in CLES_BPA if ba.get(k) and bb.get(k)), None)
+        a, b = (ba[cle], bb[cle]) if cle else (avant.get('bpa'), apres.get('bpa'))
+        x, y = avant.get('net_parent', avant.get('net')), apres.get('net_parent', apres.get('net'))
+        if not (a and b and x and y) or not 0.8 <= x / y <= 1.25:
+            continue
+        r = a / b
+        na, nb = avant.get('actions') if not avant.get('actions_estime') else None, apres.get('actions') if not apres.get('actions_estime') else None
+        if na and nb and not 0.5 <= na / nb <= 2:
+            continue  # les nombres balisés changent aussi : un regroupement, pas une unité
+        if 90 <= r <= 111 or 0.009 <= r <= 0.0111:
+            # en livres seulement (des pence) : ailleurs un rapport de cent peut être un regroupement de cent actions en une (XXL.OL). Et l'erreur va aussi
+            # dans l'autre sens (Randstad 2021 : 0,0413 pour 4,13) : le plus grand n'est pris pour des pence que s'il dépasse 5 et donne moins de
+            # 5 millions d'actions, là où le plus petit en donne davantage ; sinon rien n'est touché
+            grand, petit = sorted((abs(a), abs(b)), reverse=True)
+            if (ba or bb).get('devise') == 'GBP' and grand >= 5 and abs(x) / grand < 5e6 <= abs(x) / petit:
+                unites[i] *= 100 if r > 1 else 0.01
+    dit = []
+    for suite in suites:
+        juste = max(unites[i] for i in suite)
+        for i in suite:
+            f = unites[i] / juste
+            if f > 0.5:
+                continue
+            for g in lus[i][1].values():
+                if g.get('bpa'):
+                    g['bpa'] *= 0.01
+                for k in CLES_BPA:
+                    if g.get('_bpa', {}).get(k):
+                        g['_bpa'] = dict(g['_bpa'], **{k: g['_bpa'][k] * 0.01, 'decimales': dict(g['_bpa'].get('decimales', {}))})
+                        if g['_bpa']['decimales'].get(k) is not None:
+                            g['_bpa']['decimales'][k] += 2
+                if g.get('actions_estime'):  # déduit avant la correction : refait
+                    del g['actions'], g['actions_estime']
+                    if n := actions_du_benefice(g):
+                        g['actions'], g['actions_estime'] = n, 1
+            dit.append(f'{lus[i][0]} : bénéfice par action en centimes, divisé par cent')
+    return dit
+
+
 def raccorder(lus, jugees=()):
     """lus : [(fin, {'N': grandeurs, 'N-1': grandeurs})] du plus ancien au plus récent. jugees : ce que lire_jugees donne
     pour cette société (les nombres d'actions). La même liste, vérifiée ; et ce qui a été corrigé, en clair."""
@@ -285,6 +341,7 @@ def raccorder(lus, jugees=()):
                         if k in juste:
                             faux[k] = juste[k]
                     dit.append(f'{fin} : bénéfice démenti par le bénéfice par action, repris du rapport voisin')
+    dit += corriger_centimes(lus)
     accorder_actions([x for _, g in lus for x in g.values()])
     par_an = {}
     for fin, g in lus:
