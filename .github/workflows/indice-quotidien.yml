@@ -30,7 +30,7 @@ jobs:
           if [ -n "$FEUILLE_COURS_URL" ]; then
             echo "reglee=oui" >> "$GITHUB_OUTPUT"
           else
-            # un échec, pas une simple note : du 23 au 30/12/2026 le robot a « réussi » huit soirs de suite sans rien publier, et personne ne l'a vu
+            # un échec, pas une simple note : jusqu'au 30/12/2026 le robot « réussissait » chaque soir sans rien publier, et personne ne l'a vu
             echo "::error::Le secret FEUILLE_COURS_URL n'est pas réglé dans ce dépôt : pas de niveau ce soir."
             exit 1
           fi
