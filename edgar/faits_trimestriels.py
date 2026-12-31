@@ -21,18 +21,21 @@ A_FORMES = {'10-K', '10-K/A', '10-KT', '10-KT/A'}
 FLUX = ('flux_exploitation', 'investissements')
 
 
-def rapports(companyfacts):
-    """{numéro: {'depot', 'annuel', 'periodes': {(début, fin): {étiquette: valeur}}, 'dates': {jour: {étiquette: valeur}}}}"""
+def rapports(companyfacts, monnaie='USD', seulement=None):
+    """{numéro: {'depot', 'annuel', 'periodes': {(début, fin): {étiquette: valeur}}, 'dates': {jour: {étiquette: valeur}}}}, dans la monnaie
+    `monnaie` ; `seulement` : les numéros de rapport à lire (faits_annuels.monnaie_des_comptes)."""
     res = {}
+    if monnaie is None:
+        return res
     for e, contenu in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).items():
         duree = e in fa._ETIQUETTES_DUREE or e in fa.ACTIONS or e in fa.PAR_ACTION
         instant = e in fa._ETIQUETTES_INSTANT
         temoin = not duree and not instant and fa._AUTRE_VENTE.search(e)
         if not (duree or instant or temoin):
             continue
-        for f in contenu.get('units', {}).get('shares' if e in fa.ACTIONS else 'USD/shares' if e in fa.PAR_ACTION else 'USD', []):
+        for f in contenu.get('units', {}).get('shares' if e in fa.ACTIONS else monnaie + '/shares' if e in fa.PAR_ACTION else monnaie, []):
             forme = f.get('form')
-            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed']:
+            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed'] or (seulement is not None and f['accn'] not in seulement):
                 continue
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'annuel': forme in A_FORMES, 'periodes': {}, 'dates': {}})
             if f.get('start') is None:
@@ -70,12 +73,12 @@ def _un_an_avant(fin):
     return (jour(fin) - timedelta(days=364)).isoformat()
 
 
-def lire(companyfacts, usages, combien=12):
+def lire(companyfacts, usages, combien=12, monnaie='USD', seulement=None):
     """Les derniers trimestres, du plus ancien au plus récent : [{'fin', 'depot', 'v': {ca, net, exploitation, brut, flux_exploitation,
     investissements, actions}, 'croissance': du chiffre d'affaires sur un an, 'deduit': vrai pour un quatrième trimestre}].
 
     usages : ce que les rapports annuels de la société ont appris sur ses étiquettes de ventes (faits_annuels.epurer)."""
-    raps = rapports(companyfacts)
+    raps = rapports(companyfacts, monnaie, seulement)
     trimestriels = {}
     for r in sorted((r for r in raps.values() if not r['annuel']), key=lambda r: r['depot']):
         fin = _principal(r)

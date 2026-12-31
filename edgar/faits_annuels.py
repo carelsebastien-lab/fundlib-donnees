@@ -165,42 +165,313 @@ _ETIQUETTES_INSTANT |= {e for c in ASSOCIES for e in c if e}
 _AUTRE_VENTE = re.compile(r'^(?!.*(Cost|ProForma|Deferred|DisposalGroup|Discontinued|IncreaseDecrease|Payments|Proceeds|Expense))(.*(Revenue|Sales|Taxes$)|.*Income$)')
 
 
+# --- Les règles en plus d'une lecture hors des dollars ordinaires (rapports marqués « converti ») ------------------------
+# Les postes qui s'additionnent en un seul montant : pris dans un même dépôt.
+_SOMMES = [
+    ('tresorerie', 'placements', 'treso_et_placements', 'placements_echeance', 'placements_echeance_lt'),
+    ('dette_lt', 'dette_ct', 'dette_totale', 'dette_portee', 'dette_ct_toute', 'emprunts_ct', 'papier_commercial', 'autres_emprunts_ct',
+     'loyers', 'loyers_lt', 'loyers_ct', 'credit_bail', 'credit_bail_lt', 'credit_bail_ct', *DETTES_RARES, *CONVERTIBLES, *DETTES_BORNES, LIGNE_DE_CREDIT),
+    ('goodwill', 'incorporels', 'incorporels_fini', 'incorporels_indefini', 'incorporels_et_ecart', 'incorporels_marques',
+     'incorporels_franchises', 'incorporels_licences', 'incorporels_autres'),
+]
+_SOMMES_DE_FLUX = ('flux_exploitation', 'investissements')
+GROUPES_STRICTS = _SOMMES + [g for g in GROUPES_BILAN if not set(g) & {e for s in _SOMMES for e in s}]
+# Une dette du bilan sous une étiquette que la lecture ne prend pas : un zéro n'est alors pas prouvé.
+_UNE_DETTE = re.compile(r'^(?!.*(Payments|Proceeds|Repayment|Securit|Receivable|Issuance|Cost|Interest|FairValue|Maturit|Asset|Deferred|Investment|Held'
+                        r'|Extinguishment|Amortization|Face|Unused|Maximum|Capacity|Forgiv|Allowance|Instrument|Maturing|BadDebt|NotAssumed))(.*(LoansPayable|NotesPayable|Borrowings|BankLoans|BankDebt|Debt))')
+
+
+def d_un_depot(depots, groupe, table):
+    """{grandeur: (valeur, étiquette)} des grandeurs de `groupe`, toutes du même dépôt. depots : les postes de chaque dépôt, le
+    préféré d'abord. Le préféré qui en porte donne le groupe ; un autre ne le remplace que s'il redit ses montants (à 0,1 % près : milliers
+    arrondis) et en ajoute ; sinon le préféré reste, sans mélange."""
+    etiquettes = [e for g in groupe for e in table.get(g, [])]
+    res = {}
+    for p in depots:
+        x = {e: p[e] for e in etiquettes if e in p}
+        if not res:
+            res = x
+            continue
+        redit = all(egal(x[e], v, 0.001) for e, v in res.items() if e in x)
+        complet = all(not v or any(egal(y, v, 0.001) for y in x.values()) for v in res.values()) and len(x) > len(res)
+        # le total de la dette longue, que le préféré détaille sans le donner (Jinko 2023) : le détail tient dans ce total
+        details = [v for e, v in res.items() if e.startswith('LongTerm') or e == 'NotesPayable' and e not in x]
+        total = 'LongTermDebt' in x and 'LongTermDebt' not in res and sum(details) <= x['LongTermDebt'] \
+            and all(not v or e in x or e.startswith('LongTerm') or e == 'NotesPayable' for e, v in res.items())
+        if redit and (complet or total):
+            res = x
+    return grandeurs(res, {g: table[g] for g in groupe if g in table})
+
+
+def remplaces_par_un_rectificatif(res):
+    """Un rectificatif (20-F/A, 10-K/A) qui redonne le dernier exercice d'un rapport avec un autre résultat net refait ses comptes : ce que ce
+    rapport-là disait de cet exercice ne se mêle plus au sien (CCM, décembre 2026). Les rapports des autres années ne bougent pas."""
+    net = lambda p: premier(p, ['ProfitLoss', 'NetIncomeLoss'])
+    for r in sorted((r for r in res.values() if r['rectificatif'] and r['exercices']), key=lambda r: r['depot']):
+        fin = max(r['exercices'])
+        x = net(r['exercices'][fin])
+        for avant in res.values():
+            if x and avant['depot'] < r['depot'] and max(avant['exercices'], default=None) == fin:
+                y = net(avant['exercices'][fin])
+                if y and x[1] == y[1] and not egal(x[0], y[0], 0.02):
+                    del avant['exercices'][fin]
+
+
+def erreur_isolee(vus, dates_de_depot, etiquette, valeur, depot):
+    """La valeur d'une étiquette que ne redit aucun dépôt, alors qu'un dépôt d'avant et un d'après en donnent une même autre : celle-ci
+    (SEED 2016, 3 575 000 au lieu de 54 509 000) ; None sinon."""
+    autres = [(d, p[etiquette]) for d, p in zip(dates_de_depot, vus) if etiquette in p]
+    if any(d != depot and egal(x, valeur) for d, x in autres):
+        return None
+    for d, x in autres:
+        if d > depot and any(a < depot and egal(y, x) for a, y in autres):
+            return x
+    return None
+
+
 # --- Lire --------------------------------------------------------------------------------------------------------------
 
 def jour(x):
     return date.fromisoformat(x)
 
 
-def rapports(companyfacts):
-    """{numéro du rapport: {'depot', 'exercices': {fin: {étiquette: valeur}}, 'dates': {jour: {étiquette: valeur}}}} : les rapports annuels
-    d'une société, en dollars et aux normes américaines. Une durée ne compte que si elle fait un an (350 à 380 jours : 52 ou 53 semaines)."""
-    res = {}
+# Les totaux qui disent qu'une société recopie ses comptes dans une deuxième monnaie pour le lecteur (« convenience translation »).
+TOTAUX_DE_DEVISE = ['Assets', 'LiabilitiesAndStockholdersEquity', 'StockholdersEquity', 'CashAndCashEquivalentsAtCarryingValue', 'NetIncomeLoss',
+                    'ProfitLoss', 'Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax']
+MONNAIE = re.compile(r'[A-Z]{3}')
+ASSEZ_DE_MONTANTS = 50  # un rapport annuel plus court (une correction de quelques lignes) ne dit pas en quoi les comptes sont tenus
+TROP_PROCHE = 0.75  # deux monnaies presque aussi présentes l'une que l'autre : laquelle est la conversion ne se voit pas
+
+
+def autres_monnaies(companyfacts, fins=None):
+    """Les monnaies dans lesquelles la société convertit ses comptes pour le lecteur : dans un même rapport, au moins trois totaux d'un même
+    exercice (clos à une date de `fins`, ou n'importe laquelle) sont écrits en dollars et dans cette monnaie, avec un rapport différent de 1."""
     faits = (companyfacts.get('facts') or {}).get('us-gaap') or {}
+    convertis = {}  # (rapport, monnaie, clôture) : les totaux écrits à un autre cours
+    for e in TOTAUX_DE_DEVISE:
+        unites = (faits.get(e) or {}).get('units', {})
+        dollars = {(f.get('accn'), f.get('start'), f['end']): f['val'] for f in unites.get('USD', [])
+                   if f.get('form') in FORMES and (fins is None or f['end'] in fins)}
+        for unite, liste in unites.items():
+            if unite == 'USD' or not MONNAIE.fullmatch(unite):
+                continue
+            for f in liste:
+                x = dollars.get((f.get('accn'), f.get('start'), f['end']))
+                if x and f['val'] and f.get('form') in FORMES and abs(f['val'] / x - 1) > 0.001:
+                    convertis.setdefault((f.get('accn'), unite, f['end']), set()).add(e)
+    return {unite for (_, unite, _), totaux in convertis.items() if len(totaux) >= 3}
+
+
+def montants_par_monnaie(companyfacts):
+    """{numéro du rapport: (dépôt, formulaire, {monnaie: nombre de montants})}. Un montant : une étiquette sur une période."""
+    lus = {}
+    for e, contenu in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).items():
+        for unite, liste in contenu.get('units', {}).items():
+            if not MONNAIE.fullmatch(unite):
+                continue
+            for f in liste:
+                lus.setdefault(f['accn'], (f['filed'], f.get('form'), {}))[2].setdefault(unite, set()).add((e, f.get('start'), f['end']))
+    return {n: (depot, forme, {m: len(s) for m, s in monnaies.items()}) for n, (depot, forme, monnaies) in lus.items()}
+
+
+def _en_tete(monnaies):
+    """La monnaie la plus présente d'un rapport ; None à égalité."""
+    rang = sorted(monnaies.values(), reverse=True)
+    return max(monnaies, key=monnaies.get) if len(rang) < 2 or rang[0] > rang[1] else None
+
+
+def monnaie_des_comptes(companyfacts, imposee=None):
+    """(monnaie, rapports à lire) : la monnaie dans laquelle la société tient ses comptes, et les numéros des rapports qui les donnent dans
+    cette monnaie (None : tous). imposee : la monnaie du numéro actuel, pour lire un ancien numéro de la même société.
+
+    Sans conversion (autres_monnaies), rien ne change : dollars, tous les rapports. Avec conversion, la monnaie des comptes est celle qui
+    porte le plus de montants dans le dernier rapport annuel : les comptes entiers et toutes les années sont dans cette monnaie, la
+    conversion ne recopie que la dernière (parfois deux) et pas tout. Si la seconde monnaie en porte au moins les trois quarts, on ne
+    choisit pas : (None, aucun rapport). Seuls les rapports tenus dans cette monnaie sont lus : ni les dollars de conversion d'un rapport,
+    ni les comptes d'avant un changement de monnaie."""
+    convertie = bool(autres_monnaies(companyfacts))
+    if not convertie and imposee in (None, 'USD'):
+        return 'USD', None
+    montants = montants_par_monnaie(companyfacts)
+    monnaie = imposee
+    if monnaie is None:
+        annuels = sorted((depot, n, m) for n, (depot, forme, m) in montants.items() if forme in FORMES)
+        pleins = [x for x in annuels if sum(x[2].values()) >= ASSEZ_DE_MONTANTS]
+        if not annuels:
+            return None, set()
+        dernier = (pleins or annuels)[-1][2]
+        rang = sorted(dernier.values(), reverse=True)
+        if len(rang) > 1 and rang[1] >= TROP_PROCHE * rang[0]:
+            return None, set()
+        monnaie = _en_tete(dernier)
+    return monnaie, {n for n, (_, _, m) in montants.items() if _en_tete(m) == monnaie}
+
+
+def portes_ailleurs(faits, monnaie):
+    """{date: {'goodwill' | 'incorporels' | 'placements' | 'dette': montants}} : ce qu'un dépôt porte à cette date, quels que soient la
+    monnaie et le formulaire. Une lecture convertie qui n'en a rien ne peut alors publier ni zéro ni partie (NBIS 2022, CANG 2023).
+    Pour les placements, les montants sont les trésoreries, dans la monnaie des comptes, des dépôts qui en portent ; des placements d'au plus
+    2 % de la caisse du même dépôt, dans la même monnaie, ne comptent pas (JFU 2021 : 0,7 pour 397)."""
+    familles = {'goodwill': INSTANT['goodwill'], 'incorporels': [e for g, l in INSTANT.items() if g.startswith('incorporels') for e in l],
+                'placements': INSTANT['placements'] + INSTANT['treso_et_placements'],
+                'dette': [e for g in _SOMMES[1] if not g.startswith('loyers') for e in INSTANT.get(g, [])]}
+    instants = lambda e: ((unite, f) for unite, l in (faits.get(e) or {}).get('units', {}).items() for f in l if f['val'] and not f.get('start'))
+    caisses = {}  # (dépôt, date, monnaie) : ses trésoreries
+    for e in INSTANT['tresorerie']:
+        for unite, f in instants(e):
+            caisses.setdefault((f.get('accn'), f['end'], unite), set()).add(f['val'])
+    res = {}
+    for famille, etiquettes in familles.items():
+        for e in etiquettes:
+            for unite, f in instants(e):
+                if famille == 'placements':
+                    siennes = caisses.get((f.get('accn'), f['end'], unite)) or [
+                        x for (n, d, _), l in caisses.items() if (n, d) == (f.get('accn'), f['end']) for x in l]
+                    if f['val'] <= 0.02 * max(siennes, default=0):
+                        continue
+                vus = res.setdefault(f['end'], {}).setdefault(famille, set())
+                if famille == 'placements':
+                    vus |= caisses.get((f.get('accn'), f['end'], monnaie), set())
+    return res
+
+
+def converties_par_rapport(faits, monnaie):
+    """{numéro du rapport: {clôture: cours}} : les clôtures dont il écrit au moins trois totaux en `monnaie` et en dollars, à un autre cours."""
+    vus = {}
+    for e in TOTAUX_DE_DEVISE:
+        unites = (faits.get(e) or {}).get('units', {})
+        dollars = {(f.get('accn'), f.get('start'), f['end']): f['val'] for f in unites.get('USD', []) if f.get('form') in FORMES}
+        for f in unites.get(monnaie, []):
+            x = dollars.get((f.get('accn'), f.get('start'), f['end']))
+            if x and f['val'] and f.get('form') in FORMES and abs(f['val'] / x - 1) > 0.001:
+                vus.setdefault((f['accn'], f['end']), {})[e] = f['val'] / x
+    res = {}
+    for (n, fin), cours in vus.items():
+        if len(cours) >= 3:
+            res.setdefault(n, {})[fin] = sorted(cours.values())[len(cours) // 2]
+    return res
+
+
+def dettes_en_dollars_seulement(faits, monnaie, jumeaux, cours):
+    """Marque « !incomplete:étiquette » (montant au cours du rapport) la clôture d'un rapport converti dont une dette n'est écrite qu'en
+    dollars : la lire dans la monnaie des comptes l'oublierait (FXHO 2024 : le crédit-bail). Sauf si un autre poste de dette du rapport porte ce montant, au cours du rapport ou tel quel
+    (un montant de la monnaie des comptes balisé « dollars »)."""
+    etiquettes = [e for g in _SOMMES[1] if not g.startswith('loyers') for e in INSTANT.get(g, [])]
+    ecrits, seuls = {}, []
+    for e in etiquettes:
+        unites = (faits.get(e) or {}).get('units', {})
+        redits = {(f.get('accn'), f['end']) for f in unites.get(monnaie, [])}
+        for f in unites.get(monnaie, []):
+            ecrits.setdefault((f.get('accn'), f['end']), []).append(f['val'])
+        seuls += [(e, f) for f in unites.get('USD', []) if f['val'] and not f.get('start') and (f.get('accn'), f['end']) not in redits]
+    for e, f in seuls:
+        c = cours.get(f.get('accn'), {}).get(f['end'])
+        j = jumeaux.get(f.get('accn'))
+        montants = ecrits.get((f['accn'], f['end']), [])
+        montants = montants + [a + b for i, a in enumerate(montants) for b in montants[i + 1:]]  # LI 2022 : deux lignes de crédit, une somme
+        if c and j and not any(egal(y, f['val'], 0.001) or egal(y, f['val'] * c, 0.02) for y in montants):
+            j['dates'].setdefault(f['end'], {})['!incomplete:' + e] = f['val'] * c
+
+
+def lire_les_jumeaux(exos, raps, anciens):
+    """Une année convertie pour le lecteur se lit dans les lignes que le rapport a converties : les mêmes postes, des mêmes dépôts, que la
+    lecture en dollars, mais dans la monnaie des comptes. Ni note de plus, ni rapport suivant qui ne redit qu'une partie de l'état."""
+    jumeaux = lambda a: {n: r['jumeau_de'] for n, r in a.items() if 'jumeau_de' in r}
+    converties = {f for a in (raps, *anciens) for r in a.values() for f in r.get('fins_converties', ())}
+    if not converties:
+        return exos
+    autres = lire_exercices(jumeaux(raps), *[jumeaux(a) for a in anciens])
+    res = []
+    for x in exos:
+        proche = lambda f: abs((jour(f) - jour(x['fin'])).days) <= 10
+        y = next((y for y in autres if proche(y['fin'])), None) if any(proche(f) for f in converties) else None
+        if y:
+            # ce que seul le rapport entier dit : une dette ou des incorporels vus ; et les incorporels, si la conversion n'en recopie aucun
+            repris = ['dette_non_lue', *(k for k in x['v'] if k.endswith('_ailleurs'))]
+            if not any((k == 'goodwill' or k.startswith('incorporels')) and not k.endswith('_ailleurs') for k in y['v']):
+                repris += [k for k in x['v'] if k == 'goodwill' or k.startswith('incorporels')]
+            v = {**y['v'], **{k: x['v'][k] for k in repris if k in x['v']}}
+            etiquettes = {**y['etiquettes'], **{k: x['etiquettes'][k] for k in repris if k in x['etiquettes']}}
+            avant = x['actions_avant']
+            if avant and x['v'].get('actions') and v.get('actions'):
+                avant = avant / x['v']['actions'] * v['actions']
+            x = {**x, 'v': v, 'etiquettes': etiquettes, 'preuve_ca': y['preuve_ca'], 'actions_avant': avant}
+        res.append(x)
+    # le rapport converti compte les actions d'avant un regroupement que le suivant redit, comme les années voisines (WETO 2025) : là
+    # seulement où son nombre jure d'au moins vingt fois avec les deux voisines, et pas celui du rapport entier
+    loin = lambda a, b: not 1 / 20 < a / b < 20
+    nombres = [x['v'].get('actions') for x in res]
+    for i in range(1, len(res) - 1):
+        a, x, b, entier = nombres[i - 1], nombres[i], nombres[i + 1], exos[i]['v'].get('actions')
+        if a and x and b and entier and loin(x, a) and loin(x, b) and not (loin(entier, a) or loin(entier, b)):
+            res[i] = {**res[i], 'v': {**res[i]['v'], 'actions': entier},
+                      'actions_avant': res[i]['actions_avant'] and res[i]['actions_avant'] / x * entier}
+    return res
+
+
+def rapports(companyfacts, monnaie='USD', seulement=None):
+    """{numéro du rapport: {'depot', 'exercices': {fin: {étiquette: valeur}}, 'dates': {jour: {étiquette: valeur}}}} : les rapports annuels
+    d'une société, dans la monnaie `monnaie` (les dollars d'ordinaire) et aux normes américaines ; `seulement` : les numéros de rapport à
+    lire (monnaie_des_comptes). Une durée ne compte que si elle fait un an (350 à 380 jours : 52 ou 53 semaines)."""
+    res = {}
+    if monnaie is None:
+        return res
+    faits = (companyfacts.get('facts') or {}).get('us-gaap') or {}
+    converti = monnaie != 'USD' or seulement is not None
+    jumeaux, fins_converties = {}, {}  # les seuls montants écrits aussi en dollars dans le même rapport ; les clôtures qu'il convertit
+    if monnaie != 'USD':
+        fins_converties = converties_par_rapport(faits, monnaie)
     for e, contenu in faits.items():
         duree = e in _ETIQUETTES_DUREE or e in ACTIONS or e in PAR_ACTION
         instant = e in _ETIQUETTES_INSTANT
         temoin = not duree and not instant and _AUTRE_VENTE.search(e)
-        if not (duree or instant or temoin):
+        dette = converti and not duree and not instant and _UNE_DETTE.search(e)
+        if not (duree or instant or temoin or dette):
             continue
-        for f in contenu.get('units', {}).get('shares' if e in ACTIONS else 'USD/shares' if e in PAR_ACTION else 'USD', []):
-            if f.get('form') not in FORMES:
+        dollars = set()
+        if monnaie != 'USD' and e not in ACTIONS:
+            dollars = {(f.get('accn'), f.get('start'), f['end'])
+                       for f in contenu.get('units', {}).get('USD/shares' if e in PAR_ACTION else 'USD', [])}
+        for f in contenu.get('units', {}).get('shares' if e in ACTIONS else monnaie + '/shares' if e in PAR_ACTION else monnaie, []):
+            if f.get('form') not in FORMES or (seulement is not None and f['accn'] not in seulement):
                 continue
             fin, debut = f['end'], f.get('start')
             if fin > f['filed']:
                 continue  # une date fausse : personne ne publie un exercice qui n'est pas fini
             if debut is None:
-                if not instant:
+                if not (instant or dette and f['val']):
                     continue
                 ou = 'dates'
             else:
-                if instant or not 350 <= (jour(fin) - jour(debut)).days <= 380:
+                if instant or dette or not 350 <= (jour(fin) - jour(debut)).days <= 380:
                     continue
                 ou = 'exercices'
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'exercices': {}, 'dates': {}})
-            cle = '~' + e if temoin else e
+            cle = '!dette' if dette else '~' + e if temoin else e
+            if converti:
+                r['converti'] = True
+                r['rectificatif'] = f['form'].endswith('/A')
             r[ou].setdefault(fin, {}).setdefault(cle, f['val'])
-    ajouter_incorporels_des_trimestriels(res, faits)
-    for r in res.values():
+            if fins_converties and (e in ACTIONS or (f.get('accn'), debut, fin) in dollars):
+                j = jumeaux.setdefault(f['accn'], {'depot': f['filed'], 'exercices': {}, 'dates': {}, 'converti': True,
+                                                   'rectificatif': r['rectificatif'], 'jumeau': True})
+                j[ou].setdefault(fin, {}).setdefault(cle, f['val'])
+    ajouter_incorporels_des_trimestriels(res, faits, monnaie, seulement)
+    if converti:
+        remplaces_par_un_rectificatif(res)
+        for n, j in jumeaux.items():  # ce qu'un rectificatif remplace l'est aussi dans le jumeau, que le rectificatif recopie ou non
+            j['exercices'] = {f: p for f, p in j['exercices'].items() if f in res[n]['exercices']}
+    dettes_en_dollars_seulement(faits, monnaie, jumeaux, fins_converties)
+    if converti:
+        ailleurs = portes_ailleurs(faits, monnaie)
+        cours = sorted(c for fins in fins_converties.values() for c in fins.values()) if monnaie != 'USD' else []
+        for r in res.values():
+            r['ailleurs'] = ailleurs
+            if cours:
+                r['cours'] = cours[len(cours) // 2]  # l'ordre de grandeur d'un dollar, pour les seuils comptés en dollars
+    for n, j in jumeaux.items():
+        res[n]['jumeau_de'], res[n]['fins_converties'] = j, set(fins_converties.get(n, ()))
+    for r in [*res.values(), *jumeaux.values()]:
         if r['exercices']:
             # un compte de résultat montre trois ans, quatre avec un exercice de transition ; au-delà, c'est un tableau depuis la création
             debut = (jour(max(r['exercices'])) - timedelta(days=1150)).isoformat()
@@ -208,7 +479,7 @@ def rapports(companyfacts):
     return res
 
 
-def ajouter_incorporels_des_trimestriels(res, faits):
+def ajouter_incorporels_des_trimestriels(res, faits, monnaie='USD', seulement=None):
     """Les incorporels d'une clôture qu'aucun rapport annuel ne balise, mais que les rapports trimestriels de l'année suivante redonnent en
     comparatif (Alphabet 2025 : 1 283 à côté de 33 380 d'écart d'acquisition). Seulement quand le trimestriel porte, à la même date, le même
     écart d'acquisition que le rapport annuel : c'est alors le même bilan. Le dernier trimestriel déposé l'emporte."""
@@ -217,8 +488,8 @@ def ajouter_incorporels_des_trimestriels(res, faits):
     total, ecart = INSTANT['incorporels'][0], INSTANT['goodwill'][0]
     lus = {}  # (rapport, date) : {étiquette: valeur}
     for e in (total, ecart):
-        for f in (faits.get(e) or {}).get('units', {}).get('USD', []):
-            if f.get('form') in ('10-Q', '10-Q/A') and not f.get('start') and f['end'] <= f['filed']:
+        for f in (faits.get(e) or {}).get('units', {}).get(monnaie, []):
+            if f.get('form') in ('10-Q', '10-Q/A') and (seulement is None or f['accn'] in seulement) and not f.get('start') and f['end'] <= f['filed']:
                 lus.setdefault((f['filed'], f['accn'], f['end']), {}).setdefault(e, f['val'])
     for (_, _, d), p in sorted(lus.items(), reverse=True):
         if d in baliges or total not in p or ecart not in p:
@@ -529,7 +800,8 @@ def bilan_du(raps, fin):
     et sommes bloquées comprises : il ne sert que pour un groupe de postes (GROUPES_BILAN) resté tout à fait vide.
     Dans un rapport, un poste peut être daté d'un jour voisin de la clôture (exercices de 52 ou 53 semaines) : c'est le même bilan, puisque
     c'est le même rapport."""
-    vus = []
+    vus, depots = [], []
+    strict = any(r.get('converti') for r in raps.values())
     for r in sorted(raps.values(), key=lambda r: r['depot'], reverse=True):
         postes = {}
         for d in sorted(r['dates'], key=lambda d: (abs((jour(d) - jour(fin)).days), d)):
@@ -539,18 +811,34 @@ def bilan_du(raps, fin):
                 postes.setdefault(e, v)
         if postes:
             vus.append(postes)
+            depots.append(r['depot'])
+    tous = vus
     # « Assets » seul peut venir d'une note sectorielle, sur un autre périmètre (Marsh 2021)
     passif = next((x for p in vus if (x := p.get('LiabilitiesAndStockholdersEquity'))), None)
     total = lambda p: p.get('LiabilitiesAndStockholdersEquity') if passif else p.get('Assets')
     reference = passif or next((x for p in vus if (x := total(p))), None)
     if reference:
         memes = [p for p in vus if total(p) and egal(total(p), reference, 0.001)]
-        vus = [{e: v for p in reversed(memes) for e, v in p.items()}] + [p for p in vus if p not in memes]
+        un = {e: v for p in reversed(memes) for e, v in p.items()}
+        if strict:
+            des_memes = [(d, p) for d, p in zip(depots, tous) if p in memes]
+            for e, v in list(un.items()):
+                depot = next(d for d, p in des_memes if e in p and p[e] == v)
+                if (x := erreur_isolee(tous, depots, e, v, depot)) is not None:
+                    un[e] = x
+                    memes = [{**p, e: x} if e in p else p for p in memes]
+        # hors des dollars ordinaires, un dépôt au total différent décrit un autre bilan : il ne complète pas celui-ci
+        vus = [un] + [p for p in vus if total(p) is None or not strict and not egal(total(p), reference, 0.001)]
     trouves = [g for p in vus if (g := grandeurs(p, INSTANT))]
+    groupes = GROUPES_STRICTS if strict else GROUPES_BILAN
+    if strict and reference and trouves:
+        # les postes qui s'additionnent viennent d'un seul des dépôts au même total, pas de leur réunion
+        for groupe_ in _SOMMES:
+            trouves[0] = {k: x for k, x in trouves[0].items() if k not in groupe_} | d_un_depot(memes, groupe_, INSTANT)
     trouves[1:] = sorted(trouves[1:], key=lambda g: ('passif_total' not in g, 'actif_total' not in g, not TOTAUX_BILAN & set(g)))
     if not reference:
         trouves.sort(key=lambda g: not TOTAUX_BILAN & set(g))
-    groupe = {g: set(gr) for gr in GROUPES_BILAN for g in gr}
+    groupe = {g: set(gr) for gr in groupes for g in gr}
     res = {}
     for g in trouves:
         # des placements sans leur trésorerie ne ferment pas le groupe (3M 2020)
@@ -562,6 +850,20 @@ def bilan_du(raps, fin):
             if 'treso_et_placements' in g and 'tresorerie' in g and g['tresorerie'][0] == res['tresorerie'][0] <= g['treso_et_placements'][0]:
                 res['treso_et_placements'] = g['treso_et_placements']
                 break
+    if strict:
+        # un zéro ne se prouve pas quand un des dépôts de cette date porte une dette, lue ou non
+        dettes = {e for g in _SOMMES[1] if not g.startswith('loyers') for e in INSTANT.get(g, [])} | {'!dette'}
+        if x := next((p[e] for p in tous for e in p if e in dettes and p[e]), None):
+            res['dette_non_lue'] = (x, '!dette')
+    if strict:
+        if seules := {k.split(':', 1)[1]: x for p in (memes if reference else tous) for k, x in p.items() if k.startswith('!incomplete:')}:
+            res['dette_incomplete'] = (seules, '!incomplete')
+        for r in raps.values():
+            for d, familles in r.get('ailleurs', {}).items():
+                if abs((jour(d) - jour(fin)).days) <= 10:
+                    for famille, montants in familles.items():
+                        deja = res.get(famille + '_ailleurs', (frozenset(),))[0]
+                        res[famille + '_ailleurs'] = (deja | montants if famille == 'placements' else True, 'un dépôt')
     return res
 
 
@@ -811,6 +1113,7 @@ def lire_exercices(raps, *anciens, dire=None, periodes=None):
     anciens : les rapports publiés sous d'autres numéros, un dictionnaire par numéro ; chacun s'épure seul.
     periodes : une liste que l'on veut remplie, pour chaque exercice rendu, des périodes d'un an qui le donnent, la préférée d'abord (les
     objets mêmes de raps : ils disent de quel rapport vient un montant)."""
+    bruts = raps  # avant les rapports écartés : lire_les_jumeaux épure les siens
     raps, usages = rapports_retenus(raps, *anciens, dire=dire)
     if not raps:
         return []
@@ -842,6 +1145,13 @@ def lire_exercices(raps, *anciens, dire=None, periodes=None):
                     v[nom], etiquettes[nom] = x, e
             if 'actions' not in v and (x := nombre_d_actions(p, v.get('net'))):
                 v['actions'] = x
+        if any(r.get('converti') for r in recents):
+            flux = d_un_depot([p for i in ordre if (p := _periode(recents[i], fin))], _SOMMES_DE_FLUX, DUREE)
+            for nom in _SOMMES_DE_FLUX:
+                v.pop(nom, None)
+                etiquettes.pop(nom, None)
+            for nom, (x, e) in flux.items():
+                v[nom], etiquettes[nom] = x, e
         if ca is not None and not (ca[2] == 1 and v.get('net') is not None and v['net'] > ca[0] >= 0):
             v['ca'], etiquettes['ca'] = ca[0], ca[1]  # un bénéfice plus grand que des ventes sans preuve : ce n'est qu'une partie des ventes
         for nom, (x, e) in bilan_du(raps, fin).items():
@@ -857,6 +1167,9 @@ def lire_exercices(raps, *anciens, dire=None, periodes=None):
             v['capitaux_propres'] = v['capitaux_totaux']  # une réserve négative sous l'étiquette du groupe, sans aucun minoritaire (Quad)
         date_lue = next((d for i in ordre if (d := _cloture(recents[i], fin))), fin)  # celle du rapport dont viennent les chiffres
         ex = {'fin': date_lue, 'rang': rang(date_lue), 'v': v, 'etiquettes': etiquettes, 'preuve_ca': ca[2] if 'ca' in v else None, 'croissance': None, 'actions_avant': None}
+        if any(r.get('converti') for r in recents):
+            ex['converti'] = True
+            ex['cours'] = next((r['cours'] for r in recents if r.get('cours')), 1)
         avant = fins[k - 1] if k and 340 <= (jour(fin) - jour(fins[k - 1])).days <= 390 else None
         if avant:
             for i, r in enumerate(recents):
@@ -873,6 +1186,13 @@ def lire_exercices(raps, *anciens, dire=None, periodes=None):
     completer_exploitation(lus)
     if periodes is not None:
         periodes.extend(p for _, p in lus)
+    if any(r.get('jumeau') for r in recents) or not any(r.get('converti') for r in recents):
+        return res
+    res = lire_les_jumeaux(res, bruts, anciens)
+    for ex in res:  # après les jumeaux : le résultat par action n'est pas toujours recopié en dollars
+        if ex['v'].get('actions', ACTIONS_A_PROUVER) < ACTIONS_A_PROUVER and not actions_confirmees(ex, recents):
+            ex['v'] = {k: x for k, x in ex['v'].items() if k != 'actions'}
+            ex['actions_avant'] = None
     return res
 
 
@@ -910,6 +1230,25 @@ def part_des_associes(recents, fin):
                 if part in p and abs(total - dues - p.get(avec, p[part])) <= 0.001 * total:
                     return p[part], part
     return None
+
+
+ACTIONS_A_PROUVER = 100_000  # dans des comptes convertis, un nombre d'actions plus petit ne vaut que redit par le résultat par action
+
+
+def actions_confirmees(ex, recents):
+    """Vrai si, dans un même rapport, le résultat net ÷ le résultat par action redonne ce nombre d'actions à 2 % près (FXHO : 721 actions
+    que rien ne confirme ; SUGP : 46 000 qui le sont)."""
+    for r in recents:
+        p = _periode(r, ex['fin'])
+        actions = [p[e] for e in ACTIONS if e in p]
+        if not any(egal(a, ex['v']['actions'], 0.02) for a in actions):
+            continue
+        for e in PAR_ACTION:
+            if e.startswith('EarningsPerShare') and p.get(e):
+                for n in ('NetIncomeLoss', 'ProfitLoss', 'NetIncomeLossAvailableToCommonStockholdersBasic'):
+                    if n in p and egal(p[n] / p[e], ex['v']['actions'], 0.02):
+                        return True
+    return False
 
 
 def exploitation_dementie(exos_lus):

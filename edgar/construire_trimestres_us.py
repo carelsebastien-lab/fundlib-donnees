@@ -45,13 +45,16 @@ def ligne(x):
 
 def societe(arguments):
     global _zip
-    chemin, symbole, cik = arguments
+    chemin, symbole, cik, devise = arguments
     _zip = _zip or zipfile.ZipFile(chemin)
     try:
         faits = json.loads(_zip.read(f'CIK{cik:010d}.json'))
     except KeyError:
-        return symbole, []
-    return symbole, [ligne(x) for x in ft.lire(faits, fa.epurer(fa.rapports(faits), None)[1], COMBIEN)]
+        return symbole, devise or 'USD', []
+    # la monnaie des comptes annuels (comptes-us.json) ; devise None : une société étrangère (20-F, 40-F), lue en dollars
+    monnaie, seulement = fa.monnaie_des_comptes(faits, devise) if devise else ('USD', None)
+    usages = fa.epurer(fa.rapports(faits, monnaie, seulement), None)[1]
+    return symbole, monnaie, [ligne(x) for x in ft.lire(faits, usages, COMBIEN, monnaie, seulement)]
 
 
 def verifier(avant, apres):
@@ -96,16 +99,16 @@ def main():
     chemin = telecharger(ARCHIVE, 'companyfacts.zip')
     with open(os.path.join(RACINE, 'comptes-us.json')) as f:
         base = json.load(f)['societes']
-    travaux = [(chemin, s, x.get('ancien_cik', x['cik'])) for s, x in sorted(base.items())]
+    travaux = [(chemin, s, x.get('ancien_cik', x['cik']), None if x.get('etranger') else x['devise']) for s, x in sorted(base.items())]
     aujourdhui, res = date.today(), {}
     with ProcessPoolExecutor() as ex:
-        for s, lignes in ex.map(societe, travaux, chunksize=40):
+        for s, monnaie, lignes in ex.map(societe, travaux, chunksize=40):
             if not lignes or (aujourdhui - date.fromisoformat(lignes[-1][0])).days > RECENT:
                 continue
             for nom in [s] + base[s].get('autres', []):  # GOOGL et GOOG ; BRK-B à EDGAR, BRK.B dans l'appli
                 dans_l_appli = nom.replace('-', '.')
                 if SUR.match(dans_l_appli) and (nom == s or nom not in base):
-                    res[dans_l_appli] = {'devise': 'USD', 'trimestres': lignes}
+                    res[dans_l_appli] = {'devise': monnaie, 'trimestres': lignes}
     avant = publies()
     verifier(avant, res)
     ranger(DOSSIER, en_paquets(res))

@@ -153,9 +153,6 @@ CHARGES_DE = {'ventes - CostsAndExpenses': 'charges_totales', 'ventes - Operatin
 ACTIF = ['tresorerie', 'tresorerie_et_sommes_bloquees', 'placements', 'actif_ct', 'immobilisations', 'immobilisations_et_bail', 'biens_loues',
          'goodwill', 'incorporels', 'impots_differes_actifs', 'placements_lt', 'autres_actifs_lt']
 PASSIF = ['dette_longue_part_courante', 'loyers_ct', 'passif_ct', 'dette_longue_hors_part_courante', 'loyers_lt', 'dette_longue', 'dettes_totales']
-# Une monnaie de plus sur l'un de ces totaux, au même exercice : la société publie aussi ses comptes dans sa monnaie.
-TOTAUX_DE_DEVISE = ['Assets', 'LiabilitiesAndStockholdersEquity', 'StockholdersEquity', 'CashAndCashEquivalentsAtCarryingValue', 'NetIncomeLoss',
-                    'ProfitLoss', 'Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax']
 # Les capitaux propres de toute la société, sous chacun de leurs noms : négatifs, ils expliquent un passif plus grand que l'actif.
 CAPITAUX_PUBLIES = ['StockholdersEquity', 'StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest', 'CommonStockholdersEquity',
                     'MembersEquity', 'MembersCapital', 'LimitedLiabilityCompanyLlcMembersEquityIncludingPortionAttributableToNoncontrollingInterest',
@@ -225,25 +222,6 @@ def ajouts_de(periodes, origine, faits):
                 return {code: (faits[numero, fin, e], e) for code, l in AJOUTS.items()
                         if (e := next((e for e in l if (numero, fin, e) in faits), None))}
     return {}
-
-
-def autres_monnaies(companyfacts, fins):
-    """Les monnaies dans lesquelles la société convertit ses comptes pour le lecteur : dans un même rapport, au moins trois totaux d'un même
-    exercice (clos à une date de `fins`) sont écrits en dollars et dans cette monnaie, avec un rapport différent de 1."""
-    faits = (companyfacts.get('facts') or {}).get('us-gaap') or {}
-    convertis = {}  # (rapport, monnaie, clôture) : les totaux écrits à un autre cours
-    for e in TOTAUX_DE_DEVISE:
-        unites = (faits.get(e) or {}).get('units', {})
-        dollars = {(f.get('accn'), f.get('start'), f['end']): f['val'] for f in unites.get('USD', [])
-                   if f.get('form') in fa.FORMES and f['end'] in fins}
-        for unite, liste in unites.items():
-            if unite == 'USD' or len(unite) != 3 or not (unite.isalpha() and unite.isupper()):
-                continue
-            for f in liste:
-                x = dollars.get((f.get('accn'), f.get('start'), f['end']))
-                if x and f['val'] and f.get('form') in fa.FORMES and abs(f['val'] / x - 1) > 0.001:
-                    convertis.setdefault((f.get('accn'), unite, f['end']), set()).add(e)
-    return {unite for (_, unite, _), totaux in convertis.items() if len(totaux) >= 3}
 
 
 def paiement_d_interets(periodes):
@@ -394,7 +372,7 @@ def prouver(lire, cik, anciens, exos):
     trimestriels."""
     donnees = [(c, lire(c)) for c in [cik] + anciens]
     fins = {x['fin'] for x in exos}
-    monnaies = sorted({m for _, d in donnees for m in autres_monnaies(d, fins)})
+    monnaies = sorted({m for _, d in donnees for m in fa.autres_monnaies(d, fins)})
     if monnaies:
         return {'monnaies': monnaies}
     complets = [fa.rapports(d) for _, d in donnees]

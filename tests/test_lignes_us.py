@@ -203,7 +203,7 @@ def test_bmy_une_des_deux_lectures_tombe_juste(essai):
 def test_dollars_de_conversion_retires(essai):
     societes, mesures, _ = essai
     assert 'NIO' not in societes and mesures['converties'] == {'NIO': ['CNY']}
-    assert lg.autres_monnaies(ESSAI['YETI']['companyfacts'], {'2026-01-03'}) == set()
+    assert lg.fa.autres_monnaies(ESSAI['YETI']['companyfacts'], {'2026-01-03'}) == set()
 
 
 def test_en_tete_des_paquets(essai):
