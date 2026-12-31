@@ -1,0 +1,135 @@
+{
+ "format": 1,
+ "a_savoir": "Des calculs sur des comptes publiés, pas un conseil d'achat ni de vente. La liste de chaque indice n'est pas ici : seule son empreinte (SHA-256 du fichier exact, clé au hasard comprise) l'est, pour prouver son contenu le jour où elle sera montrée. Le programme et les données sont publics : l'empreinte ne garde pas un secret.",
+ "methode": "indice/METHODE-INDICES.md",
+ "programme": "indice/indices_methodes.py",
+ "colonnes": [
+  "date",
+  "niveau",
+  "correction",
+  "societes",
+  "cloturesAnciennes",
+  "evenements",
+  "empreinteEvenements"
+ ],
+ "suivi": [
+  {
+   "date": "2026-12-31",
+   "regles": [
+    "Un niveau par mois, à la dernière séance, avec les clôtures que la SEC publie ; clôture la plus proche d'avant, 60 séances au plus.",
+    "Un fichier de la SEC pas encore paru trois mois après la séance n'est plus attendu : le niveau se calcule avec les clôtures d'avant.",
+    "Un niveau publié ne change jamais. Une erreur trouvée après coup se corrige dans le niveau suivant, recalculé depuis le départ ; la correction, en points, est écrite à côté.",
+    "À côté de chaque niveau, aussi : le nombre de sociétés, celui des clôtures vieilles de plus de 10 séances, celui des événements inscrits à la main depuis le départ (sorties, divisions, scissions…), et l'empreinte de leurs fichiers."
+   ]
+  }
+ ],
+ "indices": [
+  {
+   "code": "prudence",
+   "nom": "Fundlib Prudence",
+   "calcule": "Les sociétés qui remplissent sept critères d'après Benjamin Graham, sans celui des vingt ans de dividendes : actif à court terme au moins double des dettes à court terme, dix ans sans perte, prix modéré par rapport au bénéfice et aux capitaux propres.",
+   "regles": [
+    "Sociétés cotées à New York qui publient un rapport annuel américain, en dollars ; une ligne par société.",
+    "Capitalisation d'au moins 300 millions de dollars, d'après la dernière clôture publiée par la SEC ; comptes de moins de 18 mois.",
+    "Une donnée qui manque écarte la société.",
+    "Liquidité courante de 2 au moins ; fonds de roulement au moins égal à la dette à long terme.",
+    "Aucune perte sur 10 ans ; bénéfice en hausse de 33 % au moins sur 10 ans (moyennes de 3 ans).",
+    "PER de 15 au plus ; PER × cours ÷ capitaux propres de 22,5 au plus.",
+    "30 sociétés au plus : au-delà, les plus grandes par le chiffre d'affaires.",
+    "Liste refaite une fois par an, le dernier jour de bourse de décembre.",
+    "Parts égales au départ, 10 % au plus par société ; avec moins de dix sociétés, le reste n'est pas placé et ne varie pas.",
+    "Une société rachetée ou retirée de la cote sort à son dernier cours connu ; sa part va aux autres, sans en porter une au-dessus de 10 %, et le reste n'est plus placé.",
+    "Une division d'actions ne change pas le niveau ; après une scission, la valeur des actions reçues s'ajoute à la part de la société d'origine.",
+    "Dividendes non comptés."
+   ],
+   "depart": "2026-12-31",
+   "base": 100,
+   "listes": [
+    {
+     "date": "2026-12-31",
+     "clotures": {
+      "de": "2026-11-09",
+      "a": "2026-11-27"
+     },
+     "societes": 11,
+     "empreinte": "43d6fcce24661fb2d09057a75d9505ff0c395b9dc08995a7f6584f7ac8b6eca5",
+     "empreinte_methode": "af9482aaaf0951d98f357a58bc3843e70fbaec104de060f0fc3bbcfee0f32625"
+    }
+   ],
+   "niveaux": [],
+   "mois_sans_niveau": []
+  },
+  {
+   "code": "rentabilite",
+   "nom": "Fundlib Rentabilité",
+   "calcule": "Les 30 premières du classement de Joel Greenblatt : une forte rentabilité du capital et un prix bas par rapport au résultat d'exploitation.",
+   "regles": [
+    "Sociétés cotées à New York qui publient un rapport annuel américain, en dollars ; une ligne par société.",
+    "Capitalisation d'au moins 300 millions de dollars, d'après la dernière clôture publiée par la SEC ; comptes de moins de 18 mois.",
+    "Une donnée qui manque écarte la société.",
+    "Une société bénéficiaire dont le PER ne se calcule pas sûrement est écartée : son cours et ses comptes ne vont peut-être plus ensemble.",
+    "Hors finance, immobilier et services aux collectivités, d'après le code d'activité déclaré à la SEC ou le secteur de l'appli.",
+    "Un rang pour la rentabilité du capital (résultat d'exploitation ÷ capital d'exploitation : fonds de roulement d'exploitation et immobilisations corporelles), un rang pour le rendement d'exploitation (résultat d'exploitation ÷ capitalisation, dettes comprises, trésorerie déduite) ; les deux s'additionnent.",
+    "Les biens corporels publiés sur une autre ligne (puits, mines, matériel loué…) comptent quand le bilan le prouve ; s'il reste un doute sur plus d'un cinquième des immobilisations, pas de rang.",
+    "Pas de rang sans résultat d'exploitation positif, ni avec un capital d'exploitation nul ou négatif : le rapport n'a plus de sens.",
+    "Les 30 plus petits totaux ; à égalité, le plus grand chiffre d'affaires.",
+    "Liste refaite une fois par an, le dernier jour de bourse de décembre.",
+    "Parts égales au départ, 10 % au plus par société ; avec moins de dix sociétés, le reste n'est pas placé et ne varie pas.",
+    "Une société rachetée ou retirée de la cote sort à son dernier cours connu ; sa part va aux autres, sans en porter une au-dessus de 10 %, et le reste n'est plus placé.",
+    "Une division d'actions ne change pas le niveau ; après une scission, la valeur des actions reçues s'ajoute à la part de la société d'origine.",
+    "Dividendes non comptés."
+   ],
+   "depart": "2026-12-31",
+   "base": 100,
+   "listes": [
+    {
+     "date": "2026-12-31",
+     "clotures": {
+      "de": "2026-11-09",
+      "a": "2026-11-27"
+     },
+     "societes": 30,
+     "empreinte": "ffeed694cb9277a0ac155b21e1226b0db7ef0ee2c45310cc395531c8a11ff3e7",
+     "empreinte_methode": "af9482aaaf0951d98f357a58bc3843e70fbaec104de060f0fc3bbcfee0f32625"
+    }
+   ],
+   "niveaux": [],
+   "mois_sans_niveau": []
+  },
+  {
+   "code": "redressement",
+   "nom": "Fundlib Redressement",
+   "calcule": "Parmi les sociétés les moins chères par rapport à leurs capitaux propres, celles dont les comptes s'améliorent : un score de Joseph Piotroski de 8 ou 9.",
+   "regles": [
+    "Sociétés cotées à New York qui publient un rapport annuel américain, en dollars ; une ligne par société.",
+    "Capitalisation d'au moins 300 millions de dollars, d'après la dernière clôture publiée par la SEC ; comptes de moins de 18 mois.",
+    "Une donnée qui manque écarte la société.",
+    "Une société bénéficiaire dont le PER ne se calcule pas sûrement est écartée : son cours et ses comptes ne vont peut-être plus ensemble.",
+    "Le cinquième des sociétés au cours le plus bas par rapport aux capitaux propres.",
+    "Un score de Piotroski de 8 ou 9 ; un score mesuré sur 8 signaux au lieu de 9 compte tel quel.",
+    "30 sociétés au plus : au-delà, les plus grandes par le chiffre d'affaires.",
+    "Liste refaite une fois par an, le dernier jour de bourse de décembre.",
+    "Parts égales au départ, 10 % au plus par société ; avec moins de dix sociétés, le reste n'est pas placé et ne varie pas.",
+    "Une société rachetée ou retirée de la cote sort à son dernier cours connu ; sa part va aux autres, sans en porter une au-dessus de 10 %, et le reste n'est plus placé.",
+    "Une division d'actions ne change pas le niveau ; après une scission, la valeur des actions reçues s'ajoute à la part de la société d'origine.",
+    "Dividendes non comptés."
+   ],
+   "depart": "2026-12-31",
+   "base": 100,
+   "listes": [
+    {
+     "date": "2026-12-31",
+     "clotures": {
+      "de": "2026-11-09",
+      "a": "2026-11-27"
+     },
+     "societes": 12,
+     "empreinte": "f69964238b676e8f20e4cf040839efc7d7ce63f1adc4946e5b075ce5a0decdcf",
+     "empreinte_methode": "af9482aaaf0951d98f357a58bc3843e70fbaec104de060f0fc3bbcfee0f32625"
+    }
+   ],
+   "niveaux": [],
+   "mois_sans_niveau": []
+  }
+ ]
+}
