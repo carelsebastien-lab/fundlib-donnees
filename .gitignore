@@ -3,3 +3,6 @@ __pycache__/
 comptes-europe-essai.json
 controle.md
 comptes-etrangers-essai.json
+
+# Comptes en lignes : bâtis par edgar/construire_lignes_us.py, gardés hors de ce dépôt public
+lignes-us-paquets/

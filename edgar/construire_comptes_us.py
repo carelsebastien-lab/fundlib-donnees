@@ -28,7 +28,7 @@ RACINE = os.path.dirname(ICI)
 sys.path.insert(0, RACINE)
 sys.path.insert(0, ICI)
 from comptes_communs import (COUVERTURE, GARDEES, HISTORIQUE, METHODES, MONTANTS, RESULTATS, bilan, borne, dans_ses_bornes, ecarter,  # noqa: E402
-                             ecrire_historique, ecrire_manques, historique, manques_ligne, methodes, resultats)
+                             ecrire_historique, ecrire_manques, flux_libre, historique, manques_ligne, methodes, resultats)
 import faits_annuels as fa  # noqa: E402
 from raisons import RAISONS, raisons_des_vides  # noqa: E402
 from dettes import dette_financiere, etiquettes_dementies  # noqa: E402
@@ -138,7 +138,7 @@ def lignes_societe(exos):
     serie, facteurs, siens = {}, {}, []  # serie, facteurs : par année, pour regarder en arrière ; siens : les montants de chaque exercice
     for x in exos:
         v = x['v'].get
-        fcf = v('flux_exploitation') - v('investissements') if v('flux_exploitation') is not None and v('investissements') is not None else None
+        fcf = flux_libre(x['v'])
         siens.append({'ca': v('ca'), 'net': v('net'), 'fcf': fcf})
         serie[x['rang']] = siens[-1]
         facteurs[x['rang']] = x['croissance']
@@ -277,8 +277,11 @@ def verifier(chemin, sortie):
             raise SystemExit('comptes-us.json n\'est pas remplacé (FORCER=1 pour passer outre)')
 
 
-def main():
-    bourse = cotees()
+def lire_societes(bourse, archive):
+    """La lecture des sociétés cotées, sans rien calculer : mêmes sociétés, mêmes numéros, mêmes rapports pour tout ce qui publie leurs comptes.
+    bourse : cotees(). Renvoie (lues, autres, remplacements) : lues, une par société, dans l'ordre de la table :
+    {'cik_cote', 'symbole', 'nom', 'cik' (le numéro lu), 'exos' (fa.lire_exercices), 'anciens' (les anciens numéros repris)} ;
+    autres : {numéro: [autres symboles]} ; remplacements : le nombre de numéros remplacés."""
     societes, autres = {}, {}
     for cik, nom, symbole, place in bourse:
         if place not in BOURSES:
@@ -287,7 +290,6 @@ def main():
             societes[cik] = (symbole, nom)
         elif symbole != societes[cik][0]:
             autres.setdefault(cik, []).append(symbole)  # autre catégorie d'actions (GOOG pour GOOGL…)
-    archive = Archive(telecharger(ARCHIVE, 'companyfacts.zip'))
     symboles = {ligne[0] for ligne in bourse}
     lus, sans_symbole = {}, {}
     for cik, nom, contenu in archive.toutes({c: s for c, (s, _) in societes.items()}):
@@ -296,8 +298,6 @@ def main():
         elif cik not in symboles:
             sans_symbole[cik] = (nom, contenu)
     print(f'{len(lus)} sociétés cotées et {len(sans_symbole)} sans symbole ont des comptes annuels ({time.strftime("%H:%M:%S")})', flush=True)
-    a_des_ventes = lambda exos: any('ca' in x['v'] for x in exos)
-
     # Une société sans comptes sous son numéro actuel : ceux du seul numéro sans symbole de même nom, s'il publie encore.
     par_nom, par_marque = {}, {}
     for cik, (nom, marques) in sans_symbole.items():
@@ -316,10 +316,11 @@ def main():
             nom_c, raps = archive.societe(anciens[0])
             lus[cik] = (nom_c, fa.lire_exercices(raps))
 
-    sortie, manques, tout, repris, vides = {}, {}, {}, 0, {}
+    lues = []
     for cik_cote, (symbole, nom) in societes.items():
         cik = remplacement.get(cik_cote, cik_cote)
         nom_lu, exos = lus.get(cik_cote, (nom, []))
+        anciens_repris = []
         if exos and a_des_ventes(exos):
             suite = anciens_numeros(cik, exos, nom_lu, sans_symbole, par_marque, archive)
             if suite:
@@ -327,11 +328,30 @@ def main():
                 de_plus = sum(1 for x in ensemble if x['fin'] < exos[0]['fin'])
                 if de_plus and len(ensemble) > len(exos):
                     exos = ensemble
-                    repris += 1
+                    anciens_repris = [c for c, _, _ in suite]
                     print(f'ancien numéro : {symbole} (CIK {cik}, {nom}) reprend {de_plus} exercices de '
                           + ' puis '.join(f'{c} ({n})' for c, n, _ in suite), flush=True)
-        # plus aucun compte depuis longtemps, ou jamais de ventes (une coquille) : pas de comptes à montrer
-        if not exos or not a_des_ventes(exos) or exos[-1]['rang'] < AN - 7 or FONDS.search(nom):
+        lues.append({'cik_cote': cik_cote, 'symbole': symbole, 'nom': nom, 'cik': cik, 'exos': exos, 'anciens': anciens_repris})
+    return lues, autres, len(remplacement)
+
+
+def a_des_ventes(exos):
+    return any('ca' in x['v'] for x in exos)
+
+
+def sans_comptes(nom, exos):
+    """Plus aucun compte depuis longtemps, ou jamais de ventes (une coquille) : pas de comptes à montrer."""
+    return not exos or not a_des_ventes(exos) or exos[-1]['rang'] < AN - 7 or bool(FONDS.search(nom))
+
+
+def main():
+    bourse = cotees()
+    lues, autres, remplaces = lire_societes(bourse, Archive(telecharger(ARCHIVE, 'companyfacts.zip')))
+    sortie, manques, tout, vides = {}, {}, {}, {}
+    repris = sum(bool(s['anciens']) for s in lues)
+    for s in lues:
+        cik_cote, symbole, nom, cik, exos = s['cik_cote'], s['symbole'], s['nom'], s['cik'], s['exos']
+        if sans_comptes(nom, exos):
             manques[symbole] = {'nom': nom, 'raison': 'sans_comptes'}
             continue
         lignes = ecarter(COLONNES, lignes_societe(exos))
@@ -356,7 +376,7 @@ def main():
     with open(os.path.join(RACINE, 'raisons-us.json'), 'w') as f:  # pourquoi chaque case du dernier exercice est vide (raisons.py)
         json.dump({'prepare_le': date.today().isoformat(), 'raisons': RAISONS, 'societes': dict(sorted(vides.items()))}, f, ensure_ascii=False, separators=(',', ':'))
     print(f'{len(sortie)} sociétés, {os.path.getsize(chemin) / 1e6:.1f} Mo, {sum(len(t["exercices"]) for t in tout.values())} exercices dans '
-          f'l\'historique, {len(remplacement)} numéros remplacés, {repris} anciens numéros repris')
+          f'l\'historique, {remplaces} numéros remplacés, {repris} anciens numéros repris')
     ecrire_manques(os.path.join(RACINE, 'manques-us.json'), 'SEC EDGAR (companyfacts XBRL)', manques)
     print(f'{len(manques)} sociétés avec des manques (manques-us.json)')
 

@@ -791,11 +791,8 @@ def epurer(raps, dire=None):
         raps = {n: r for n, r in raps.items() if n not in faux}
 
 
-def lire_exercices(raps, *anciens, dire=None):
-    """Les exercices d'une société, du plus ancien au plus récent : [{'fin', 'rang', 'v': {grandeur: valeur}, 'etiquettes', 'preuve_ca',
-    'croissance': ventes ÷ ventes d'avant dans un même rapport, 'actions_avant'}]. Une grandeur absente n'est pas dans 'v'.
-
-    anciens : les rapports publiés sous d'autres numéros, un dictionnaire par numéro ; chacun s'épure seul."""
+def rapports_retenus(raps, *anciens, dire=None):
+    """(rapports, ce qu'ils apprennent sur les ventes) que lire_exercices lit : épurés, avec ceux des anciens numéros."""
     raps, usages = epurer(raps, dire)
     if anciens:
         clos = lambda r: max((f for f, p in r['exercices'].items() if _parle(p)), default=None)
@@ -804,6 +801,17 @@ def lire_exercices(raps, *anciens, dire=None):
         libre = lambda r: (f := clos(r)) is None or all(abs((jour(f) - jour(g)).days) > 10 for g in siens)
         raps = {**{n: r for a in anciens for n, r in epurer(a)[0].items() if libre(r)}, **raps}
         usages = habitudes([(f, p) for r in raps.values() for f, p in r['exercices'].items()])
+    return raps, usages
+
+
+def lire_exercices(raps, *anciens, dire=None, periodes=None):
+    """Les exercices d'une société, du plus ancien au plus récent : [{'fin', 'rang', 'v': {grandeur: valeur}, 'etiquettes', 'preuve_ca',
+    'croissance': ventes ÷ ventes d'avant dans un même rapport, 'actions_avant'}]. Une grandeur absente n'est pas dans 'v'.
+
+    anciens : les rapports publiés sous d'autres numéros, un dictionnaire par numéro ; chacun s'épure seul.
+    periodes : une liste que l'on veut remplie, pour chaque exercice rendu, des périodes d'un an qui le donnent, la préférée d'abord (les
+    objets mêmes de raps : ils disent de quel rapport vient un montant)."""
+    raps, usages = rapports_retenus(raps, *anciens, dire=dire)
     if not raps:
         return []
     fins = exercices(raps)
@@ -863,6 +871,8 @@ def lire_exercices(raps, *anciens, dire=None):
             lus.append((ex, [p for i in ordre if (p := _periode(recents[i], fin))]))
             completer(ex, recents, fin)
     completer_exploitation(lus)
+    if periodes is not None:
+        periodes.extend(p for _, p in lus)
     return res
 
 

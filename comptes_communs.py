@@ -70,6 +70,12 @@ def historique(serie, an):
     return [dans_ses_bornes(c, r[c], lo, hi) for c, lo, hi in HISTORIQUE]
 
 
+def flux_libre(v):
+    """Le flux de trésorerie libre d'un exercice (v : ses grandeurs) : flux d'exploitation - investissements ; None s'il manque l'un des deux."""
+    a, b = v.get('flux_exploitation'), v.get('investissements')
+    return a - b if a is not None and b is not None else None
+
+
 def resultats(ca, fcf):
     """Les valeurs de RESULTATS, en millions. Une grandeur inconnue : None."""
     return [round(x / 1e6, 3) if x is not None else None for x in (ca, fcf)]

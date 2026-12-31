@@ -38,6 +38,16 @@ COLONNES = ['fin_exercice', 'ca_m', 'net_m', 'fcf_m', 'roic', 'roe', 'marge', 'm
 TOLERANCE = 0.02
 
 
+def symboles_de_l_appli(symbole, autres, societes, source):
+    """[(symbole lu, symbole de l'appli)] sous lesquels une société est rangée ; societes : les symboles qui ont leur propre société."""
+    res = []
+    for nom in [symbole] + autres:
+        dans_l_appli = nom.replace('-', '.') if source == 'edgar' else nom
+        if SUR.match(dans_l_appli) and (nom == symbole or nom not in societes):
+            res.append((nom, dans_l_appli))
+    return res
+
+
 def choisir(fichier, source):
     """{symbole: {'source', 'devise', 'exercices'}} : les colonnes de l'historique, une ligne par exercice ; une ligne vide est
     retirée. Une société cotée sous plusieurs symboles (GOOGL, GOOG) est rangée sous chacun.
@@ -49,9 +59,8 @@ def choisir(fichier, source):
     for symbole, s in fichier['societes'].items():
         lignes = [[l[i] if i is not None else None for i in rang] for l in s['exercices']]
         lignes = [l for l in lignes if any(x is not None for x in l[1:])]
-        for nom in [symbole] + s.get('autres', []):
-            dans_l_appli = nom.replace('-', '.') if source == 'edgar' else nom
-            if lignes and SUR.match(dans_l_appli) and (nom == symbole or nom not in fichier['societes']):
+        for nom, dans_l_appli in symboles_de_l_appli(symbole, s.get('autres', []), fichier['societes'], source):
+            if lignes:
                 res[dans_l_appli] = {'source': source, 'devise': s.get('devise'), 'exercices': lignes}
                 # les exercices pris dans le rapport de l'année suivante (retraités) : l'appli peut le dire
                 if redonnes := [f for f in s.get('redonnes', []) if f in {l[0] for l in lignes}]:
