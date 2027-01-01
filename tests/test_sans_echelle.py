@@ -247,6 +247,63 @@ def test_la_tolerance_du_temoin(fois, confirme):
     assert (ft.rapports_sans_echelle(d) == {'q20111'}) is confirme
 
 
+def test_un_rapport_annuel_peut_servir_de_temoin_a_un_10q():
+    # le seul rapport en milliers qui redonne ce trimestre est un 10-K
+    d = trimestriels({(2011, 1)}, ans=(2011,))
+    for c in d['facts']['us-gaap'].values():
+        for unite, liste in c['units'].items():
+            if 'shares' not in unite:
+                liste += [{**f, 'accn': 'k', 'form': '10-K', 'val': f['val'] * 1000} for f in liste if f['accn'] == 'q20111']
+    assert 'q20111' in ft.rapports_sans_echelle(d)
+
+
+# --- Les lignes de la règle que les essais ne figeaient pas ---------------------------------------------------------------
+
+def test_une_grande_perte_n_est_pas_un_petit_montant():
+    p = _postes(20)
+    p.update({f'E{i}': -2_000_111 - i for i in range(3)})
+    assert _deux(p, _mille(p)) == set()
+
+
+def test_les_montants_nuls_ne_comptent_pas():
+    p = _postes(20)
+    temoin = _mille(p)
+    assert _deux(p | {f'Z{i}': 0 for i in range(10)}, temoin | {f'Z{i}': 0 for i in range(10)}) == {'a'}
+
+
+def test_deux_periodes_de_meme_fin_ne_sont_pas_le_meme_montant():
+    faits = {}
+    for numero, debut, fois in (('a', '2010-01-01', 1), ('b', '2010-10-01', 1000)):
+        for e, v in _postes(20).items():
+            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
+                {'accn': numero, 'form': '10-K', 'filed': '2012-03-01', 'start': debut, 'end': '2010-12-31', 'val': v * fois})
+    assert fa.rapports_sans_echelle({'facts': {'us-gaap': faits}}) == set()
+
+
+def _marques(*rapports_):
+    """Des rapports construits pour lu_sans_echelle : (sans échelle, {fin: postes}, {jour: postes})."""
+    return [{'exercices': e, 'dates': d, **({'sans_echelle': True} if s else {})} for s, e, d in rapports_]
+
+
+@pytest.mark.parametrize('jour_du_bilan, retire', [('2010-12-31', True), ('2011-01-03', True), ('2009-12-31', False)])
+def test_le_bilan_compte_a_dix_jours_de_la_cloture(jour_du_bilan, retire):
+    raps = _marques((True, {'2010-12-31': {'Revenues': 5}}, {jour_du_bilan: {'Assets': 771}}), (False, {'2010-12-31': {'Revenues': 5000}}, {}))
+    assert fa.lu_sans_echelle({'actif_total': 771}, raps, '2010-12-31') is retire
+
+
+def test_un_montant_de_l_exercice_venu_du_seul_rapport_sans_echelle():
+    raps = _marques((True, {'2010-12-31': {'Revenues': 771}}, {}), (False, {'2010-12-31': {'NetIncomeLoss': 5000}}, {}))
+    assert fa.lu_sans_echelle({'ca': 771}, raps, '2010-12-31')
+
+
+def test_la_copie_convertie_d_un_rapport_sans_echelle_est_marquee_aussi():
+    d = societe(*PLUS_NOMBREUX, monnaie='CNY')
+    for c in d['facts']['us-gaap'].values():
+        c['units']['USD'] = [{**f, 'val': f['val'] / 7} for f in c['units']['CNY']]
+    raps = fa.rapports(d, 'CNY')
+    assert {n for n, r in raps.items() if r['jumeau_de'].get('sans_echelle')} == {'a', 'b', 'c'}
+
+
 def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():
     import construire_comptes_etrangers as et
     faits = societe(*PLUS_NOMBREUX)['facts']['us-gaap']
