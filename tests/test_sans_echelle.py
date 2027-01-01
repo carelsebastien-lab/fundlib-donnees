@@ -145,6 +145,21 @@ def test_un_montant_venu_du_seul_rapport_sans_echelle_vide_l_exercice():
     assert not fa.lu_sans_echelle(v, recents, '2013-12-31')  # aucun rapport n'en parle
 
 
+def test_un_exercice_dont_aucun_rapport_n_est_juste_est_retire_meme_sans_montant_recopie():
+    # un montant calculé (une somme) ne figure dans aucun rapport : l'exercice sort quand même
+    raps = fa.rapports(societe(('a', 2011, [2009, 2010], 1)))
+    raps['a']['sans_echelle'] = True
+    assert fa.lu_sans_echelle({'ca': 123}, list(raps.values()), '2010-12-31')
+
+
+def test_un_montant_redit_par_un_rapport_juste_a_son_temoin():
+    treso = {TRESORERIE: 771}
+    raps = fa.rapports(societe(('a', 2011, [2010], 1, treso), ('d', 2012, [2010], 1000, {TRESORERIE: 0.771})))
+    raps['a']['sans_echelle'] = True
+    assert raps['d']['dates']['2010-12-31'][TRESORERIE] == 771
+    assert not fa.lu_sans_echelle({'tresorerie': 771}, list(raps.values()), '2010-12-31')
+
+
 def test_dans_la_monnaie_lue_seulement():
     d = societe(*PLUS_NOMBREUX, monnaie='CNY')
     assert fa.rapports_sans_echelle(d) == set()
@@ -175,3 +190,26 @@ def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():
     propres = et.sans_les_rapports(faits, {'a', 'b', 'c'})
     assert {f['accn'] for c in propres.values() for l in c['units'].values() for f in l} == {'d', 'e'}
     assert et.annuels(propres, ['Revenues'], 'USD', True) == {f'{an}-12-31': montants(an)['Revenues'] * 1000 for an in range(2012, 2016)}
+
+
+def test_le_robot_des_societes_etrangeres_ecarte_le_rapport_sans_echelle(tmp_path, monkeypatch):
+    import json
+    import zipfile
+    import construire_comptes_etrangers as et
+    faits = {}
+    for numero, annees, facteur in (('a', [2016, 2017], 1), ('d', [2016, 2017, 2018], 1000)):
+        for an in annees:
+            for e, v in (('Revenue', 900_011 + an), ('ProfitLoss', 90_011 + an)):
+                faits.setdefault(e, {'units': {'EUR': []}})['units']['EUR'].append(
+                    {'accn': numero, 'form': '20-F', 'start': f'{an}-01-01', 'end': f'{an}-12-31', 'val': v * facteur})
+    with zipfile.ZipFile(tmp_path / 'a.zip', 'w') as z:
+        z.writestr('CIK0000000002.json', json.dumps({'facts': {'ifrs-full': faits}}))
+    from construire_comptes_us import COLONNES as colonnes
+    (tmp_path / 'comptes-us.json').write_text(json.dumps({'colonnes': colonnes, 'societes': {}}), encoding='utf-8')
+    monkeypatch.setattr(et, 'telecharger', lambda url, nom: str(tmp_path / 'a.zip'))
+    monkeypatch.setattr(et, 'cotees', lambda: [[2, 'BBB NV', 'BBB', 'NYSE']])
+    monkeypatch.setattr(et, 'RACINE', str(tmp_path))
+    monkeypatch.setenv('ESSAI', 'BBB')
+    et.main()
+    lignes = json.loads((tmp_path / 'comptes-etrangers-essai.json').read_text())['societes']['BBB']['exercices']
+    assert [l[colonnes.index('ca_m')] for l in lignes] == [902.027, 902.028, 902.029]
