@@ -237,6 +237,13 @@ def test_un_10q_juste_face_a_un_rapport_mille_fois_trop_grand_n_est_pas_retire()
     assert ft.rapports_sans_echelle(d) == set()
 
 
+def test_une_perte_par_action_balisee_sans_son_signe_confirme_quand_meme():
+    d = trimestriels({(2011, 1)})
+    for f in d['facts']['us-gaap']['EarningsPerShareBasic']['units']['USD/shares']:
+        f['val'] = -f['val']
+    assert ft.rapports_sans_echelle(d) == {'q20111'}
+
+
 @pytest.mark.parametrize('fois, confirme', [(0.0004, False), (0.0006, True), (0.0019, True), (0.0025, False), (1, False)])
 def test_la_tolerance_du_temoin(fois, confirme):
     d = trimestriels({(2011, 1)})
