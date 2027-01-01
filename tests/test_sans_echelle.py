@@ -168,7 +168,7 @@ def test_dans_la_monnaie_lue_seulement():
 
 
 def test_les_trimestres_ne_lisent_pas_un_rapport_annuel_sans_echelle():
-    assert ft.lire(societe(*PLUS_NOMBREUX), fa.epurer({}, None)[1]) == []  # des rapports annuels seuls : aucun trimestre
+    assert ft.rapports_sans_echelle(societe(*PLUS_NOMBREUX)) == {'a', 'b', 'c'}  # la règle annuelle, sans autre témoin
 
 
 # --- Les trimestres retirés ne font pas remonter les plus anciens --------------------------------------------------------
@@ -211,6 +211,40 @@ def test_un_trimestre_retire_laisse_un_trou_et_ne_fait_rien_remonter():
 def test_les_trimestres_dans_la_monnaie_lue():
     d = trimestriels({(2011, 3)}, monnaie='CNY')
     assert fins(d, combien=4, monnaie='CNY') == ['2012-03-31', '2012-06-30', '2012-09-30']
+
+
+# --- Le témoin d'un 10-Q : bénéfice / (bénéfice par action x titres) vaut environ 0,001 -----------------------------------
+
+def test_un_10q_sans_echelle_confirme_par_le_benefice_par_action():
+    assert ft.rapports_sans_echelle(trimestriels({(2011, 1)})) == {'q20111'}
+
+
+def test_sans_benefice_par_action_ou_sans_titres_rien_n_est_retire():
+    assert ft.rapports_sans_echelle(trimestriels({(2011, 1)}, par_action=False)) == set()
+    d = trimestriels({(2011, 1)})
+    del d['facts']['dei']
+    assert ft.rapports_sans_echelle(d) == set()
+    assert fa.rapports_sans_echelle(d, formes=fa.FORMES | ft.T_FORMES) == {'q20111'}  # la règle des montants seule le prendrait
+
+
+def test_un_10q_juste_face_a_un_rapport_mille_fois_trop_grand_n_est_pas_retire():
+    # le cas inverse : les autres 10-Q sont mille fois trop grands, celui-ci est juste, son bénéfice par action le dit
+    d = trimestriels({(2011, 1)})
+    for f in d['facts']['us-gaap']['EarningsPerShareBasic']['units']['USD/shares']:
+        if f['accn'] == 'q20111':
+            f['val'] = f['val'] / 1000  # ses montants sont les vrais : le bénéfice par action les redit (rapport 1)
+    assert fa.rapports_sans_echelle(d, formes=fa.FORMES | ft.T_FORMES) == {'q20111'}
+    assert ft.rapports_sans_echelle(d) == set()
+
+
+@pytest.mark.parametrize('fois, confirme', [(0.0004, False), (0.0006, True), (0.0019, True), (0.0025, False), (1, False)])
+def test_la_tolerance_du_temoin(fois, confirme):
+    d = trimestriels({(2011, 1)})
+    for f in d['facts']['us-gaap']['EarningsPerShareBasic']['units']['USD/shares']:
+        if f['accn'] == 'q20111':
+            net = next(x['val'] for x in d['facts']['us-gaap']['NetIncomeLoss']['units']['USD'] if x['accn'] == 'q20111' and x['end'] == f['end'])
+            f['val'] = net / (fois * 2_000_000)
+    assert (ft.rapports_sans_echelle(d) == {'q20111'}) is confirme
 
 
 def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():

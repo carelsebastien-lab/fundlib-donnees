@@ -19,6 +19,11 @@ from faits_annuels import egal, jour
 T_FORMES = {'10-Q', '10-Q/A', '10-QT', '10-QT/A'}
 A_FORMES = {'10-K', '10-K/A', '10-KT', '10-KT/A'}
 FLUX = ('flux_exploitation', 'investissements')
+# Le témoin d'un 10-Q sans échelle : ses montants en milliers mais son bénéfice par action et ses titres (page de garde) entiers, le bénéfice ÷
+# (bénéfice par action × titres) vaut environ 0,001 au lieu de 1. Un facteur 2 de part et d'autre couvre les arrondis au cent et les titres comptés
+# à la date de la couverture. Mesuré sur toute l'archive (1er janvier 2027) : les 101 rapports confirmés vont de 0,0005 à 0,00125, les autres
+# mesurables sont au-delà de 0,003.
+TEMOIN = (0.0005, 0.002)
 
 
 def rapports(companyfacts, monnaie='USD', seulement=None):
@@ -44,6 +49,42 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
             elif not instant:
                 r['periodes'].setdefault((f['start'], f['end']), {}).setdefault('~' + e if temoin else e, f['val'])
     return res
+
+
+def _temoin_par_action(companyfacts, numero, monnaie):
+    """La médiane de |bénéfice ÷ (bénéfice par action × titres)| sur les périodes du rapport `numero` ; None s'il ne permet pas de la calculer."""
+    faits = companyfacts.get('facts') or {}
+    us = faits.get('us-gaap') or {}
+    titres = [f for l in ((faits.get('dei') or {}).get('EntityCommonStockSharesOutstanding') or {}).get('units', {}).values() for f in l
+              if f.get('accn') == numero]
+    if not titres:
+        return None
+    nombre = max(titres, key=lambda f: f['end'])['val']
+    par_action = {}
+    for e in ('EarningsPerShareBasic', 'EarningsPerShareBasicAndDiluted', 'IncomeLossFromContinuingOperationsPerBasicShare'):
+        for f in (us.get(e) or {}).get('units', {}).get(monnaie + '/shares', []):
+            if f.get('accn') == numero:
+                par_action.setdefault((f.get('start'), f['end']), f['val'])
+    q = sorted(abs(f['val'] / (x * nombre)) for f in (us.get('NetIncomeLoss') or {}).get('units', {}).get(monnaie, [])
+               if f.get('accn') == numero and nombre and (x := par_action.get((f.get('start'), f['end']))))
+    return q[len(q) // 2] if q else None
+
+
+def rapports_sans_echelle(companyfacts, monnaie='USD'):
+    """Les numéros des rapports à ne pas lire : les annuels sans échelle (fa.rapports_sans_echelle), et les 10-Q que la même règle reconnaît ET
+    que le témoin par action confirme. Sans ce témoin, un 10-Q est lu : on ne retire pas sur un doute (Empire Petroleum : un 10-Q/A mille fois
+    trop grand faisait passer pour sans échelle des rapports justes)."""
+    sans = fa.rapports_sans_echelle(companyfacts, monnaie)
+    avec_les_10q = fa.rapports_sans_echelle(companyfacts, monnaie, formes=fa.FORMES | T_FORMES | A_FORMES)
+    if not avec_les_10q:
+        return sans
+    trimestriels = {f['accn'] for c in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).values()
+                    for f in c.get('units', {}).get(monnaie, []) if f.get('form') in T_FORMES}
+    for n in avec_les_10q & trimestriels:
+        x = _temoin_par_action(companyfacts, n, monnaie)
+        if x is not None and TEMOIN[0] <= x <= TEMOIN[1]:
+            sans.add(n)
+    return sans
 
 
 def jours(p):
@@ -83,7 +124,7 @@ def lire(companyfacts, usages, combien=12, monnaie='USD', seulement=None):
     trimestres se comptent avant ce retrait : un trimestre retiré laisse un trou, un plus ancien ne prend pas sa place."""
     raps = rapports(companyfacts, monnaie, seulement)
     lignes = _lignes(raps, usages)[-combien:]
-    sans = fa.rapports_sans_echelle(companyfacts, monnaie, formes=fa.FORMES | T_FORMES | A_FORMES)
+    sans = rapports_sans_echelle(companyfacts, monnaie)
     if not sans & raps.keys():
         return lignes
     fins = {x['fin'] for x in lignes}

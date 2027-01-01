@@ -420,7 +420,7 @@ SANS_ECHELLE_SOUS = 1_000_000
 
 def rapports_sans_echelle(companyfacts, monnaie='USD', taxonomie='us-gaap', formes=FORMES):
     """Les numéros des rapports entiers écrits sans leur échelle, parmi ceux des `formes` (les annuels ; les trimestres y ajoutent les leurs,
-    BGSF 2023 et 2024). Un tel rapport est brut (BRUTS_AU_PLUS, PETITS_AU_MOINS) et un
+    BGSF 2023 et 2024, confirmés par un second témoin : faits_trimestriels.rapports_sans_echelle). Un tel rapport est brut (BRUTS_AU_PLUS, PETITS_AU_MOINS) et un
     autre, en milliers, donne la moitié au moins de leurs montants communs (mêmes étiquette et dates, deux au moins) mille fois plus grands,
     à 0,5 % près ; ou bien il redonne, de même, les montants d'un rapport déjà reconnu. Sans témoin, rien n'est reconnu."""
     rapports = {}  # numéro : {(étiquette, début, clôture): montant}, zéros à part
