@@ -33,7 +33,7 @@ def publie(tmp_path, au, jour, societes, bourse):
     dossier = tmp_path / jour
     dossier.mkdir()
     with pytest.MonkeyPatch.context() as mp:
-        p, _ = lancer_us(dossier, mp, societes, bourse, an=us.AN)
+        p, _ = lancer_us(dossier, mp, societes, bourse, an=None)
     return p
 
 
@@ -41,10 +41,10 @@ def test_un_numero_tout_neuf_garde_les_comptes_de_l_ancien(tmp_path, au):
     # ExxonMobil, 2026 : un nouveau numéro sans rapport annuel ; les comptes sont ceux de l'ancien, sans symbole, dernier exercice 2025
     societes = {2: {'entityName': 'ExxonMobil Holdings Corp', 'facts': {}}, 1: societe('Exxon Mobil Corp', {a: VENTES for a in range(2020, 2026)})}
     bourse = [[2, 'ExxonMobil Holdings Corp', 'XOM', 'NYSE']]
-    for jour in (VEILLE, LENDEMAIN, '2027-12-31'):
+    for jour in (VEILLE, LENDEMAIN, '2027-12-30'):
         assert list(publie(tmp_path, au, jour, societes, bourse)) == ['XOM'], jour
     # deux ans sans un nouveau rapport annuel : les comptes ne sont plus ceux d'une société qui publie
-    assert publie(tmp_path, au, '2028-01-01', societes, bourse) == {}
+    assert publie(tmp_path, au, '2027-12-31', societes, bourse) == {}
 
 
 def test_les_exercices_publies_ne_changent_pas_avec_l_annee(tmp_path, au):

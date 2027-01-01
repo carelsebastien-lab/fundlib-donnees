@@ -26,7 +26,7 @@ import dettes_ifrs  # noqa: E402
 from raccord import accorder_actions, actions_du_benefice  # noqa: E402
 import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
 sys.path.insert(0, ICI)
-from construire_comptes_us import ARCHIVE, aujourdhui, cotees, telecharger  # noqa: E402
+from construire_comptes_us import ARCHIVE, cotees, il_y_a, telecharger  # noqa: E402
 
 BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
 FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
@@ -209,8 +209,8 @@ def main():
     us = json.load(open(chemin_us))
     # une société lue par le robot américain, mais dont les comptes s'arrêtent il y a trois ans ou plus, est passée aux normes IFRS (Formula
     # Systems) : elle se relit ici, et ses comptes les plus récents l'emportent
-    limite = f'{aujourdhui().year - 2}-01-01'
-    deja = {n for s in us['societes'].values() if s['exercices'][-1][0] >= limite for n in (s.get('cik'), s.get('ancien_cik'))}
+    limite = il_y_a(3).isoformat()
+    deja = {n for s in us['societes'].values() if s['exercices'][-1][0] > limite for n in (s.get('cik'), s.get('ancien_cik'))}
     dernier = {s: v['exercices'][-1][0] for s, v in us['societes'].items()}
     candidats = {}
     for cik, nom, symbole, place in bourse:

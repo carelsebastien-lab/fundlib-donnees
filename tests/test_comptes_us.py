@@ -9,6 +9,7 @@ import ssl
 import sys
 import urllib.error
 import zipfile
+from datetime import date
 
 import pytest
 
@@ -43,7 +44,8 @@ def lancer(tmp_path, monkeypatch, societes, bourse, an=2026):
     (cache / 'company_tickers_exchange.json').write_text(json.dumps({'data': bourse}))
     monkeypatch.setattr(us, 'CACHE', str(cache))
     monkeypatch.setattr(us, 'RACINE', str(tmp_path))
-    monkeypatch.setattr(us, 'AN', an)
+    if an:  # None : le jour déjà réglé
+        monkeypatch.setattr(us, 'JOUR', date(an, 12, 31))
     us.main()
     res = []
     for ch in (tmp_path / 'comptes-us.json', tmp_path / '.cache' / 'historique-us.json'):

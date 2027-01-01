@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import zipfile
+from datetime import date
 
 import pytest
 
@@ -104,7 +105,7 @@ def essai(tmp_path_factory):
     preparer(tmp, {d['bourse'][0]: d['companyfacts'] for d in ESSAI.values()}, [d['bourse'] for d in ESSAI.values()])
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(lg, 'RACINE', str(tmp / 'sortie'))
-        mp.setattr(lg.us, 'AN', 2020)
+        mp.setattr(lg.us, 'JOUR', date(2020, 12, 31))
         lg.main(str(tmp / 'companyfacts.zip'), None, str(tmp / 'mesures.json'))
     return toutes(tmp / 'sortie' / lg.DOSSIER), json.loads((tmp / 'mesures.json').read_text()), tmp / 'sortie'
 
@@ -457,7 +458,7 @@ def test_anciens_numeros_deux_symboles_et_aucun_fichier_modifie(tmp_path, monkey
     (sortie / 'historique-paquets' / '00.json').write_text('{}')
     preparer(tmp_path, {}, [])
     avant = empreintes(sortie)
-    monkeypatch.setattr(lg.us, 'AN', 2018)
+    monkeypatch.setattr(lg.us, 'JOUR', date(2018, 12, 31))
     s = lancer(tmp_path, monkeypatch, {1652044: CAS['GOOGL'], 1288776: CAS['GOOGLE']},
                [[1652044, 'Alphabet Inc.', 'GOOGL', 'Nasdaq'], [1652044, 'Alphabet Inc.', 'GOOG', 'Nasdaq']])
     assert {k: v for k, v in empreintes(sortie).items() if not k.startswith(lg.DOSSIER)} == avant

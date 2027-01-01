@@ -22,7 +22,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 RACINE = os.path.dirname(ICI)
@@ -38,14 +38,8 @@ CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 ARCHIVE = 'https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip'
 BOURSES = {'NYSE', 'Nasdaq'}
-
-
-def aujourdhui():
-    """La date du jour ; AUJOURDHUI=2027-01-01 la remplace, pour rejouer un passage à une autre date."""
-    return date.fromisoformat(os.environ.get('AUJOURDHUI') or date.today().isoformat())
-
-
-AN = aujourdhui().year
+# Le jour du passage, d'où se comptent les limites d'âge ; AUJOURDHUI=2027-01-01 le remplace, pour rejouer un passage à une autre date.
+JOUR = date.fromisoformat(os.environ.get('AUJOURDHUI') or date.today().isoformat())
 # Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté (sauf AU_MOINS, dans comptes_communs).
 CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 1), ('marge_ebitda', -1, 1),
          ('marge_fcf', -1, 1), ('croissance', -0.9, 3), ('dette', 0, 50), ('liquidite', 0, 50),
@@ -62,6 +56,21 @@ PAS_UNE_SUITE = {(1637459, 1545158)}
 # Un fonds coté (or, pétrole, devises) dépose un 10-K, mais n'a ni ventes ni activité : pas de fiche de société.
 FONDS = re.compile(r'\b(funds?|etfs?|etns?|ishares|currencyshares|proshares|teucrium|grayscale)\b'
                    r'|\b(gold|silver|platinum|palladium|bitcoin|ether|ethereum|solana) (mini )?trust\b', re.I)
+
+
+# --- Les âges -------------------------------------------------------------------------------------------------------------
+# Comptés depuis le jour du passage, jamais en années du calendrier : au 1er janvier 2027, « l'an dernier » changeait d'un coup, et
+# des sociétés qui avaient déposé leur rapport annuel dans les délais sortaient (XOM). Chaque durée est celle que l'ancienne règle
+# donnait au 31 décembre : ce jour-là, rien ne change.
+
+def il_y_a(ans):
+    """Le même jour, `ans` années plus tôt (le 29 février devient le 28)."""
+    return JOUR.replace(year=JOUR.year - ans, day=28 if (JOUR.month, JOUR.day) == (2, 29) else JOUR.day)
+
+
+def recent(fin, ans):
+    """L'exercice clos le `fin` a moins de `ans` années ; 15 jours de tolérance, comme fa.rang (close début janvier : l'année finie)."""
+    return date.fromisoformat(fin) - timedelta(days=15) > il_y_a(ans)
 
 
 # --- Télécharger ---------------------------------------------------------------------------------------------------------
@@ -124,7 +133,7 @@ class Archive:
             # reste telle quelle : la société est lue par construire_comptes_etrangers.py, qui remplace alors la ligne (même seuil).
             dollars = fa.rapports(d)
             exos = fa.lire_exercices(dollars)
-            if sans_comptes(nom, exos) or exos[-1]['rang'] < AN - 2:
+            if sans_comptes(nom, exos) or not recent(exos[-1]['fin'], 3):
                 return nom, dollars, 'USD'
         return nom, fa.rapports(d, monnaie, seulement), monnaie
 
@@ -440,7 +449,7 @@ def lire_societes(bourse, archive):
     # Une société sans comptes sous son numéro actuel : ceux du seul numéro sans symbole de même nom, s'il publie encore.
     par_nom, par_marque = {}, {}
     for cik, (nom, marques) in sans_symbole.items():
-        if marques and max(marques) >= f'{AN - 1}-01-01' and not commandite(nom):
+        if marques and max(marques) > il_y_a(2).isoformat() and not commandite(nom):
             par_nom.setdefault(nom_court(nom), []).append(cik)
         for f, siennes in marques.items():
             for m in siennes:
@@ -449,7 +458,7 @@ def lire_societes(bourse, archive):
     for cik, (_, nom) in societes.items():
         if cik in lus and devises[cik] is None:
             continue  # ses comptes sont là, seule leur monnaie manque : pas un autre numéro à leur place
-        if cik in lus and any('ca' in x['v'] and x['rang'] >= AN - 11 for x in lus[cik][1]):
+        if cik in lus and any('ca' in x['v'] and recent(x['fin'], 12) for x in lus[cik][1]):
             continue
         anciens = par_nom.get(nom_court(nom), [])
         if len(anciens) == 1 and nom_court(nom) and not commandite(nom):
@@ -483,7 +492,7 @@ def a_des_ventes(exos):
 
 def sans_comptes(nom, exos):
     """Plus aucun compte depuis longtemps, ou jamais de ventes (une coquille) : pas de comptes à montrer."""
-    return not exos or not a_des_ventes(exos) or exos[-1]['rang'] < AN - 7 or bool(FONDS.search(nom))
+    return not exos or not a_des_ventes(exos) or not recent(exos[-1]['fin'], 8) or bool(FONDS.search(nom))
 
 
 def main():
@@ -506,11 +515,11 @@ def main():
         lignes = ecarter(COLONNES, lignes_societe(exos))
         if converti:
             lignes = une_seule_base(COLONNES, lignes)
-        publiees = [l for l, x in zip(lignes, exos) if x['rang'] >= AN - 7][-GARDEES:]
+        publiees = [l for l, x in zip(lignes, exos) if recent(x['fin'], 8)][-GARDEES:]
         if manques_ligne(COLONNES, publiees[-1]):
             manques[symbole] = {'nom': nom, 'raison': 'incomplet', 'manque': manques_ligne(COLONNES, publiees[-1])}
         sortie[symbole] = {'nom': nom, 'cik': cik_cote, 'devise': s['devise'], 'exercices': publiees}
-        dernier = [x for x in exos if x['rang'] >= AN - 7][-1]
+        dernier = [x for x in exos if recent(x['fin'], 8)][-1]
         vides[symbole] = raisons_des_vides(COLONNES, publiees[-1], dernier['v'])
         if cik_cote in autres:
             sortie[symbole]['autres'] = autres[cik_cote]

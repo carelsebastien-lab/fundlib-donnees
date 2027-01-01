@@ -8,6 +8,7 @@ import gzip
 import json
 import os
 import zipfile
+from datetime import date
 
 import pytest
 
@@ -592,7 +593,7 @@ def test_des_comptes_en_yuans_trop_vieux_laissent_la_lecture_en_dollars(tmp_path
     d = en_deux_monnaies('AAA', {a: postes(a) for a in (2016, 2017)}, converties=(2016, 2017))
     with zipfile.ZipFile(tmp_path / 'a.zip', 'w') as z:
         z.writestr('CIK0000000001.json', json.dumps(plein(d)))
-    monkeypatch.setattr(us, 'AN', 2026)
+    monkeypatch.setattr(us, 'JOUR', date(2026, 12, 31))
     assert us.Archive(str(tmp_path / 'a.zip')).lire(1)[2] == 'USD'
 
 
