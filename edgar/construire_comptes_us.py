@@ -38,7 +38,14 @@ CACHE = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RACINE, '.cache')
 UA = ' '.join((os.environ.get('EDGAR_UA') or '').split()) or 'Fundlib fundlib-donnees (github.com/carelsebastien-lab/fundlib-donnees)'
 ARCHIVE = 'https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip'
 BOURSES = {'NYSE', 'Nasdaq'}
-AN = date.today().year
+
+
+def aujourdhui():
+    """La date du jour ; AUJOURDHUI=2027-01-01 la remplace, pour rejouer un passage à une autre date."""
+    return date.fromisoformat(os.environ.get('AUJOURDHUI') or date.today().isoformat())
+
+
+AN = aujourdhui().year
 # Codes de l'appli, dans l'ordre du fichier, avec les bornes au-delà desquelles un chiffre est écarté (sauf AU_MOINS, dans comptes_communs).
 CODES = [('roic', -1, 3), ('roe', -1, 3), ('marge', -1, 1), ('marge_brute', -1, 1), ('marge_ebitda', -1, 1),
          ('marge_fcf', -1, 1), ('croissance', -0.9, 3), ('dette', 0, 50), ('liquidite', 0, 50),
