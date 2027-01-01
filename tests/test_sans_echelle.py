@@ -168,20 +168,49 @@ def test_dans_la_monnaie_lue_seulement():
 
 
 def test_les_trimestres_ne_lisent_pas_un_rapport_annuel_sans_echelle():
-    assert set(ft.rapports(societe(*PLUS_NOMBREUX))) == {'d', 'e'}
+    assert ft.lire(societe(*PLUS_NOMBREUX), fa.epurer({}, None)[1]) == []  # des rapports annuels seuls : aucun trimestre
 
 
-def test_un_rapport_trimestriel_sans_echelle_n_est_pas_lu():
-    faits = {}
-    for numero, forme, facteur in (('t1', '10-Q', 1), ('t2', '10-Q', 1000)):
-        for e, v in montants(2010).items():
-            f = {'accn': numero, 'form': forme, 'filed': '2010-05-01', 'end': '2010-03-31', 'val': v * facteur}
-            if e not in BILAN:
-                f['start'] = '2010-01-01'
-            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(f)
-    d = {'facts': {'us-gaap': faits}}
-    assert set(ft.rapports(d)) == {'t2'}
-    assert fa.rapports_sans_echelle(d) == set()  # la lecture annuelle ne juge que les rapports annuels
+# --- Les trimestres retirés ne font pas remonter les plus anciens --------------------------------------------------------
+
+FINS = {1: ('01-01', '03-31'), 2: ('04-01', '06-30'), 3: ('07-01', '09-30')}
+
+
+def trimestriels(sans, ans=(2010, 2011, 2012), titres=2_000_000, par_action=True, monnaie='USD'):
+    """companyfacts de 10-Q : chacun montre son trimestre et celui d'un an avant. sans : les (année, rang) écrits sans leur échelle."""
+    faits, dei = {}, []
+
+    def poser(e, unite, f):
+        faits.setdefault(e, {'units': {}})['units'].setdefault(unite, []).append(f)
+    for an in ans:
+        for rang, (debut, fin) in FINS.items():
+            n, facteur = f'q{an}{rang}', 1 if (an, rang) in sans else 1000
+            commun = {'accn': n, 'form': '10-Q', 'filed': f'{an}-{rang * 3 + 2:02d}-01'}
+            for a in (an - 1, an):
+                base = (a - 2000) * 1000 + rang * 100
+                periode = {'start': f'{a}-{debut}', 'end': f'{a}-{fin}'}
+                for i, e in enumerate(FLUX):
+                    poser(e, monnaie, {**commun, **periode, 'val': (base + 137 * (10 - i) + 11) * facteur})
+                if par_action:
+                    net = (base + 137 * (10 - 1) + 11) * 1000
+                    poser('EarningsPerShareBasic', monnaie + '/shares', {**commun, **periode, 'val': round(net / titres, 2)})
+            dei.append({**commun, 'end': commun['filed'], 'val': titres})
+    return {'facts': {'us-gaap': faits, 'dei': {'EntityCommonStockSharesOutstanding': {'units': {'shares': dei}}}}}
+
+
+def fins(d, **k):
+    return [x['fin'] for x in ft.lire(d, fa.epurer({}, None)[1], **k)]
+
+
+def test_un_trimestre_retire_laisse_un_trou_et_ne_fait_rien_remonter():
+    tous = fins(trimestriels(()), combien=4)
+    assert tous == ['2011-09-30', '2012-03-31', '2012-06-30', '2012-09-30']
+    assert fins(trimestriels({(2011, 3)}), combien=4) == tous[1:]  # 2011-06-30 ne prend pas sa place
+
+
+def test_les_trimestres_dans_la_monnaie_lue():
+    d = trimestriels({(2011, 3)}, monnaie='CNY')
+    assert fins(d, combien=4, monnaie='CNY') == ['2012-03-31', '2012-06-30', '2012-09-30']
 
 
 def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():

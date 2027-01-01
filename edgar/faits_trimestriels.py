@@ -27,8 +27,6 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
     res = {}
     if monnaie is None:
         return res
-    # un rapport mille fois trop petit, annuel ou trimestriel : son trimestre n'est pas lu, ni le quatrième qui s'en déduirait
-    sans = fa.rapports_sans_echelle(companyfacts, monnaie, formes=fa.FORMES | T_FORMES | A_FORMES)
     for e, contenu in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).items():
         duree = e in fa._ETIQUETTES_DUREE or e in fa.ACTIONS or e in fa.PAR_ACTION
         instant = e in fa._ETIQUETTES_INSTANT
@@ -37,7 +35,7 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
             continue
         for f in contenu.get('units', {}).get('shares' if e in fa.ACTIONS else monnaie + '/shares' if e in fa.PAR_ACTION else monnaie, []):
             forme = f.get('form')
-            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed'] or (seulement is not None and f['accn'] not in seulement) or f['accn'] in sans:
+            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed'] or (seulement is not None and f['accn'] not in seulement):
                 continue
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'annuel': forme in A_FORMES, 'periodes': {}, 'dates': {}})
             if f.get('start') is None:
@@ -79,8 +77,21 @@ def lire(companyfacts, usages, combien=12, monnaie='USD', seulement=None):
     """Les derniers trimestres, du plus ancien au plus récent : [{'fin', 'depot', 'v': {ca, net, exploitation, brut, flux_exploitation,
     investissements, actions}, 'croissance': du chiffre d'affaires sur un an, 'deduit': vrai pour un quatrième trimestre}].
 
-    usages : ce que les rapports annuels de la société ont appris sur ses étiquettes de ventes (faits_annuels.epurer)."""
+    usages : ce que les rapports annuels de la société ont appris sur ses étiquettes de ventes (faits_annuels.epurer).
+
+    Un rapport mille fois trop petit, annuel ou trimestriel, n'est pas lu, ni le quatrième trimestre qui s'en déduirait. Les `combien`
+    trimestres se comptent avant ce retrait : un trimestre retiré laisse un trou, un plus ancien ne prend pas sa place."""
     raps = rapports(companyfacts, monnaie, seulement)
+    lignes = _lignes(raps, usages)[-combien:]
+    sans = fa.rapports_sans_echelle(companyfacts, monnaie, formes=fa.FORMES | T_FORMES | A_FORMES)
+    if not sans & raps.keys():
+        return lignes
+    fins = {x['fin'] for x in lignes}
+    return [x for x in _lignes({n: r for n, r in raps.items() if n not in sans}, usages) if x['fin'] in fins]
+
+
+def _lignes(raps, usages):
+    """Tous les trimestres que donnent les rapports `raps` (rapports), du plus ancien au plus récent."""
     trimestriels = {}
     for r in sorted((r for r in raps.values() if not r['annuel']), key=lambda r: r['depot']):
         fin = _principal(r)
@@ -107,7 +118,7 @@ def lire(companyfacts, usages, combien=12, monnaie='USD', seulement=None):
         if x:
             lignes.append(x)
     lignes.sort(key=lambda x: x['fin'])
-    return [x for x in lignes if x['v'].get('ca') is not None or x['v'].get('net') is not None][-combien:]
+    return [x for x in lignes if x['v'].get('ca') is not None or x['v'].get('net') is not None]
 
 
 def _memes_ventes(a, b, usages):
