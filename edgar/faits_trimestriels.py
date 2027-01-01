@@ -27,7 +27,8 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
     res = {}
     if monnaie is None:
         return res
-    sans = fa.rapports_sans_echelle(companyfacts, monnaie)  # un rapport annuel mille fois trop petit fausserait le quatrième trimestre
+    # un rapport mille fois trop petit, annuel ou trimestriel : son trimestre n'est pas lu, ni le quatrième qui s'en déduirait
+    sans = fa.rapports_sans_echelle(companyfacts, monnaie, formes=fa.FORMES | T_FORMES | A_FORMES)
     for e, contenu in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).items():
         duree = e in fa._ETIQUETTES_DUREE or e in fa.ACTIONS or e in fa.PAR_ACTION
         instant = e in fa._ETIQUETTES_INSTANT

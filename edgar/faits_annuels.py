@@ -418,14 +418,15 @@ PETITS_AU_MOINS = 0.90  # … et au moins cette part de montants sous SANS_ECHEL
 SANS_ECHELLE_SOUS = 1_000_000
 
 
-def rapports_sans_echelle(companyfacts, monnaie='USD', taxonomie='us-gaap'):
-    """Les numéros des rapports annuels entiers écrits sans leur échelle. Un tel rapport est brut (BRUTS_AU_PLUS, PETITS_AU_MOINS) et un
+def rapports_sans_echelle(companyfacts, monnaie='USD', taxonomie='us-gaap', formes=FORMES):
+    """Les numéros des rapports entiers écrits sans leur échelle, parmi ceux des `formes` (les annuels ; les trimestres y ajoutent les leurs,
+    BGSF 2023 et 2024). Un tel rapport est brut (BRUTS_AU_PLUS, PETITS_AU_MOINS) et un
     autre, en milliers, donne la moitié au moins de leurs montants communs (mêmes étiquette et dates, deux au moins) mille fois plus grands,
     à 0,5 % près ; ou bien il redonne, de même, les montants d'un rapport déjà reconnu. Sans témoin, rien n'est reconnu."""
     rapports = {}  # numéro : {(étiquette, début, clôture): montant}, zéros à part
     for e, contenu in ((companyfacts.get('facts') or {}).get(taxonomie) or {}).items():
         for f in contenu.get('units', {}).get(monnaie, []):
-            if f.get('form') in FORMES and f.get('val') and f.get('accn'):
+            if f.get('form') in formes and f.get('val') and f.get('accn'):
                 rapports.setdefault(f['accn'], {})[e, f.get('start'), f['end']] = f['val']
     en_milliers = {n: sum(x % 1000 == 0 for x in m.values()) / len(m) for n, m in rapports.items()}
     bruts = {n for n, m in rapports.items()

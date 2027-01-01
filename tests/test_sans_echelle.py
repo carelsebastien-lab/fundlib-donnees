@@ -156,6 +156,19 @@ def test_les_trimestres_ne_lisent_pas_un_rapport_annuel_sans_echelle():
     assert set(ft.rapports(societe(*PLUS_NOMBREUX))) == {'d', 'e'}
 
 
+def test_un_rapport_trimestriel_sans_echelle_n_est_pas_lu():
+    faits = {}
+    for numero, forme, facteur in (('t1', '10-Q', 1), ('t2', '10-Q', 1000)):
+        for e, v in montants(2010).items():
+            f = {'accn': numero, 'form': forme, 'filed': '2010-05-01', 'end': '2010-03-31', 'val': v * facteur}
+            if e not in BILAN:
+                f['start'] = '2010-01-01'
+            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(f)
+    d = {'facts': {'us-gaap': faits}}
+    assert set(ft.rapports(d)) == {'t2'}
+    assert fa.rapports_sans_echelle(d) == set()  # la lecture annuelle ne juge que les rapports annuels
+
+
 def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():
     import construire_comptes_etrangers as et
     faits = societe(*PLUS_NOMBREUX)['facts']['us-gaap']
