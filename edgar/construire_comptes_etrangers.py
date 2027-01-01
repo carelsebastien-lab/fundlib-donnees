@@ -27,6 +27,7 @@ from raccord import accorder_actions, actions_du_benefice  # noqa: E402
 import construire_comptes_europe as eu  # noqa: E402  (ratios, bilan, méthodes : les calculs des comptes IFRS)
 sys.path.insert(0, ICI)
 from construire_comptes_us import ARCHIVE, cotees, il_y_a, telecharger  # noqa: E402
+import faits_annuels as fa  # noqa: E402
 
 BOURSES = {'NYSE': 'NYSE', 'Nasdaq': 'NASDAQ'}
 FORMES = {'20-F', '20-F/A', '40-F', '40-F/A', '10-K', '10-K/A'}
@@ -122,6 +123,13 @@ def annuels(faits, etiquettes, unite, duree):
                 continue
             res.setdefault(f['end'], f['val'])
     return res
+
+
+def sans_les_rapports(faits, numeros):
+    """Les faits d'une société sans ceux des rapports `numeros` (écrits sans leur échelle, fa.rapports_sans_echelle) : rien n'en est lu."""
+    if not numeros:
+        return faits
+    return {e: {**c, 'units': {u: [f for f in liste if f.get('accn') not in numeros] for u, liste in c.get('units', {}).items()}} for e, c in faits.items()}
 
 
 def comme_annuels(faits):
@@ -241,6 +249,7 @@ def main():
         devise = devise_des_comptes(faits)
         if not devise or (normes == 'US GAAP' and devise == 'USD'):
             continue  # une société américaine sans comptes annuels lisibles : ce n'est pas l'objet de ce script
+        faits = sans_les_rapports(faits, fa.rapports_sans_echelle(donnees, devise, 'ifrs-full' if normes == 'IFRS' else 'us-gaap'))
         lus = grandeurs_societe(faits, devise, *tables)
         if len(lus) < 2:
             continue

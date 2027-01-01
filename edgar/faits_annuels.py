@@ -409,6 +409,58 @@ def lire_les_jumeaux(exos, raps, anciens):
     return res
 
 
+# --- Les rapports écrits sans leur échelle --------------------------------------------------------------------------------
+# Certains écrivent leurs montants en milliers sans le dire dans la copie pour machines : tout y est mille fois trop petit. a_l_echelle ne les
+# voit pas quand ils sont les plus nombreux : c'est alors le rapport juste qu'il écarte. Règle mesurée sur toute l'archive (1er janvier 2027).
+EN_MILLIERS = 0.85  # un rapport écrit en milliers : au moins cette part de multiples de 1 000
+BRUTS_AU_PLUS = 0.15  # un rapport sans son échelle : au plus cette part de multiples de 1 000…
+PETITS_AU_MOINS = 0.90  # … et au moins cette part de montants sous SANS_ECHELLE_SOUS
+SANS_ECHELLE_SOUS = 1_000_000
+
+
+def rapports_sans_echelle(companyfacts, monnaie='USD', taxonomie='us-gaap'):
+    """Les numéros des rapports annuels entiers écrits sans leur échelle. Un tel rapport est brut (BRUTS_AU_PLUS, PETITS_AU_MOINS) et un
+    autre, en milliers, donne la moitié au moins de leurs montants communs (mêmes étiquette et dates, deux au moins) mille fois plus grands,
+    à 0,5 % près ; ou bien il redonne, de même, les montants d'un rapport déjà reconnu. Sans témoin, rien n'est reconnu."""
+    rapports = {}  # numéro : {(étiquette, début, clôture): montant}, zéros à part
+    for e, contenu in ((companyfacts.get('facts') or {}).get(taxonomie) or {}).items():
+        for f in contenu.get('units', {}).get(monnaie, []):
+            if f.get('form') in FORMES and f.get('val') and f.get('accn'):
+                rapports.setdefault(f['accn'], {})[e, f.get('start'), f['end']] = f['val']
+    en_milliers = {n: sum(x % 1000 == 0 for x in m.values()) / len(m) for n, m in rapports.items()}
+    bruts = {n for n, m in rapports.items()
+             if en_milliers[n] <= BRUTS_AU_PLUS and sum(abs(x) < SANS_ECHELLE_SOUS for x in m.values()) >= PETITS_AU_MOINS * len(m)}
+    temoins = [n for n in rapports if en_milliers[n] >= EN_MILLIERS]
+
+    def partagent(a, b, fois):
+        communs = rapports[a].keys() & rapports[b].keys()
+        n = sum(abs(rapports[b][k] / rapports[a][k] - fois) <= 0.005 * fois for k in communs)
+        return n >= 2 and 2 * n >= len(communs)
+
+    pris = {a for a in bruts if any(partagent(a, b, 1000) for b in temoins)}
+    while plus := {a for a in bruts - pris if any(partagent(a, b, 1) for b in pris)}:
+        pris |= plus
+    return pris
+
+
+def lu_sans_echelle(v, recents, fin):
+    """Vrai si l'exercice clos le `fin`, lu avec les montants `v`, doit être retiré en entier : tous les rapports retenus qui parlent de lui
+    sont sans échelle, ou l'un de ses montants ne vient que d'un tel rapport. Rien n'est corrigé. recents : les rapports retenus."""
+    parlent = [(r, f) for r in recents if (f := _cloture(r, fin))]
+    if not any(r.get('sans_echelle') for r, _ in parlent):
+        return False
+    if all(r.get('sans_echelle') for r, _ in parlent):
+        return True
+    siens, autres = set(), set()
+    for r, f in parlent:
+        vus = siens if r.get('sans_echelle') else autres
+        vus.update(r['exercices'][f].values())
+        for d, p in r['dates'].items():
+            if abs((jour(d) - jour(fin)).days) <= 10:
+                vus.update(p.values())
+    return any(x and x in siens and x not in autres for k, x in v.items() if k != 'actions' and isinstance(x, (int, float)))
+
+
 def rapports(companyfacts, monnaie='USD', seulement=None):
     """{numéro du rapport: {'depot', 'exercices': {fin: {étiquette: valeur}}, 'dates': {jour: {étiquette: valeur}}}} : les rapports annuels
     d'une société, dans la monnaie `monnaie` (les dollars d'ordinaire) et aux normes américaines ; `seulement` : les numéros de rapport à
@@ -471,6 +523,10 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
                 r['cours'] = cours[len(cours) // 2]  # l'ordre de grandeur d'un dollar, pour les seuils comptés en dollars
     for n, j in jumeaux.items():
         res[n]['jumeau_de'], res[n]['fins_converties'] = j, set(fins_converties.get(n, ()))
+    for n in rapports_sans_echelle(companyfacts, monnaie) & res.keys():
+        res[n]['sans_echelle'] = True  # gardé pour a_l_echelle et les habitudes ; ses exercices sont retirés à la fin de la lecture
+        if n in jumeaux:
+            jumeaux[n]['sans_echelle'] = True
     for r in [*res.values(), *jumeaux.values()]:
         if r['exercices']:
             # un compte de résultat montre trois ans, quatre avec un exercice de transition ; au-delà, c'est un tableau depuis la création
@@ -1179,7 +1235,7 @@ def lire_exercices(raps, *anciens, dire=None, periodes=None):
                 x, y = premier(_periode(r, avant), ACTIONS), premier(_periode(r, fin), ACTIONS)
                 if ex['actions_avant'] is None and x and y and x[0] > 0 and y[0] > 0 and x[1] == y[1] and v.get('actions'):
                     ex['actions_avant'] = x[0] / y[0] * v['actions']
-        if 'net' in v or 'ca' in v:
+        if ('net' in v or 'ca' in v) and not lu_sans_echelle(v, recents, fin):
             res.append(ex)
             lus.append((ex, [p for i in ordre if (p := _periode(recents[i], fin))]))
             completer(ex, recents, fin)

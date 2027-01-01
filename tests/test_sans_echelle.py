@@ -1,0 +1,164 @@
+"""Un rapport annuel qui écrit ses milliers sans le dire (montants mille fois trop petits) : ses exercices ne sont pas publiés.
+Données inventées ; les montants de `rapport_annuel` sont ceux du document, en milliers."""
+import os
+import sys
+
+import pytest
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'edgar'))
+import faits_annuels as fa  # noqa: E402
+import faits_trimestriels as ft  # noqa: E402
+
+FLUX = ('Revenues', 'NetIncomeLoss', 'OperatingIncomeLoss', 'IncomeTaxExpenseBenefit', 'CostOfRevenue')
+BILAN = ('Assets', 'LiabilitiesAndStockholdersEquity', 'StockholdersEquity', 'AssetsCurrent', 'LiabilitiesCurrent')
+TRESORERIE = 'CashAndCashEquivalentsAtCarryingValue'
+
+
+def montants(an):
+    """Dix montants d'un exercice, en milliers, tous différents d'une année à l'autre et sous le million."""
+    return {e: (an - 2000) * 1000 + 137 * (10 - i) + 11 for i, e in enumerate(FLUX + BILAN)}
+
+
+def societe(*rapports, monnaie='USD'):
+    """companyfacts inventés. rapports : (numéro, année du dépôt, [années montrées], facteur[, {étiquette: montant} en plus])."""
+    faits = {}
+    for numero, depot, annees, facteur, *plus in rapports:
+        for an in annees:
+            for e, v in {**montants(an), **(plus[0] if plus else {})}.items():
+                f = {'accn': numero, 'form': '10-K', 'filed': f'{depot}-03-01', 'end': f'{an}-12-31', 'val': v * facteur}
+                if e not in (*BILAN, TRESORERIE):
+                    f['start'] = f'{an}-01-01'
+                faits.setdefault(e, {'units': {monnaie: []}})['units'][monnaie].append(f)
+    return {'facts': {'us-gaap': faits}}
+
+
+def lire(d):
+    return [x['fin'][:4] for x in fa.lire_exercices(fa.rapports(d))]
+
+
+# trois rapports sans échelle, deux justes : les sans échelle sont les plus nombreux, fa.a_l_echelle écarte les justes (le cas réel)
+PLUS_NOMBREUX = [('a', 2011, [2009, 2010], 1), ('b', 2012, [2010, 2011], 1), ('c', 2013, [2011, 2012], 1),
+                 ('d', 2015, [2012, 2013, 2014], 1000), ('e', 2016, [2014, 2015], 1000)]
+
+
+def test_les_rapports_sans_echelle_sont_reconnus():
+    assert fa.rapports_sans_echelle(societe(*PLUS_NOMBREUX)) == {'a', 'b', 'c'}  # « a » par « b », qu'il redit
+    raps = fa.rapports(societe(*PLUS_NOMBREUX))
+    assert {n for n, r in raps.items() if r.get('sans_echelle')} == {'a', 'b', 'c'}
+
+
+def test_l_exercice_lu_dans_un_rapport_sans_echelle_n_est_pas_publie():
+    # a_l_echelle écarte « d », juste : sans la règle, 2009 à 2012 seraient publiés mille fois trop petits
+    exos = fa.lire_exercices(fa.rapports(societe(*PLUS_NOMBREUX)))
+    assert [x['fin'][:4] for x in exos] == ['2014', '2015']
+    assert exos[0]['v']['ca'] == montants(2014)['Revenues'] * 1000  # le montant du rapport juste : rien n'est multiplié
+
+
+def test_un_rapport_ecarte_par_l_echelle_ne_vide_rien():
+    # un seul rapport sans échelle contre deux justes : a_l_echelle l'écarte déjà, les rapports justes donnent ses années
+    d = societe(('a', 2011, [2009, 2010], 1), ('d', 2012, [2009, 2010], 1000), ('e', 2013, [2010, 2011], 1000))
+    assert fa.rapports_sans_echelle(d) == {'a'}
+    assert lire(d) == ['2009', '2010', '2011']
+
+
+def test_sans_temoin_rien_n_est_vide():
+    # une société dont tous les rapports sont petits : rien ne dit qu'ils sont en milliers
+    assert lire(societe(('a', 2011, [2009, 2010], 1), ('b', 2012, [2010, 2011], 1))) == ['2009', '2010', '2011']
+
+
+def test_une_coquille_devenue_grande_garde_ses_petites_annees():
+    # aucun exercice commun à deux échelles : les petites années sont de vraies petites années
+    d = societe(('a', 2011, [2009, 2010], 1), ('d', 2014, [2012, 2013], 1000))
+    assert fa.rapports_sans_echelle(d) == set() and lire(d) == ['2009', '2010', '2012', '2013']
+
+
+def _deux(bruts, justes):
+    """Deux rapports sur la même année : {étiquette: montant} de chacun."""
+    faits = {}
+    for numero, postes in (('a', bruts), ('b', justes)):
+        for e, v in postes.items():
+            faits.setdefault(e, {'units': {'USD': []}})['units']['USD'].append(
+                {'accn': numero, 'form': '10-K', 'filed': '2012-03-01', 'end': '2010-12-31', 'val': v})
+    return fa.rapports_sans_echelle({'facts': {'us-gaap': faits}})
+
+
+def _postes(n, debut=0):
+    return {f'E{i}': 111 + i for i in range(debut, debut + n)}
+
+
+def _mille(p, fois=1000):
+    return {e: v * fois for e, v in p.items()}
+
+
+@pytest.mark.parametrize('ronds, reconnu', [(3, True), (4, False)])  # 15 % de multiples de 1 000 au plus : 3 sur 20
+def test_au_plus_15_pour_cent_de_multiples_de_mille(ronds, reconnu):
+    p = _postes(20)
+    p.update({f'E{i}': 5000 + 1000 * i for i in range(ronds)})
+    assert (_deux(p, _mille(p)) == {'a'}) is reconnu
+
+
+@pytest.mark.parametrize('grands, reconnu', [(2, True), (3, False)])  # 90 % sous le million au moins : 18 sur 20
+def test_au_moins_90_pour_cent_sous_un_million(grands, reconnu):
+    p = _postes(20)
+    p.update({f'E{i}': 2_000_111 + i for i in range(grands)})
+    assert (_deux(p, _mille(p)) == {'a'}) is reconnu
+
+
+@pytest.mark.parametrize('ronds, reconnu', [(17, True), (16, False)])  # le témoin : 85 % de multiples de 1 000 au moins
+def test_le_temoin_est_en_milliers(ronds, reconnu):
+    p = _postes(20)
+    temoin = _mille(p)
+    temoin.update({f'E{i}': 111 + i for i in range(ronds, 20)})
+    assert (_deux(p, temoin) == {'a'}) is reconnu
+
+
+@pytest.mark.parametrize('memes, autres, reconnu', [(2, 2, True), (1, 0, False), (2, 3, False)])  # la moitié des communs, deux au moins
+def test_la_moitie_des_montants_communs_et_deux_au_moins(memes, autres, reconnu):
+    p = _postes(memes + autres)
+    temoin = _mille(_postes(memes)) | _mille(_postes(autres, memes), 7000)
+    temoin.update(_mille(_postes(30, 50)))  # du remplissage en milliers, sans étiquette commune
+    assert (_deux(p, temoin) == {'a'}) is reconnu
+
+
+@pytest.mark.parametrize('fois, reconnu', [(1000, True), (1004, True), (1010, False), (100, False)])
+def test_mille_fois_a_un_demi_pour_cent_pres(fois, reconnu):
+    p = _postes(20)
+    temoin = _mille(p, fois)
+    temoin.update(_mille(_postes(200, 50)))  # pour rester « en milliers » avec un autre facteur
+    assert (_deux(p, temoin) == {'a'}) is reconnu
+
+
+def test_un_montant_venu_du_seul_rapport_sans_echelle_vide_l_exercice():
+    # le rapport juste est le plus récent mais ne dit pas la trésorerie : elle viendrait, mille fois trop petite, du rapport sans échelle
+    treso = {TRESORERIE: 771}
+    raps = fa.rapports(societe(('d', 2012, [2010, 2011], 1000), ('a', 2011, [2009, 2010], 1, treso)))
+    raps['a']['sans_echelle'] = True
+    recents = sorted(raps.values(), key=lambda r: r['depot'], reverse=True)
+    v = {'ca': montants(2010)['Revenues'] * 1000, 'tresorerie': 771}
+    assert fa.lu_sans_echelle(v, recents, '2010-12-31')
+    assert not fa.lu_sans_echelle({'ca': v['ca']}, recents, '2010-12-31')
+    # le même montant dit aussi par un rapport juste : il a son témoin
+    assert not fa.lu_sans_echelle({'x': montants(2010)['Revenues'] * 1000}, recents, '2010-12-31')
+    # le nombre d'actions n'est pas un montant en dollars
+    assert not fa.lu_sans_echelle({'actions': 771}, recents, '2010-12-31')
+    assert not fa.lu_sans_echelle(v, recents, '2013-12-31')  # aucun rapport n'en parle
+
+
+def test_dans_la_monnaie_lue_seulement():
+    d = societe(*PLUS_NOMBREUX, monnaie='CNY')
+    assert fa.rapports_sans_echelle(d) == set()
+    assert fa.rapports_sans_echelle(d, 'CNY') == {'a', 'b', 'c'}
+    assert {n for n, r in fa.rapports(d, 'CNY').items() if r.get('sans_echelle')} == {'a', 'b', 'c'}
+
+
+def test_les_trimestres_ne_lisent_pas_un_rapport_annuel_sans_echelle():
+    assert set(ft.rapports(societe(*PLUS_NOMBREUX))) == {'d', 'e'}
+
+
+def test_les_societes_etrangeres_ne_lisent_rien_d_un_rapport_sans_echelle():
+    import construire_comptes_etrangers as et
+    faits = societe(*PLUS_NOMBREUX)['facts']['us-gaap']
+    propres = et.sans_les_rapports(faits, {'a', 'b', 'c'})
+    assert {f['accn'] for c in propres.values() for l in c['units'].values() for f in l} == {'d', 'e'}
+    assert et.annuels(propres, ['Revenues'], 'USD', True) == {f'{an}-12-31': montants(an)['Revenues'] * 1000 for an in range(2012, 2016)}

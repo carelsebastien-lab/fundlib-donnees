@@ -27,6 +27,7 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
     res = {}
     if monnaie is None:
         return res
+    sans = fa.rapports_sans_echelle(companyfacts, monnaie)  # un rapport annuel mille fois trop petit fausserait le quatrième trimestre
     for e, contenu in ((companyfacts.get('facts') or {}).get('us-gaap') or {}).items():
         duree = e in fa._ETIQUETTES_DUREE or e in fa.ACTIONS or e in fa.PAR_ACTION
         instant = e in fa._ETIQUETTES_INSTANT
@@ -35,7 +36,7 @@ def rapports(companyfacts, monnaie='USD', seulement=None):
             continue
         for f in contenu.get('units', {}).get('shares' if e in fa.ACTIONS else monnaie + '/shares' if e in fa.PAR_ACTION else monnaie, []):
             forme = f.get('form')
-            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed'] or (seulement is not None and f['accn'] not in seulement):
+            if forme not in T_FORMES and forme not in A_FORMES or f['end'] > f['filed'] or (seulement is not None and f['accn'] not in seulement) or f['accn'] in sans:
                 continue
             r = res.setdefault(f['accn'], {'depot': f['filed'], 'annuel': forme in A_FORMES, 'periodes': {}, 'dates': {}})
             if f.get('start') is None:
